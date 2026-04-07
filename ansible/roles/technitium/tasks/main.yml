@@ -67,10 +67,12 @@
   until: technitium_login.status == 200 and technitium_login.json.status == "ok"
   retries: 30
   delay: 2
+  when: not ansible_check_mode
 
 - name: Extract API token
   set_fact:
     technitium_token: "{{ technitium_login.json.token }}"
+  when: not ansible_check_mode
 
 # --- Create the .internal primary zone ---
 - name: Create primary zone '{{ network_config.domain }}'
@@ -81,6 +83,7 @@
   register: zone_create
   # Zone may already exist — that's fine
   failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage
+  when: not ansible_check_mode
 
 # --- Add/update A records for all hosts from network.yml ---
 # Hosts with proxy: true services resolve to Caddy (dns_server IP), not backend
@@ -93,13 +96,17 @@
   loop: "{{ network_config.hosts | dict2items }}"
   loop_control:
     label: "{{ item.key }}.{{ network_config.domain }} → {{ network_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}"
-  when: item.value.ip is defined and item.value.ip != "dhcp"
+  when:
+    - not ansible_check_mode
+    - item.value.ip is defined
+    - item.value.ip != "dhcp"
   register: dns_records
 
 # --- Add alias A records for services with proxy_hostname ---
 - name: Build list of proxy hostname aliases
   set_fact:
     _proxy_aliases: "{{ lookup('template', 'proxy_aliases.j2') | from_json }}"
+  when: not ansible_check_mode
 
 - name: Add DNS alias A records (proxy_hostname overrides)
   uri:
@@ -109,7 +116,9 @@
   loop: "{{ _proxy_aliases }}"
   loop_control:
     label: "{{ item.alias }}.{{ network_config.domain }} → {{ item.ip }}"
-  when: _proxy_aliases | length > 0
+  when:
+    - not ansible_check_mode
+    - _proxy_aliases | length > 0
 
 # --- Configure upstream forwarders (Cloudflare DoH) ---
 - name: Configure upstream DNS forwarders
@@ -119,6 +128,7 @@
     return_content: yes
   register: forwarder_config
   failed_when: forwarder_config.json.status != "ok"
+  when: not ansible_check_mode
 
 # --- Create override zone for public domain (split-horizon DNS) ---
 # This allows internal clients to resolve public domain to internal Caddy IP
@@ -129,6 +139,7 @@
     return_content: yes
   register: public_zone_create
   failed_when: public_zone_create.json.status == "error" and "already exists" not in public_zone_create.json.errorMessage | default("")
+  when: not ansible_check_mode
 
 - name: Add wildcard DNS A record for public domain (override to Caddy IP)
   uri:
@@ -137,9 +148,11 @@
     return_content: yes
   register: wildcard_dns_record
   failed_when: wildcard_dns_record.json.status != "ok" and "already exists" not in wildcard_dns_record.json.errorMessage | default("")
+  when: not ansible_check_mode
 
 - name: Logout from Technitium API
   uri:
     url: "http://127.0.0.1:{{ technitium_web_port }}/api/user/logout?token={{ technitium_token }}"
     method: GET
   ignore_errors: yes
+  when: not ansible_check_mode

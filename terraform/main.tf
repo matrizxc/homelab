@@ -24,9 +24,8 @@ provider "proxmox" {
 # =============================================================================
 # Single source of truth — network.yml
 # =============================================================================
-# All host IPs, VMIDs, and service metadata are defined in ../network.yml.
-# Existing LXC resources reference hardcoded values that match network.yml.
-# New resources should use local.network.hosts.<name>.ip / .vmid instead.
+# LXC resources in lxc.tf are generated directly from this data.
+# Add/update host VMIDs, IPs, resources, mounts, tags, and service metadata here.
 locals {
   network = yamldecode(file("${path.module}/../network.yml"))
 }

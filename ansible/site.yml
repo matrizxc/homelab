@@ -1,7 +1,10 @@
 ---
 # Homelab Ansible Master Playbook
 # Usage: ansible-playbook site.yml
-# Selective: ansible-playbook site.yml --tags samba
+# Selective examples:
+#   ansible-playbook site.yml --tags host
+#   ansible-playbook site.yml --tags samba
+#   ansible-playbook site.yml --tags infra
 
 # --- Proxmox Host ---
 - name: Configure Proxmox host
@@ -52,3 +55,33 @@
     - technitium
     - homepage
     - caddy
+
+# --- Auto-managed future LXCs ---
+# New hosts in network.yml are configured here when they are not one of the
+# explicitly managed legacy hosts above. Role stack comes from host var
+# homelab_roles (inventory plugin) and defaults to role name == hostname.
+- name: Configure additional LXCs automatically
+  hosts: "lxc:!samba:!opencloud:!immich:!garage:!infra"
+  tags: [auto]
+  tasks:
+    - name: Apply common role for auto-managed host
+      include_role:
+        name: common
+      when:
+        - homelab_common | default(true)
+        - "'all' in ansible_run_tags or 'auto' in ansible_run_tags or ((homelab_roles | default([])) | intersect(ansible_run_tags) | length > 0)"
+      tags: [auto, common, always]
+
+    - name: Apply auto-managed role stack
+      include_role:
+        name: "{{ item }}"
+        apply:
+          tags:
+            - auto
+            - "{{ item }}"
+      loop: "{{ homelab_roles | default([]) }}"
+      loop_control:
+        label: "{{ inventory_hostname }} -> {{ item }}"
+      when:
+        - "'all' in ansible_run_tags or 'auto' in ansible_run_tags or item in ansible_run_tags"
+      tags: [auto, always]

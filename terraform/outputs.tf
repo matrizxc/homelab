@@ -1,50 +1,73 @@
+locals {
+  lxc_ips = {
+    for hostname, container in proxmox_virtual_environment_container.lxc :
+    hostname => split("/", container.initialization[0].ip_config[0].ipv4[0].address)[0]
+  }
+
+  lxc_vmids = {
+    for hostname, container in proxmox_virtual_environment_container.lxc :
+    hostname => container.vm_id
+  }
+}
+
+output "lxc_ips" {
+  description = "LXC IP addresses keyed by hostname"
+  value       = local.lxc_ips
+}
+
+output "lxc_vmids" {
+  description = "LXC VMIDs keyed by hostname"
+  value       = local.lxc_vmids
+}
+
+# Backward-compatible outputs
 output "samba_ip" {
   description = "Samba LXC IP address"
-  value       = split("/", proxmox_virtual_environment_container.samba.initialization[0].ip_config[0].ipv4[0].address)[0]
+  value       = try(local.lxc_ips.samba, null)
 }
 
 output "opencloud_ip" {
   description = "OpenCloud LXC IP address"
-  value       = split("/", proxmox_virtual_environment_container.opencloud.initialization[0].ip_config[0].ipv4[0].address)[0]
+  value       = try(local.lxc_ips.opencloud, null)
 }
 
 output "immich_ip" {
   description = "Immich LXC IP address"
-  value       = split("/", proxmox_virtual_environment_container.immich.initialization[0].ip_config[0].ipv4[0].address)[0]
+  value       = try(local.lxc_ips.immich, null)
 }
 
 output "garage_ip" {
   description = "Garage S3 LXC IP address"
-  value       = split("/", proxmox_virtual_environment_container.garage.initialization[0].ip_config[0].ipv4[0].address)[0]
-}
-
-output "samba_vmid" {
-  description = "Samba LXC VMID"
-  value       = proxmox_virtual_environment_container.samba.vm_id
-}
-
-output "opencloud_vmid" {
-  description = "OpenCloud LXC VMID"
-  value       = proxmox_virtual_environment_container.opencloud.vm_id
-}
-
-output "immich_vmid" {
-  description = "Immich LXC VMID"
-  value       = proxmox_virtual_environment_container.immich.vm_id
-}
-
-output "garage_vmid" {
-  description = "Garage S3 LXC VMID"
-  value       = proxmox_virtual_environment_container.garage.vm_id
+  value       = try(local.lxc_ips.garage, null)
 }
 
 output "infra_ip" {
   description = "Infrastructure LXC IP address"
-  value       = split("/", proxmox_virtual_environment_container.infra.initialization[0].ip_config[0].ipv4[0].address)[0]
+  value       = try(local.lxc_ips.infra, null)
+}
+
+output "samba_vmid" {
+  description = "Samba LXC VMID"
+  value       = try(local.lxc_vmids.samba, null)
+}
+
+output "opencloud_vmid" {
+  description = "OpenCloud LXC VMID"
+  value       = try(local.lxc_vmids.opencloud, null)
+}
+
+output "immich_vmid" {
+  description = "Immich LXC VMID"
+  value       = try(local.lxc_vmids.immich, null)
+}
+
+output "garage_vmid" {
+  description = "Garage S3 LXC VMID"
+  value       = try(local.lxc_vmids.garage, null)
 }
 
 output "infra_vmid" {
   description = "Infrastructure LXC VMID"
-  value       = proxmox_virtual_environment_container.infra.vm_id
+  value       = try(local.lxc_vmids.infra, null)
 }
 
