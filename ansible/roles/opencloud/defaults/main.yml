@@ -1,0 +1,10 @@
+---
+opencloud_version: "6.0.0"
+opencloud_download_url: "https://github.com/opencloud-eu/opencloud/releases/download/v{{ opencloud_version }}/opencloud-{{ opencloud_version }}-linux-amd64"
+opencloud_data_path: "/data/opencloud"
+opencloud_port: 9200
+# opencloud_jwt_secret: provided by vault (group_vars/all/vars.yml)
+
+# Loaded from network.yml (repo root)
+network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"
+# public_domain: provided by vault (group_vars/all/vars.yml)

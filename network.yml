@@ -1,0 +1,165 @@
+# =============================================================================
+# network.yml — Single Source of Truth for all homelab hosts, IPs, and services
+# =============================================================================
+# Everything reads from this file:
+#   - OpenTofu (lxc.tf)       → provisions LXCs with correct IPs/VMIDs
+#   - Ansible (inventory.yml) → derives host IPs
+#   - Ansible (technitium)    → creates DNS A records via Technitium API
+#   - Ansible (homepage)      → templates Homepage dashboard services.yaml
+#   - Ansible (caddy)          → generates Caddyfile reverse proxy entries
+
+domain: internal
+gateway: 192.168.1.254
+subnet: 192.168.1.0/24
+dns_server: 192.168.1.120
+
+hosts:
+  pve:
+    ip: 192.168.1.100
+    description: Proxmox VE hypervisor
+    group: proxmox_host
+    services:
+      proxmox-ui:
+        port: 8006
+        proto: https
+        description: Proxmox Web UI
+        icon: proxmox.png
+        proxy: true
+
+  tailscale:
+    ip: dhcp
+    vmid: 100
+    description: Tailscale subnet router
+    group: network
+    services: {}
+
+  samba:
+    ip: 192.168.1.110
+    vmid: 110
+    description: Samba file server + shadow_copy2 + ZFS snapshots
+    group: nas
+    ram: 512
+    cores: 1
+    disk: 4
+    privileged: false
+    mounts:
+      - host: /mnt/tank-nvme/files
+        lxc: /data/files
+      - host: /mnt/tank-nvme/media
+        lxc: /data/media
+    tags: [nas, samba]
+    services:
+      smb:
+        port: 445
+        proto: smb
+        description: Samba file shares
+        icon: samba.png
+
+  opencloud:
+    ip: 192.168.1.111
+    vmid: 111
+    description: OpenCloud file sync (oCIS fork)
+    group: apps
+    ram: 1024
+    cores: 2
+    disk: 8
+    privileged: false
+    mounts:
+      - host: /mnt/tank-nvme/opencloud
+        lxc: /data/opencloud
+      - host: /mnt/tank-nvme/media
+        lxc: /data/media
+    tags: [nas, opencloud]
+    services:
+      web:
+        port: 9200
+        proto: http
+        proxy: true
+        tls: dns
+        description: OpenCloud file sync
+        icon: opencloud.png
+
+  immich:
+    ip: 192.168.1.112
+    vmid: 112
+    description: Immich photo management (Google Photos replacement)
+    group: media
+    ram: 4096
+    cores: 4
+    disk: 16
+    privileged: true
+    mounts:
+      - host: /mnt/tank-nvme/immich
+        lxc: /data/immich
+      - host: /mnt/tank-nvme/media
+        lxc: /data/media
+    tags: [media, immich]
+    services:
+      web:
+        port: 2283
+        proto: http
+        description: Immich photo management
+        icon: immich.png
+        proxy: true
+        tls: dns
+
+  garage:
+    ip: 192.168.1.114
+    vmid: 113
+    description: Garage S3-compatible object storage
+    group: nas
+    ram: 256
+    cores: 1
+    disk: 4
+    privileged: false
+    mounts:
+      - host: /mnt/tank-nvme/garage
+        lxc: /data/garage
+    tags: [nas, s3, garage]
+    services:
+      s3:
+        port: 3900
+        proto: http
+        description: Garage S3 API
+        icon: garage.png
+      rpc:
+        port: 3901
+        proto: http
+        description: Garage RPC
+      admin:
+        port: 3902
+        proto: http
+        description: Garage Admin API
+
+  infra:
+    ip: 192.168.1.120
+    vmid: 120
+    description: Infrastructure services (DNS + Dashboard)
+    group: infra
+    ram: 1024
+    cores: 2
+    disk: 4
+    privileged: true
+    tags: [infra, dns, dashboard]
+    services:
+      dns:
+        port: 53
+        proto: dns
+        description: Technitium DNS Server
+        icon: technitium.png
+      dns-ui:
+        port: 5380
+        proto: http
+        description: Technitium DNS Web UI
+        icon: technitium.png
+        proxy: true
+        proxy_hostname: dns
+        tls: dns
+      homepage:
+        port: 3000
+        proto: http
+        description: Homepage dashboard
+        icon: homepage.png
+        proxy: true
+        proxy_hostname: home
+        tls: dns

@@ -1,0 +1,54 @@
+---
+# Homelab Ansible Master Playbook
+# Usage: ansible-playbook site.yml
+# Selective: ansible-playbook site.yml --tags samba
+
+# --- Proxmox Host ---
+- name: Configure Proxmox host
+  hosts: proxmox_host
+  tags: [host]
+  roles:
+    - proxmox-host
+    - sanoid
+
+# --- Samba File Server ---
+- name: Configure Samba LXC
+  hosts: samba
+  tags: [samba]
+  roles:
+    - common
+    - samba
+
+# --- OpenCloud ---
+- name: Configure OpenCloud LXC
+  hosts: opencloud
+  tags: [opencloud]
+  roles:
+    - common
+    - opencloud
+
+# --- Immich ---
+- name: Configure Immich LXC
+  hosts: immich
+  tags: [immich]
+  roles:
+    - common
+    - immich
+
+# --- Garage S3 ---
+- name: Configure Garage LXC
+  hosts: garage
+  tags: [garage]
+  roles:
+    - common
+    - garage
+
+# --- Infrastructure (DNS + Dashboard) ---
+- name: Configure Infrastructure LXC
+  hosts: infra
+  tags: [infra]
+  roles:
+    - common
+    - technitium
+    - homepage
+    - caddy

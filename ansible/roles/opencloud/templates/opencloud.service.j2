@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenCloud Server
+After=network.target
+
+[Service]
+Type=simple
+User=opencloud
+Group=opencloud
+ExecStart=/usr/local/bin/opencloud server
+Environment=HOME=/home/opencloud
+Environment=OPENCLOUD_BASE_DATA_PATH={{ opencloud_data_path }}
+Environment=OC_URL=https://opencloud.{{ public_domain }}
+Environment=PROXY_TLS=false
+Environment=OCIS_ADD_RUN_SERVICES=auth-app
+Environment=PROXY_ENABLE_APP_AUTH=true
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

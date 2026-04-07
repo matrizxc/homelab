@@ -1,0 +1,60 @@
+---
+- name: Install samba
+  apt:
+    name: samba
+    state: present
+
+- name: Create samba group
+  group:
+    name: "{{ samba_group }}"
+    gid: "{{ samba_gid }}"
+    state: present
+
+- name: Create samba user
+  user:
+    name: "{{ samba_user }}"
+    uid: "{{ samba_uid }}"
+    group: "{{ samba_group }}"
+    shell: /usr/sbin/nologin
+    create_home: no
+    system: yes
+
+- name: Ensure data directories exist
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ samba_user }}"
+    group: "{{ samba_group }}"
+    mode: "2775"
+  loop:
+    - /data/files
+    - /data/media
+
+- name: Deploy smb.conf
+  template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: "0644"
+    backup: yes
+  notify: restart smbd
+
+- name: Validate samba config
+  command: testparm -s
+  changed_when: false
+
+- name: Enable and start smbd
+  systemd:
+    name: smbd
+    state: started
+    enabled: yes
+
+- name: Check if samba user exists in passdb
+  shell: "pdbedit -L | grep -q '^{{ samba_user }}:'"
+  register: samba_user_check
+  changed_when: false
+  failed_when: false
+
+- name: Set samba password for user
+  shell: "printf '{{ samba_password }}\n{{ samba_password }}\n' | smbpasswd -a {{ samba_user }}"
+  when: samba_user_check.rc != 0
+  no_log: true

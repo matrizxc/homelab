@@ -1,0 +1,14 @@
+#!/bin/bash
+# Set static ARP entries for LXC IPs on vmbr0 to prevent IP conflicts
+# Managed by Ansible — do not edit manually
+
+VMIDS="{{ lxc_vmids | join(' ') }}"
+BRIDGE="vmbr0"
+
+for vmid in $VMIDS; do
+  ip=$(pct config "$vmid" 2>/dev/null | grep 'net0' | grep -oP 'ip=\K[^/,]+')
+  mac=$(pct config "$vmid" 2>/dev/null | grep 'net0' | grep -oP 'hwaddr=\K[^,]+' | tr '[:upper:]' '[:lower:]')
+  if [ -n "$ip" ] && [ -n "$mac" ]; then
+    ip neigh replace "$ip" dev "$BRIDGE" lladdr "$mac" nud permanent
+  fi
+done

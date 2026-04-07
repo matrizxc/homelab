@@ -1,0 +1,8 @@
+---
+caddy_version: "2-alpine"
+caddy_data_dir: /opt/caddy
+caddy_config_dir: /opt/caddy/config
+caddy_data_volume: /opt/caddy/data
+
+# Loaded from network.yml (repo root)
+network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"

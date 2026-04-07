@@ -1,0 +1,16 @@
+---
+samba_user: nasuser
+samba_group: nasgroup
+samba_uid: 1000
+samba_gid: 1000
+# samba_password: provided by vault (group_vars/all/vars.yml)
+
+samba_shares:
+  - name: Files
+    path: /data/files
+    writeable: yes
+    shadow_copy: yes
+  - name: Media
+    path: /data/media
+    writeable: yes
+    shadow_copy: yes

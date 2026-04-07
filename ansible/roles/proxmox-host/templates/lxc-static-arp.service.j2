@@ -1,0 +1,12 @@
+[Unit]
+Description=Set static ARP entries for LXC IPs to prevent IP conflicts
+After=network-online.target pve-guests.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lxc-static-arp.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,67 @@
+---
+# Immich — self-hosted Google Photos replacement
+# Runs via Docker Compose inside LXC (nesting enabled)
+# Ref: https://docs.immich.app/install/docker-compose
+
+- name: Install Docker prerequisites
+  apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+    state: present
+
+- name: Add Docker GPG key
+  shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+  args:
+    creates: /etc/apt/keyrings/docker.asc
+
+- name: Add Docker repository
+  shell: |
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  args:
+    creates: /etc/apt/sources.list.d/docker.list
+
+- name: Install Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+
+- name: Create Immich directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/immich
+    - /data/immich/upload
+    - /data/immich/postgres
+
+- name: Deploy Immich docker-compose.yml
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/immich/docker-compose.yml
+    mode: "0644"
+  notify: restart immich
+
+- name: Deploy Immich .env
+  template:
+    src: env.j2
+    dest: /opt/immich/.env
+    mode: "0600"
+  notify: restart immich
+
+- name: Start Immich
+  shell: docker compose up -d
+  args:
+    chdir: /opt/immich
+  register: immich_start
+  changed_when: "'Started' in immich_start.stdout or 'Created' in immich_start.stdout"

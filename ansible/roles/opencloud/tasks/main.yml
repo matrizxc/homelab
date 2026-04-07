@@ -1,0 +1,66 @@
+---
+# OpenCloud (oCIS fork) — Go-based file sync server
+# Ref: https://github.com/opencloud-eu/opencloud
+
+- name: Install dependencies
+  apt:
+    name:
+      - wget
+      - ca-certificates
+    state: present
+
+- name: Create opencloud system user with home directory
+  user:
+    name: opencloud
+    system: yes
+    shell: /usr/sbin/nologin
+    home: /home/opencloud
+    create_home: yes
+
+- name: Create data directory
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: opencloud
+    group: opencloud
+    mode: "0750"
+  loop:
+    - /data/opencloud
+
+- name: Download OpenCloud binary
+  get_url:
+    url: "{{ opencloud_download_url }}"
+    dest: /usr/local/bin/opencloud
+    mode: "0755"
+  notify: restart opencloud
+
+- name: Check if OpenCloud config already exists
+  stat:
+    path: /home/opencloud/.opencloud/config/opencloud.yaml
+  register: opencloud_config_stat
+
+- name: Initialise OpenCloud (generates all secrets)
+  shell: |
+    echo 'no' | /usr/local/bin/opencloud init
+  become: yes
+  become_user: opencloud
+  environment:
+    HOME: /home/opencloud
+    OPENCLOUD_BASE_DATA_PATH: "{{ opencloud_data_path }}"
+  when: not opencloud_config_stat.stat.exists
+  changed_when: true
+
+- name: Deploy systemd service
+  template:
+    src: opencloud.service.j2
+    dest: /etc/systemd/system/opencloud.service
+    mode: "0644"
+  notify:
+    - reload systemd
+    - restart opencloud
+
+- name: Enable and start OpenCloud
+  systemd:
+    name: opencloud
+    state: started
+    enabled: yes

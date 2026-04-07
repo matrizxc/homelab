@@ -1,0 +1,5 @@
+---
+- name: restart caddy
+  shell: docker compose down && docker compose up -d
+  args:
+    chdir: "{{ caddy_data_dir }}"

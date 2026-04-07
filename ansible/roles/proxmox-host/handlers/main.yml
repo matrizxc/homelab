@@ -1,0 +1,7 @@
+---
+- name: remount root
+  command: mount -o remount /
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes

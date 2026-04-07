@@ -1,0 +1,14 @@
+services:
+  caddy:
+    container_name: caddy
+    build: {{ caddy_data_dir }}/build
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CLOUDFLARE_API_TOKEN={{ cloudflare_api_token }}
+    volumes:
+      - {{ caddy_data_dir }}/Caddyfile:/etc/caddy/Caddyfile
+      - {{ caddy_data_volume }}:/data
+      - {{ caddy_config_dir }}:/config
+    restart: always

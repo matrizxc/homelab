@@ -1,0 +1,27 @@
+---
+sanoid_datasets:
+  - name: tank-nvme/files
+    hourly: 24
+    daily: 30
+    weekly: 4
+    monthly: 12
+  - name: tank-nvme/media
+    hourly: 24
+    daily: 30
+    weekly: 4
+    monthly: 12
+  - name: tank-nvme/opencloud
+    hourly: 24
+    daily: 30
+    weekly: 4
+    monthly: 12
+  - name: tank-nvme/immich
+    hourly: 24
+    daily: 30
+    weekly: 4
+    monthly: 12
+  - name: tank-nvme/garage
+    hourly: 24
+    daily: 30
+    weekly: 4
+    monthly: 12

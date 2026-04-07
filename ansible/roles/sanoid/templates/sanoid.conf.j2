@@ -1,0 +1,14 @@
+{% for dataset in sanoid_datasets %}
+[{{ dataset.name }}]
+    use_template = production
+    recursive = no
+
+{% endfor %}
+[template_production]
+    hourly = {{ sanoid_datasets[0].hourly | default(24) }}
+    daily = {{ sanoid_datasets[0].daily | default(30) }}
+    weekly = {{ sanoid_datasets[0].weekly | default(4) }}
+    monthly = {{ sanoid_datasets[0].monthly | default(12) }}
+    yearly = 0
+    autosnap = yes
+    autoprune = yes

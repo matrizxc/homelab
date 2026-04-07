@@ -1,0 +1,95 @@
+---
+# Proxmox host configuration defaults
+
+# Loaded from network.yml (repo root)
+network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"
+
+proxmox_node: pve
+proxmox_timezone: Asia/Singapore
+
+# Boot drive optimizations
+boot_swappiness: 1
+boot_noatime: true
+
+# ZFS datasets to ensure exist on tank-nvme
+zfs_datasets:
+  - name: tank-nvme/files
+    mountpoint: /mnt/tank-nvme/files
+    compression: lz4
+  - name: tank-nvme/media
+    mountpoint: /mnt/tank-nvme/media
+    compression: lz4
+  - name: tank-nvme/opencloud
+    mountpoint: /mnt/tank-nvme/opencloud
+    compression: lz4
+  - name: tank-nvme/immich
+    mountpoint: /mnt/tank-nvme/immich
+    compression: lz4
+  - name: tank-nvme/garage
+    mountpoint: /mnt/tank-nvme/garage
+    compression: lz4
+  - name: tank-nvme/backups
+    mountpoint: /mnt/tank-nvme/backups
+    compression: lz4
+
+# Proxmox storage registrations
+proxmox_datastores:
+  - name: tank-fast
+    type: zfspool
+    pool: tank-fast
+    content: rootdir,images
+  - name: tank-nvme
+    type: zfspool
+    pool: tank-nvme
+    content: rootdir,images
+  - name: tank-nvme-backups
+    type: dir
+    path: /mnt/tank-nvme/backups
+    content: backup
+
+# UID/GID mapping for unprivileged LXC bind mounts
+# host UID = LXC UID + 100000
+bind_mount_ownership:
+  - path: /mnt/tank-nvme/files
+    uid: 101000
+    gid: 101000
+  - path: /mnt/tank-nvme/media
+    uid: 101000
+    gid: 101000
+  - path: /mnt/tank-nvme/opencloud
+    uid: 101000
+    gid: 101000
+  # immich is privileged (Docker) — no UID offset needed, ownership set inside LXC
+  - path: /mnt/tank-nvme/garage
+    uid: 101000
+    gid: 101000
+
+# LXC VMIDs managed by this host (used for SSH key injection)
+lxc_vmids: >-
+  {{
+    network_config.hosts
+    | dict2items
+    | selectattr('value.vmid', 'defined')
+    | rejectattr('value.ip', 'equalto', 'dhcp')
+    | map(attribute='value.vmid')
+    | list
+  }}
+
+# Host packages
+host_packages:
+  - sanoid
+  - htop
+  - iotop
+  - lm-sensors
+  - acl
+
+# POSIX ACLs for shared media directory (accessed by both unprivileged + privileged LXCs)
+# tank-nvme/media is shared between:
+#   - Samba LXC 110 (unprivileged, host UID 101000)
+#   - OpenCloud LXC 111 (unprivileged, host UID 101000)
+#   - Immich LXC 112 (privileged Docker, host UID 0/1000)
+shared_media_path: /mnt/tank-nvme/media
+shared_media_acl_uids:
+  - 0       # root (privileged LXC Docker)
+  - 1000    # typical Docker non-root user
+  - 101000  # unprivileged LXC mapped UID (OpenCloud, Samba)

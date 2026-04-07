@@ -1,0 +1,12 @@
+---
+# Ansible collections required for this playbook
+# Install with: ansible-galaxy collection install -r requirements.yml
+
+collections:
+  - name: community.general
+    version: ">=12.5.0"
+  - name: ansible.posix
+    version: ">=2.1.0"
+    # NOTE: 2.1.0 is latest as of 2026-04. Has upstream bug causing deprecation warning
+    # about ansible.module_utils._text; replaced ansible.posix.sysctl with builtin modules
+    # to avoid it. Track fix: https://github.com/ansible-collections/ansible.posix

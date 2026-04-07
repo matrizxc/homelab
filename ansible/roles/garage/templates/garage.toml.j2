@@ -1,0 +1,22 @@
+# Garage S3-compatible storage configuration
+# Ref: https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/
+
+metadata_dir = "{{ garage_meta_path }}"
+data_dir = "{{ garage_data_path }}"
+db_engine = "lmdb"
+replication_factor = {{ garage_replication_factor }}
+
+rpc_bind_addr = "[::]:{{ garage_rpc_port }}"
+rpc_secret = "{{ garage_rpc_secret }}"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:{{ garage_s3_port }}"
+root_domain = ".s3.garage.localhost"
+
+[s3_web]
+bind_addr = "[::]:{{ garage_web_port }}"
+root_domain = ".web.garage.localhost"
+
+[admin]
+api_bind_addr = "[::]:{{ garage_admin_port }}"

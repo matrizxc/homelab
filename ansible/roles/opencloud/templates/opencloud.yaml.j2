@@ -1,0 +1,13 @@
+# OpenCloud configuration
+# Ref: https://doc.opencloud.eu/
+
+ocis:
+  url: https://{{ opencloud_domain }}
+  log:
+    level: warn
+  data_path: {{ opencloud_data_path }}
+  jwt_secret: {{ opencloud_jwt_secret }}
+
+proxy:
+  http:
+    addr: 0.0.0.0:{{ opencloud_port }}

@@ -1,0 +1,5 @@
+---
+- name: restart technitium
+  shell: docker compose down && docker compose up -d
+  args:
+    chdir: /opt/technitium

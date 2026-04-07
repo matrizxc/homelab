@@ -1,0 +1,22 @@
+---
+# Runs on the Proxmox HOST, not inside LXCs
+# sanoid package installed by proxmox-host role
+
+- name: Create sanoid config directory
+  file:
+    path: /etc/sanoid
+    state: directory
+    mode: "0755"
+
+- name: Deploy sanoid.conf
+  template:
+    src: sanoid.conf.j2
+    dest: /etc/sanoid/sanoid.conf
+    mode: "0644"
+  notify: restart sanoid timer
+
+- name: Enable sanoid timer
+  systemd:
+    name: sanoid.timer
+    state: started
+    enabled: yes

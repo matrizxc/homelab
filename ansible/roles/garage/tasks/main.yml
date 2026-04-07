@@ -1,0 +1,104 @@
+---
+# Garage — S3-compatible object storage (Rust)
+# Ref: https://garagehq.deuxfleurs.fr/documentation/quick-start/
+
+- name: Install dependencies
+  apt:
+    name:
+      - wget
+      - ca-certificates
+    state: present
+
+- name: Create garage system user
+  user:
+    name: garage
+    system: yes
+    shell: /usr/sbin/nologin
+    create_home: no
+
+- name: Create garage directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: garage
+    group: garage
+    mode: "0750"
+  loop:
+    - /etc/garage
+    - /var/lib/garage/meta
+    - /data/garage
+
+- name: Download Garage binary
+  get_url:
+    url: "{{ garage_download_url }}"
+    dest: /usr/local/bin/garage
+    mode: "0755"
+  notify: restart garage
+
+- name: Check if Garage config exists with rpc_secret
+  stat:
+    path: /etc/garage/garage.toml
+  register: garage_config_stat
+
+- name: Read existing rpc_secret
+  shell: "grep '^rpc_secret' /etc/garage/garage.toml | awk -F'\"' '{print $2}'"
+  register: garage_existing_secret
+  when: garage_config_stat.stat.exists
+  changed_when: false
+  failed_when: false
+
+- name: Set existing rpc_secret fact
+  set_fact:
+    garage_rpc_secret: "{{ garage_existing_secret.stdout }}"
+  when: garage_config_stat.stat.exists and garage_existing_secret.stdout | length > 0
+
+- name: Generate Garage rpc_secret
+  command: openssl rand -hex 32
+  register: garage_rpc_secret_gen
+  when: not garage_config_stat.stat.exists or garage_existing_secret.stdout | length == 0
+
+- name: Set generated rpc_secret fact
+  set_fact:
+    garage_rpc_secret: "{{ garage_rpc_secret_gen.stdout }}"
+  when: garage_rpc_secret_gen is defined and garage_rpc_secret_gen.stdout is defined
+
+- name: Deploy Garage config
+  template:
+    src: garage.toml.j2
+    dest: /etc/garage/garage.toml
+    owner: garage
+    group: garage
+    mode: "0640"
+  notify: restart garage
+
+- name: Deploy systemd service
+  template:
+    src: garage.service.j2
+    dest: /etc/systemd/system/garage.service
+    mode: "0644"
+  notify:
+    - reload systemd
+    - restart garage
+
+- name: Enable and start Garage
+  systemd:
+    name: garage
+    state: started
+    enabled: yes
+
+- name: Wait for Garage to start
+  wait_for:
+    port: "{{ garage_rpc_port }}"
+    delay: 2
+    timeout: 30
+
+- name: Check Garage status
+  command: /usr/local/bin/garage status
+  environment:
+    GARAGE_CONFIG_FILE: /etc/garage/garage.toml
+  register: garage_status
+  changed_when: false
+
+- name: Display Garage node ID
+  debug:
+    msg: "{{ garage_status.stdout }}"

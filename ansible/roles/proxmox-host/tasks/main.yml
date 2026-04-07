@@ -1,0 +1,166 @@
+---
+# Proxmox host configuration — runs on the PVE node itself
+
+# === System Basics ===
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ proxmox_timezone }}"
+
+- name: Install host packages
+  apt:
+    name: "{{ host_packages }}"
+    state: present
+    update_cache: yes
+    cache_valid_time: 3600
+
+# === Boot Drive Optimizations ===
+
+- name: Set vm.swappiness (sysctl file)
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.d/99-swappiness.conf
+    regexp: '^vm\.swappiness'
+    line: "vm.swappiness = {{ boot_swappiness }}"
+    create: yes
+    mode: "0644"
+  register: swappiness_result
+
+- name: Apply vm.swappiness immediately
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/99-swappiness.conf
+  when: swappiness_result.changed
+  changed_when: true
+
+- name: Ensure noatime on root mount
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^(/dev/\S+\s+/\s+\S+\s+)(?!.*noatime)(\S+)'
+    replace: '\1\2,noatime'
+  when: boot_noatime
+  notify: remount root
+
+# === ZFS Datasets ===
+
+- name: Ensure ZFS datasets exist
+  command: >
+    zfs create
+    -o compression={{ item.compression }}
+    -o mountpoint={{ item.mountpoint }}
+    {{ item.name }}
+  loop: "{{ zfs_datasets }}"
+  register: zfs_create
+  failed_when: zfs_create.rc != 0 and 'dataset already exists' not in zfs_create.stderr
+  changed_when: zfs_create.rc == 0
+
+- name: Ensure ZFS dataset properties
+  command: "zfs set {{ item.1.key }}={{ item.1.value }} {{ item.0.name }}"
+  loop: "{{ zfs_datasets | subelements('properties', skip_missing=True) }}"
+  changed_when: false
+
+# === Proxmox Datastores ===
+
+- name: Check existing Proxmox datastores
+  command: pvesm status
+  register: pvesm_status
+  changed_when: false
+
+- name: Register ZFS pool datastores
+  command: >
+    pvesm add {{ item.type }} {{ item.name }}
+    -pool {{ item.pool }}
+    -content {{ item.content }}
+  loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'zfspool') }}"
+  when: item.name not in pvesm_status.stdout
+  changed_when: true
+
+- name: Register directory datastores
+  command: >
+    pvesm add {{ item.type }} {{ item.name }}
+    -path {{ item.path }}
+    -content {{ item.content }}
+  loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'dir') }}"
+  when: item.name not in pvesm_status.stdout
+  changed_when: true
+
+# === UID/GID Mapping for Bind Mounts ===
+
+- name: Set ownership on bind mount paths for unprivileged LXCs
+  file:
+    path: "{{ item.path }}"
+    owner: "{{ item.uid }}"
+    group: "{{ item.gid }}"
+    state: directory
+    recurse: no
+  loop: "{{ bind_mount_ownership }}"
+
+# === POSIX ACLs for Shared Media Directory ===
+# tank-nvme/media is accessed by both unprivileged (UID 101000) and privileged (UID 0/1000) LXCs.
+# ACLs allow all required UIDs to read/write. Default ACLs ensure new files inherit permissions.
+
+- name: Ensure ZFS acltype=posixacl on media dataset
+  command: zfs set acltype=posixacl tank-nvme/media
+  changed_when: false
+
+- name: Set POSIX ACLs on shared media directory
+  command: "setfacl -m u:{{ item }}:rwx {{ shared_media_path }}"
+  loop: "{{ shared_media_acl_uids }}"
+  changed_when: false
+
+- name: Set default POSIX ACLs on shared media directory (inherited by new files)
+  command: "setfacl -dm u:{{ item }}:rwx {{ shared_media_path }}"
+  loop: "{{ shared_media_acl_uids }}"
+  changed_when: false
+
+# === Subuid/Subgid Mapping ===
+
+- name: Ensure subuid mapping for root (unprivileged LXCs)
+  ansible.builtin.lineinfile:
+    path: /etc/subuid
+    line: "root:100000:65536"
+    create: yes
+    mode: "0644"
+
+- name: Ensure subgid mapping for root (unprivileged LXCs)
+  ansible.builtin.lineinfile:
+    path: /etc/subgid
+    line: "root:100000:65536"
+    create: yes
+    mode: "0644"
+
+# === Static ARP entries to prevent conflicts with other devices on LXC IPs ===
+
+- name: Deploy static ARP script
+  template:
+    src: lxc-static-arp.sh.j2
+    dest: /usr/local/bin/lxc-static-arp.sh
+    mode: "0755"
+
+- name: Deploy static ARP systemd service
+  template:
+    src: lxc-static-arp.service.j2
+    dest: /etc/systemd/system/lxc-static-arp.service
+    mode: "0644"
+  notify: reload systemd
+
+- name: Enable static ARP service
+  systemd:
+    name: lxc-static-arp
+    enabled: yes
+    daemon_reload: yes
+
+- name: Restart static ARP service (re-reads LXC MACs from pct config)
+  systemd:
+    name: lxc-static-arp
+    state: restarted
+
+# === SSH Key Injection into LXCs ===
+
+- name: Ensure .ssh dir exists in each LXC
+  command: pct exec {{ item }} -- bash -c "mkdir -p /root/.ssh && chmod 700 /root/.ssh"
+  loop: "{{ lxc_vmids }}"
+  changed_when: false
+
+- name: Push SSH authorized_keys into each LXC
+  shell: |
+    echo "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | pct exec {{ item }} -- bash -c "cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys"
+  loop: "{{ lxc_vmids }}"
+  changed_when: false

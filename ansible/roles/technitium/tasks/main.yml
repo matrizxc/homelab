@@ -1,0 +1,145 @@
+---
+# Technitium DNS Server — authoritative DNS for .internal zone
+# Runs via Docker Compose, DNS records managed via Technitium HTTP API
+# Records are dynamically generated from network.yml (single source of truth)
+
+- name: Install Docker prerequisites
+  apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+    state: present
+
+- name: Add Docker GPG key
+  shell: |
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+  args:
+    creates: /etc/apt/keyrings/docker.asc
+
+- name: Add Docker repository
+  shell: |
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  args:
+    creates: /etc/apt/sources.list.d/docker.list
+
+- name: Install Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+
+- name: Create Technitium directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/technitium
+    - "{{ technitium_data_dir }}"
+
+- name: Deploy Technitium docker-compose.yml
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/technitium/docker-compose.yml
+    mode: "0644"
+  notify: restart technitium
+
+- name: Start Technitium
+  shell: docker compose up -d
+  args:
+    chdir: /opt/technitium
+  register: technitium_start
+  changed_when: "'Started' in technitium_start.stdout or 'Created' in technitium_start.stdout"
+
+- name: Wait for Technitium API to be ready
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/user/login?user=admin&pass={{ technitium_admin_password }}"
+    method: GET
+    return_content: yes
+  register: technitium_login
+  until: technitium_login.status == 200 and technitium_login.json.status == "ok"
+  retries: 30
+  delay: 2
+
+- name: Extract API token
+  set_fact:
+    technitium_token: "{{ technitium_login.json.token }}"
+
+# --- Create the .internal primary zone ---
+- name: Create primary zone '{{ network_config.domain }}'
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/create?token={{ technitium_token }}&zone={{ network_config.domain }}&type=Primary"
+    method: GET
+    return_content: yes
+  register: zone_create
+  # Zone may already exist — that's fine
+  failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage
+
+# --- Add/update A records for all hosts from network.yml ---
+# Hosts with proxy: true services resolve to Caddy (dns_server IP), not backend
+- name: Add DNS A records from network.yml
+  uri:
+    url: >-
+      http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ network_config.domain }}&zone={{ network_config.domain }}&type=A&ttl=300&ipAddress={{ network_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}&overwrite=true
+    method: GET
+    return_content: yes
+  loop: "{{ network_config.hosts | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}.{{ network_config.domain }} → {{ network_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}"
+  when: item.value.ip is defined and item.value.ip != "dhcp"
+  register: dns_records
+
+# --- Add alias A records for services with proxy_hostname ---
+- name: Build list of proxy hostname aliases
+  set_fact:
+    _proxy_aliases: "{{ lookup('template', 'proxy_aliases.j2') | from_json }}"
+
+- name: Add DNS alias A records (proxy_hostname overrides)
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.alias }}.{{ network_config.domain }}&zone={{ network_config.domain }}&type=A&ttl=300&ipAddress={{ item.ip }}&overwrite=true"
+    method: GET
+    return_content: yes
+  loop: "{{ _proxy_aliases }}"
+  loop_control:
+    label: "{{ item.alias }}.{{ network_config.domain }} → {{ item.ip }}"
+  when: _proxy_aliases | length > 0
+
+# --- Configure upstream forwarders (Cloudflare DoH) ---
+- name: Configure upstream DNS forwarders
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/settings/set?token={{ technitium_token }}&forwarders={{ 'https://cloudflare-dns.com/dns-query (1.1.1.1),https://dns.google/dns-query (8.8.8.8)' | urlencode }}&forwarderProtocol=Https"
+    method: GET
+    return_content: yes
+  register: forwarder_config
+  failed_when: forwarder_config.json.status != "ok"
+
+# --- Create override zone for public domain (split-horizon DNS) ---
+# This allows internal clients to resolve public domain to internal Caddy IP
+- name: Create public domain override zone
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/create?token={{ technitium_token }}&domain={{ public_domain }}&type=Primary"
+    method: GET
+    return_content: yes
+  register: public_zone_create
+  failed_when: public_zone_create.json.status == "error" and "already exists" not in public_zone_create.json.errorMessage | default("")
+
+- name: Add wildcard DNS A record for public domain (override to Caddy IP)
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain=*.{{ public_domain }}&zone={{ public_domain }}&type=A&ttl=300&ipAddress={{ network_config.dns_server }}&overwrite=true"
+    method: GET
+    return_content: yes
+  register: wildcard_dns_record
+  failed_when: wildcard_dns_record.json.status != "ok" and "already exists" not in wildcard_dns_record.json.errorMessage | default("")
+
+- name: Logout from Technitium API
+  uri:
+    url: "http://127.0.0.1:{{ technitium_web_port }}/api/user/logout?token={{ technitium_token }}"
+    method: GET
+  ignore_errors: yes
