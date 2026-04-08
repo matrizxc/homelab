@@ -18,6 +18,10 @@ ansible/.vault_password
 .DS_Store
 Thumbs.db
 
+# Python
+__pycache__/
+*.pyc
+
 # Terraform
 *.tfstate
 *.tfstate.*
