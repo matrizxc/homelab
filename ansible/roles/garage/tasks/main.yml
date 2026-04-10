@@ -1,6 +1,14 @@
 ---
 # Garage — S3-compatible object storage (Rust)
 # Ref: https://garagehq.deuxfleurs.fr/documentation/quick-start/
+# Port and data paths derived from infrastructure.yml.
+
+- name: Resolve Garage config from infrastructure_config
+  set_fact:
+    _garage_s3_port: "{{ infrastructure_config.hosts.garage.services.s3.port }}"
+    _garage_rpc_port: "{{ infrastructure_config.hosts.garage.services.rpc.port }}"
+    _garage_admin_port: "{{ infrastructure_config.hosts.garage.services.admin.port }}"
+    _garage_data_path: "{{ infrastructure_config.hosts.garage.mounts | map(attribute='lxc') | first }}"
 
 - name: Install dependencies
   apt:
@@ -25,8 +33,8 @@
     mode: "0750"
   loop:
     - /etc/garage
-    - /var/lib/garage/meta
-    - /data/garage
+    - "{{ garage_meta_path }}"
+    - "{{ _garage_data_path }}"
 
 - name: Download Garage binary
   get_url:
@@ -88,7 +96,7 @@
 
 - name: Wait for Garage to start
   wait_for:
-    port: "{{ garage_rpc_port }}"
+    port: "{{ __garage_rpc_port }}"
     delay: 2
     timeout: 30
 

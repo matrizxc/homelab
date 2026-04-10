@@ -1,5 +1,66 @@
 ---
 # Proxmox host configuration — runs on the PVE node itself
+# ZFS datasets, bind mount ownership, and shared media paths are derived
+# from infrastructure_config (injected by the inventory plugin).
+
+# === Resolve dynamic config from infrastructure.yml ===
+
+- name: Build ZFS dataset list from infrastructure mounts
+  set_fact:
+    _zfs_datasets: >-
+      {{
+        [{
+          'name': 'tank-nvme/backups',
+          'mountpoint': '/mnt/tank-nvme/backups',
+          'compression': 'lz4'
+        }]
+        + (
+          infrastructure_config.hosts
+          | dict2items
+          | selectattr('value.mounts', 'defined')
+          | map(attribute='value.mounts')
+          | flatten
+          | map(attribute='host')
+          | map('regex_replace', '^/mnt/', '')
+          | unique
+          | map('regex_replace', '^(.+)$', '\\1')
+          | map('regex_replace', '^(tank-nvme/[^/]+)$', '{"name": "\\1", "mountpoint": "/mnt/\\1", "compression": "lz4"}')
+          | map('from_json')
+          | list
+        )
+      }}
+
+- name: Build bind mount ownership from unprivileged LXC mounts
+  set_fact:
+    _bind_mount_ownership: >-
+      {{
+        infrastructure_config.hosts
+        | dict2items
+        | rejectattr('value.privileged', 'defined')
+        | selectattr('value.mounts', 'defined')
+        | map(attribute='value.mounts')
+        | flatten
+        | map(attribute='host')
+        | unique
+        | map('regex_replace', '^(.+)$', '{"path": "\\1", "uid": 101000, "gid": 101000}')
+        | map('from_json')
+        | list
+      }}
+
+- name: Resolve shared media path from infrastructure mounts
+  set_fact:
+    _shared_media_path: >-
+      {{
+        infrastructure_config.hosts
+        | dict2items
+        | selectattr('value.mounts', 'defined')
+        | map(attribute='value.mounts')
+        | flatten
+        | selectattr('lxc', 'equalto', '/data/media')
+        | map(attribute='host')
+        | first
+        | default('/mnt/tank-nvme/media')
+      }}
 
 # === System Basics ===
 
@@ -46,14 +107,14 @@
     -o compression={{ item.compression }}
     -o mountpoint={{ item.mountpoint }}
     {{ item.name }}
-  loop: "{{ zfs_datasets }}"
+  loop: "{{ _zfs_datasets }}"
   register: zfs_create
   failed_when: zfs_create.rc != 0 and 'dataset already exists' not in zfs_create.stderr
   changed_when: zfs_create.rc == 0
 
 - name: Ensure ZFS dataset properties
   command: "zfs set {{ item.1.key }}={{ item.1.value }} {{ item.0.name }}"
-  loop: "{{ zfs_datasets | subelements('properties', skip_missing=True) }}"
+  loop: "{{ _zfs_datasets | subelements('properties', skip_missing=True) }}"
   changed_when: false
 
 # === Proxmox Datastores ===
@@ -90,23 +151,23 @@
     group: "{{ item.gid }}"
     state: directory
     recurse: no
-  loop: "{{ bind_mount_ownership }}"
+  loop: "{{ _bind_mount_ownership }}"
 
 # === POSIX ACLs for Shared Media Directory ===
 # tank-nvme/media is accessed by both unprivileged (UID 101000) and privileged (UID 0/1000) LXCs.
 # ACLs allow all required UIDs to read/write. Default ACLs ensure new files inherit permissions.
 
 - name: Ensure ZFS acltype=posixacl on media dataset
-  command: zfs set acltype=posixacl tank-nvme/media
+  command: "zfs set acltype=posixacl {{ _shared_media_path | replace('/mnt/', '') }}"
   changed_when: false
 
 - name: Set POSIX ACLs on shared media directory
-  command: "setfacl -m u:{{ item }}:rwx {{ shared_media_path }}"
+  command: "setfacl -m u:{{ item }}:rwx {{ _shared_media_path }}"
   loop: "{{ shared_media_acl_uids }}"
   changed_when: false
 
 - name: Set default POSIX ACLs on shared media directory (inherited by new files)
-  command: "setfacl -dm u:{{ item }}:rwx {{ shared_media_path }}"
+  command: "setfacl -dm u:{{ item }}:rwx {{ _shared_media_path }}"
   loop: "{{ shared_media_acl_uids }}"
   changed_when: false
 

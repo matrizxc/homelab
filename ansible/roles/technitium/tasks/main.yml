@@ -2,38 +2,7 @@
 # Technitium DNS Server — authoritative DNS for .internal zone
 # Runs via Docker Compose, DNS records managed via Technitium HTTP API
 # Records are dynamically generated from infrastructure.yml (single source of truth)
-
-- name: Install Docker prerequisites
-  apt:
-    name:
-      - ca-certificates
-      - curl
-      - gnupg
-    state: present
-
-- name: Add Docker GPG key
-  shell: |
-    install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
-    chmod a+r /etc/apt/keyrings/docker.asc
-  args:
-    creates: /etc/apt/keyrings/docker.asc
-
-- name: Add Docker repository
-  shell: |
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
-  args:
-    creates: /etc/apt/sources.list.d/docker.list
-
-- name: Install Docker
-  apt:
-    name:
-      - docker-ce
-      - docker-ce-cli
-      - containerd.io
-      - docker-compose-plugin
-    state: present
-    update_cache: yes
+# Docker engine is installed by the shared 'docker' role (declared in meta/main.yml).
 
 - name: Create Technitium directories
   file:
@@ -41,26 +10,31 @@
     state: directory
     mode: "0755"
   loop:
-    - /opt/technitium
+    - "{{ technitium_base_dir }}"
     - "{{ technitium_data_dir }}"
+
+- name: Set dynamic port facts from infrastructure_config
+  set_fact:
+    _technitium_web_port: "{{ infrastructure_config.hosts.infra.services['dns-ui'].port }}"
+    _technitium_dns_port: "{{ infrastructure_config.hosts.infra.services.dns.port }}"
 
 - name: Deploy Technitium docker-compose.yml
   template:
     src: docker-compose.yml.j2
-    dest: /opt/technitium/docker-compose.yml
+    dest: "{{ technitium_base_dir }}/docker-compose.yml"
     mode: "0644"
   notify: restart technitium
 
 - name: Start Technitium
   shell: docker compose up -d
   args:
-    chdir: /opt/technitium
+    chdir: "{{ technitium_base_dir }}"
   register: technitium_start
   changed_when: "'Started' in technitium_start.stdout or 'Created' in technitium_start.stdout"
 
 - name: Wait for Technitium API to be ready
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/user/login?user=admin&pass={{ technitium_admin_password }}"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/user/login?user=admin&pass={{ technitium_admin_password }}"
     method: GET
     return_content: yes
   register: technitium_login
@@ -77,7 +51,7 @@
 # --- Create the .internal primary zone ---
 - name: Create primary zone '{{ infrastructure_config.domain }}'
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/create?token={{ technitium_token }}&zone={{ infrastructure_config.domain }}&type=Primary"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/create?token={{ technitium_token }}&zone={{ infrastructure_config.domain }}&type=Primary"
     method: GET
     return_content: yes
   register: zone_create
@@ -90,7 +64,7 @@
 - name: Add DNS A records from infrastructure.yml
   uri:
     url: >-
-      http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}&overwrite=true
+      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}&overwrite=true
     method: GET
     return_content: yes
   loop: "{{ infrastructure_config.hosts | dict2items }}"
@@ -110,7 +84,7 @@
 
 - name: Add DNS alias A records (proxy_hostname overrides)
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.alias }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ item.ip }}&overwrite=true"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.alias }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ item.ip }}&overwrite=true"
     method: GET
     return_content: yes
   loop: "{{ _proxy_aliases }}"
@@ -123,7 +97,7 @@
 # --- Configure upstream forwarders (Cloudflare DoH) ---
 - name: Configure upstream DNS forwarders
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/settings/set?token={{ technitium_token }}&forwarders={{ 'https://cloudflare-dns.com/dns-query (1.1.1.1),https://dns.google/dns-query (8.8.8.8)' | urlencode }}&forwarderProtocol=Https"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/settings/set?token={{ technitium_token }}&forwarders={{ 'https://cloudflare-dns.com/dns-query (1.1.1.1),https://dns.google/dns-query (8.8.8.8)' | urlencode }}&forwarderProtocol=Https"
     method: GET
     return_content: yes
   register: forwarder_config
@@ -134,7 +108,7 @@
 # This allows internal clients to resolve public domain to internal Caddy IP
 - name: Create public domain override zone
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/create?token={{ technitium_token }}&domain={{ public_domain }}&type=Primary"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/create?token={{ technitium_token }}&domain={{ public_domain }}&type=Primary"
     method: GET
     return_content: yes
   register: public_zone_create
@@ -143,7 +117,7 @@
 
 - name: Add wildcard DNS A record for public domain (override to Caddy IP)
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain=*.{{ public_domain }}&zone={{ public_domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server }}&overwrite=true"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain=*.{{ public_domain }}&zone={{ public_domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server }}&overwrite=true"
     method: GET
     return_content: yes
   register: wildcard_dns_record
@@ -152,7 +126,7 @@
 
 - name: Logout from Technitium API
   uri:
-    url: "http://127.0.0.1:{{ technitium_web_port }}/api/user/logout?token={{ technitium_token }}"
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/user/logout?token={{ technitium_token }}"
     method: GET
   ignore_errors: yes
   when: not ansible_check_mode

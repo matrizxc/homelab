@@ -1,14 +1,28 @@
-{% for dataset in sanoid_datasets %}
-[{{ dataset.name }}]
+# Sanoid snapshot configuration — managed by Ansible, do not edit manually
+# Datasets derived from infrastructure.yml mounts.
+# Re-run ansible-playbook site.yml --tags host to update.
+{% set _ns = namespace(datasets=[]) %}
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% if host.mounts is defined %}
+{% for mount in host.mounts %}
+{% set dataset_name = mount.host | replace('/mnt/', '') %}
+{% if dataset_name not in _ns.datasets %}
+{% set _ = _ns.datasets.append(dataset_name) %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% for dataset in _ns.datasets %}
+[{{ dataset }}]
     use_template = production
     recursive = no
 
 {% endfor %}
 [template_production]
-    hourly = {{ sanoid_datasets[0].hourly | default(24) }}
-    daily = {{ sanoid_datasets[0].daily | default(30) }}
-    weekly = {{ sanoid_datasets[0].weekly | default(4) }}
-    monthly = {{ sanoid_datasets[0].monthly | default(12) }}
+    hourly = 24
+    daily = 30
+    weekly = 4
+    monthly = 12
     yearly = 0
     autosnap = yes
     autoprune = yes

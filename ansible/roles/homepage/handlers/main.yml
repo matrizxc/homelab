@@ -2,4 +2,4 @@
 - name: restart homepage
   shell: docker compose down && docker compose up -d
   args:
-    chdir: /opt/homepage
+    chdir: "{{ homepage_base_dir }}"

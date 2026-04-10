@@ -13,23 +13,22 @@
     directory mask = 0770
     force directory mode = 2770
 
-{% for share in samba_shares %}
-#======================= {{ share.name }} =======================
-[{{ share.name }}]
-    path = {{ share.path }}
+# Shares derived from infrastructure_config.hosts.samba.mounts
+{% for mount in infrastructure_config.hosts.samba.mounts %}
+#======================= {{ mount.lxc | basename | capitalize }} =======================
+[{{ mount.lxc | basename | capitalize }}]
+    path: {{ mount.lxc }}
     valid users = {{ samba_user }}
     force user = {{ samba_user }}
     force group = {{ samba_group }}
-    writeable = {{ 'yes' if share.writeable else 'no' }}
+    writeable = yes
     browseable = yes
-{% if share.shadow_copy | default(false) %}
 
     # ZFS snapshot integration (Windows "Previous Versions")
     vfs objects = shadow_copy2 catia
-    shadow: snapdir = {{ share.path }}/.zfs/snapshot
+    shadow: snapdir = {{ mount.lxc }}/.zfs/snapshot
     shadow: sort = desc
     shadow: format = autosnap_%Y-%m-%d_%H:%M:%S--
     shadow: localtime = no
-{% endif %}
 
 {% endfor %}

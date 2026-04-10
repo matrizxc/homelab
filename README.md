@@ -24,15 +24,24 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 `infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, and host-level Ansible metadata. It is consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
-- **Technitium DNS** — A records created via HTTP API (Ansible `technitium` role)
-- **Homepage** — Dashboard tiles templated from `services.yaml.j2`
-- **Caddy** — Caddyfile reverse proxy routes generated from services with `proxy: true`. Uses Let's Encrypt via Cloudflare DNS-01 for public domain (`tls: dns` in `infrastructure.yml`).
+- **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
+  - **Technitium DNS** — A records created via HTTP API, port from `infra.services.dns-ui.port`
+  - **Homepage** — Dashboard tiles from `services.yaml.j2`, port from `infra.services.homepage.port`
+  - **Caddy** — Caddyfile proxy routes from all services with `proxy: true`
+  - **Immich** — Docker port binding and volume mounts from `immich.services.web.port` and `immich.mounts`
+  - **Samba** — Share definitions from `samba.mounts` (each mount → one share)
+  - **OpenCloud** — Port and data path from `opencloud.services.web.port` and `opencloud.mounts`
+  - **Garage** — S3/RPC/Admin ports from `garage.services.*.port`, data path from `garage.mounts`
+  - **proxmox-host** — ZFS datasets from all hosts' `mounts[*].host`, bind mount ownership from unprivileged hosts
+  - **sanoid** — Snapshot dataset list from all hosts' `mounts[*].host`
+
+Docker Engine is installed via a shared `docker` role (declared as a dependency in `meta/main.yml` for `technitium`, `immich`, `homepage`, and `caddy`). No Docker install boilerplate is duplicated across roles.
 
 Host-level Ansible behavior can be declared in `infrastructure.yml`:
 - `ansible_roles: [role1, role2]` — explicit role stack for that host
 - `ansible_common: true|false` — whether to run the `common` role for that host
 
-To add or modify a service/LXC: edit `infrastructure.yml` → validate → `tofu apply` → `ansible-playbook site.yml` → provisioning + DNS + dashboard + proxy + role mapping update from the same source of truth.
+To add or modify a service/LXC: edit `infrastructure.yml` → validate → `tofu apply` → `ansible-playbook site.yml`. Ports, paths, DNS records, dashboard tiles, proxy routes, and snapshot targets all update from the same source of truth.
 
 ## Prerequisites
 

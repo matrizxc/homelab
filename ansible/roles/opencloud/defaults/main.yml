@@ -1,7 +1,9 @@
 ---
 opencloud_version: "6.0.0"
 opencloud_download_url: "https://github.com/opencloud-eu/opencloud/releases/download/v{{ opencloud_version }}/opencloud-{{ opencloud_version }}-linux-amd64"
-opencloud_data_path: "/data/opencloud"
-opencloud_port: 9200
 # opencloud_jwt_secret: provided by vault (group_vars/all/vars.yml)
 # public_domain: provided by vault (group_vars/all/vars.yml)
+
+# Port and data path are derived from infrastructure_config at runtime:
+#   port      → infrastructure_config.hosts.opencloud.services.web.port
+#   data_path → infrastructure_config.hosts.opencloud.mounts (first entry with lxc /data/opencloud)

@@ -1,7 +1,11 @@
 ---
 technitium_version: "latest"
 technitium_admin_password: "{{ vault_technitium_admin_password }}"
-technitium_domain: "dns-server"
-technitium_web_port: 5380
-technitium_dns_port: 53
-technitium_data_dir: /opt/technitium/data
+
+# All ports, directories, and service metadata are derived from
+# infrastructure_config (injected by the inventory plugin).
+# This role should NOT duplicate values that live in infrastructure.yml.
+
+# Local paths for the Docker Compose deployment
+technitium_base_dir: /opt/technitium
+technitium_data_dir: "{{ technitium_base_dir }}/data"

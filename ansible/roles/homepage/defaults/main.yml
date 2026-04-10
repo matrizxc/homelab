@@ -1,6 +1,8 @@
 ---
 homepage_version: "latest"
-homepage_port: 3000
-homepage_config_dir: /opt/homepage/config
-homepage_data_dir: /opt/homepage
-# public_domain: provided by vault (group_vars/all/vars.yml)
+
+# All ports are derived from infrastructure_config (injected by the inventory plugin).
+# This role should NOT duplicate values that live in infrastructure.yml.
+
+homepage_base_dir: /opt/homepage
+homepage_config_dir: "{{ homepage_base_dir }}/config"

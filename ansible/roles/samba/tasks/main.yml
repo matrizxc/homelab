@@ -21,14 +21,12 @@
 
 - name: Ensure data directories exist
   file:
-    path: "{{ item }}"
+    path: "{{ item.lxc }}"
     state: directory
     owner: "{{ samba_user }}"
     group: "{{ samba_group }}"
     mode: "2775"
-  loop:
-    - /data/files
-    - /data/media
+  loop: "{{ infrastructure_config.hosts.samba.mounts }}"
 
 - name: Deploy smb.conf
   template:

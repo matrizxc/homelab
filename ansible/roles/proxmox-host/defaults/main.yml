@@ -10,26 +10,10 @@ proxmox_timezone: Asia/Singapore
 boot_swappiness: 1
 boot_noatime: true
 
-# ZFS datasets to ensure exist on tank-nvme
-zfs_datasets:
-  - name: tank-nvme/files
-    mountpoint: /mnt/tank-nvme/files
-    compression: lz4
-  - name: tank-nvme/media
-    mountpoint: /mnt/tank-nvme/media
-    compression: lz4
-  - name: tank-nvme/opencloud
-    mountpoint: /mnt/tank-nvme/opencloud
-    compression: lz4
-  - name: tank-nvme/immich
-    mountpoint: /mnt/tank-nvme/immich
-    compression: lz4
-  - name: tank-nvme/garage
-    mountpoint: /mnt/tank-nvme/garage
-    compression: lz4
-  - name: tank-nvme/backups
-    mountpoint: /mnt/tank-nvme/backups
-    compression: lz4
+# ZFS datasets are derived from infrastructure_config at runtime.
+# Every host with mounts[*].host generates a dataset entry.
+# The tasks resolve _zfs_datasets dynamically from infrastructure_config.hosts.
+# This role should NOT duplicate dataset paths that live in infrastructure.yml.
 
 # Proxmox storage registrations
 proxmox_datastores:
@@ -83,11 +67,9 @@ host_packages:
   - acl
 
 # POSIX ACLs for shared media directory (accessed by both unprivileged + privileged LXCs)
-# tank-nvme/media is shared between:
-#   - Samba LXC 110 (unprivileged, host UID 101000)
-#   - OpenCloud LXC 111 (unprivileged, host UID 101000)
-#   - Immich LXC 112 (privileged Docker, host UID 0/1000)
-shared_media_path: /mnt/tank-nvme/media
+# The shared_media_path is derived from infrastructure_config at runtime.
+# Unprivileged LXCs use UID 101000 (host-mapped from LXC UID 1000).
+# Privileged LXCs use UID 0 and 1000 directly.
 shared_media_acl_uids:
   - 0       # root (privileged LXC Docker)
   - 1000    # typical Docker non-root user

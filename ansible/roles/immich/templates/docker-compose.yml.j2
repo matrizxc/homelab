@@ -3,13 +3,13 @@ services:
     container_name: immich_server
     image: ghcr.io/immich-app/immich-server:{{ immich_version }}
     volumes:
-      - {{ immich_upload_path }}:/usr/src/app/upload
-      - {{ immich_external_library_path }}:/usr/src/app/external
+      - {{ _immich_upload_path }}:/usr/src/app/upload
+      - {{ _immich_external_library_path }}:/usr/src/app/external
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
     ports:
-      - {{ immich_port }}:2283
+      - {{ _immich_port }}:2283
     depends_on:
       - redis
       - database
@@ -40,7 +40,7 @@ services:
       POSTGRES_DB: ${DB_DATABASE_NAME}
       POSTGRES_INITDB_ARGS: '--data-checksums'
     volumes:
-      - /data/immich/postgres:/var/lib/postgresql/data
+      - {{ _immich_upload_path | dirname }}/postgres:/var/lib/postgresql/data
     healthcheck:
       test: pg_isready --dbname='${DB_DATABASE_NAME}' --username='${DB_USERNAME}' || exit 1; Chksum="$$(psql --dbname='${DB_DATABASE_NAME}' --username='${DB_USERNAME}' --tuples-only --no-align --command='SELECT 1 FROM pg_catalog.pg_available_extensions WHERE name = $$vectors$$ AND installed_version IS NOT NULL')"; if [ -z "$$Chksum" ]; then echo "vectors extension not installed"; exit 1; fi
       interval: 5m

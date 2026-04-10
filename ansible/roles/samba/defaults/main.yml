@@ -5,12 +5,6 @@ samba_uid: 1000
 samba_gid: 1000
 # samba_password: provided by vault (group_vars/all/vars.yml)
 
-samba_shares:
-  - name: Files
-    path: /data/files
-    writeable: yes
-    shadow_copy: yes
-  - name: Media
-    path: /data/media
-    writeable: yes
-    shadow_copy: yes
+# Shares are derived from infrastructure_config.hosts.samba.mounts at runtime.
+# The smb.conf.j2 template maps each mount to a share automatically.
+# This role should NOT duplicate paths that live in infrastructure.yml.

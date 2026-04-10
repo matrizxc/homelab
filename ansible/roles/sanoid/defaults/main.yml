@@ -1,27 +1,4 @@
 ---
-sanoid_datasets:
-  - name: tank-nvme/files
-    hourly: 24
-    daily: 30
-    weekly: 4
-    monthly: 12
-  - name: tank-nvme/media
-    hourly: 24
-    daily: 30
-    weekly: 4
-    monthly: 12
-  - name: tank-nvme/opencloud
-    hourly: 24
-    daily: 30
-    weekly: 4
-    monthly: 12
-  - name: tank-nvme/immich
-    hourly: 24
-    daily: 30
-    weekly: 4
-    monthly: 12
-  - name: tank-nvme/garage
-    hourly: 24
-    daily: 30
-    weekly: 4
-    monthly: 12
+# Snapshot schedule — applied to all datasets derived from infrastructure.yml mounts.
+# The sanoid.conf.j2 template resolves datasets from infrastructure_config.hosts[*].mounts[*].host
+# so adding a new mount in infrastructure.yml automatically adds it to the snapshot schedule.

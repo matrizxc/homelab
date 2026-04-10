@@ -8,7 +8,7 @@ User=opencloud
 Group=opencloud
 ExecStart=/usr/local/bin/opencloud server
 Environment=HOME=/home/opencloud
-Environment=OPENCLOUD_BASE_DATA_PATH={{ opencloud_data_path }}
+Environment=OPENCLOUD_BASE_DATA_PATH={{ _opencloud_data_path }}
 Environment=OC_URL=https://opencloud.{{ public_domain }}
 Environment=PROXY_TLS=false
 Environment=OCIS_ADD_RUN_SERVICES=auth-app

@@ -1,6 +1,8 @@
 ---
 immich_version: "release"
 # immich_db_password: provided by vault (group_vars/all/vars.yml)
-immich_upload_path: "/data/immich/upload"
-immich_external_library_path: "/data/media"
-immich_port: 2283
+
+# Derived from infrastructure_config at runtime:
+#   port    → infrastructure_config.hosts.immich.services.web.port
+#   mounts  → infrastructure_config.hosts.immich.mounts[*].lxc
+# These are resolved in tasks/main.yml and should NOT be set here.

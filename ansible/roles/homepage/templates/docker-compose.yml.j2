@@ -25,7 +25,7 @@ services:
     container_name: homepage
     image: ghcr.io/gethomepage/homepage:{{ homepage_version }}
     ports:
-      - "{{ homepage_port }}:3000"
+      - "{{ infrastructure_config.hosts.infra.services.homepage.port }}:3000"
     volumes:
       - {{ homepage_config_dir }}:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro

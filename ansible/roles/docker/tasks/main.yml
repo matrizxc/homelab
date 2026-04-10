@@ -1,0 +1,56 @@
+---
+# Docker engine — shared dependency role
+# Installs Docker CE + Compose plugin on Debian-based systems.
+# Idempotent: uses `creates` on the GPG key and apt repo file.
+
+- name: Install Docker prerequisites
+  apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+    state: present
+
+- name: Create keyrings directory
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Add Docker GPG key
+  shell: >
+    curl -fsSL https://download.docker.com/linux/debian/gpg
+    -o {{ docker_keyring_path }}
+  args:
+    creates: "{{ docker_keyring_path }}"
+  register: docker_gpg
+
+- name: Set GPG key permissions
+  file:
+    path: "{{ docker_keyring_path }}"
+    mode: "a+r"
+
+- name: Add Docker apt repository
+  shell: >
+    echo "deb [arch=$(dpkg --print-architecture)
+    signed-by={{ docker_keyring_path }}]
+    https://download.docker.com/linux/debian
+    $(. /etc/os-release && echo $VERSION_CODENAME) stable"
+    > {{ docker_repo_file }}
+  args:
+    creates: "{{ docker_repo_file }}"
+  register: docker_repo
+
+- name: Update apt cache if repo or key changed
+  apt:
+    update_cache: yes
+  when: docker_gpg is changed or docker_repo is changed
+
+- name: Install Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+    state: present

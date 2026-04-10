@@ -1,10 +1,11 @@
 ---
 garage_version: "v1.1.0"
 garage_download_url: "https://garagehq.deuxfleurs.fr/_releases/{{ garage_version }}/x86_64-unknown-linux-musl/garage"
-garage_rpc_port: 3901
-garage_s3_port: 3900
-garage_web_port: 3902
-garage_admin_port: 3903
-garage_data_path: "/data/garage"
 garage_meta_path: "/var/lib/garage/meta"
 garage_replication_factor: 1
+
+# Ports and data path are derived from infrastructure_config at runtime:
+#   s3_port    → infrastructure_config.hosts.garage.services.s3.port
+#   rpc_port   → infrastructure_config.hosts.garage.services.rpc.port
+#   admin_port → infrastructure_config.hosts.garage.services.admin.port
+#   data_path  → infrastructure_config.hosts.garage.mounts (first entry)

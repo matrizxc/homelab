@@ -1,13 +1,13 @@
-# OpenCloud configuration
-# Ref: https://doc.opencloud.eu/
+# OpenCloud configuration — managed by Ansible, do not edit manually
+# Port and data path derived from infrastructure.yml
 
 ocis:
-  url: https://{{ opencloud_domain }}
+  url: https://opencloud.{{ public_domain }}
   log:
     level: warn
-  data_path: {{ opencloud_data_path }}
+  data_path: {{ _opencloud_data_path }}
   jwt_secret: {{ opencloud_jwt_secret }}
 
 proxy:
   http:
-    addr: 0.0.0.0:{{ opencloud_port }}
+    addr: 0.0.0.0:{{ _opencloud_port }}
