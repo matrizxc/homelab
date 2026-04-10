@@ -123,6 +123,11 @@ class InventoryModule(BaseInventoryPlugin):
             self.inventory.set_variable(hostname, "homelab_common", homelab_common)
             self.inventory.set_variable(hostname, "homelab_group", group)
             self.inventory.set_variable(hostname, "homelab_host_tag", hostname)
+            self.inventory.set_variable(
+                hostname,
+                "homelab_docker_app",
+                bool(host.get("docker_app")),
+            )
 
         if proxmox_bastion_ip is None:
             proxmox_bastion_ip = "192.168.1.100"

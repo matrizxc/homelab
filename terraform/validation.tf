@@ -22,6 +22,7 @@ locals {
     "description",
     "disk",
     "dns_servers",
+    "docker_app",
     "group",
     "interface_name",
     "ip",
@@ -172,6 +173,48 @@ locals {
       if can(other.vmid) && tostring(other.vmid) == vmid
     ]) > 1
   ]))
+
+  infrastructure_allowed_docker_app_keys = toset([
+    "compose_patch",
+    "compose_source",
+    "env",
+    "name",
+    "pre_deploy_commands",
+    "volumes",
+  ])
+  infrastructure_required_docker_app_keys = toset([
+    "compose_source",
+    "name",
+  ])
+
+  infrastructure_docker_app_errors = flatten([
+    for hostname, host in local.infrastructure.hosts : concat(
+      try(host.group, "") == "proxmox_host" && can(host.docker_app) ? [
+        "Host '${hostname}' cannot define docker_app (not valid for proxmox_host)"
+      ] : [],
+      try(host.ip, "") == "dhcp" && can(host.docker_app) ? [
+        "Host '${hostname}' cannot define docker_app when ip is dhcp"
+      ] : [],
+      can(host.docker_app) && !try(length(host.docker_app), 0) > 0 ? [
+        "Host '${hostname}'.docker_app must be a non-empty list"
+      ] : [],
+      [
+        for app_index, app in try(host.docker_app, []) : concat(
+          [
+            for key in sort(tolist(setsubtract(toset(keys(app)), local.infrastructure_allowed_docker_app_keys))) :
+            "Host '${hostname}'.docker_app[${app_index}] contains unsupported key '${key}'"
+          ],
+          [
+            for key in sort(tolist(setsubtract(local.infrastructure_required_docker_app_keys, toset(keys(app))))) :
+            "Host '${hostname}'.docker_app[${app_index}] is missing required key '${key}'"
+          ],
+          can(app.compose_source) && app.compose_source != "local" && app.compose_source != "url" && !can(regex("^https?://", app.compose_source)) ? [
+            "Host '${hostname}'.docker_app[${app_index}].compose_source must be 'local', 'url', or a full URL"
+          ] : []
+        )
+      ]
+    )
+  ])
 }
 
 check "infrastructure_top_level_keys" {
@@ -201,6 +244,13 @@ check "infrastructure_service_schema" {
   assert {
     condition     = length(local.infrastructure_service_errors) == 0
     error_message = join("\n", local.infrastructure_service_errors)
+  }
+}
+
+check "infrastructure_docker_app_schema" {
+  assert {
+    condition     = length(local.infrastructure_docker_app_errors) == 0
+    error_message = join("\n", local.infrastructure_docker_app_errors)
   }
 }
 

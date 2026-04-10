@@ -1,0 +1,90 @@
+---
+# deploy_app.yml — deploy a single Docker Compose app
+# Called from main.yml with loop_var: _app
+
+- name: "Create app directory for {{ _app.name }}"
+  file:
+    path: "{{ docker_app_base_dir }}/{{ _app.name }}"
+    state: directory
+    mode: "0755"
+
+# === Compose File ===
+
+- name: "Download compose file for {{ _app.name }} from URL"
+  get_url:
+    url: "{{ _app.compose_source }}"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/docker-compose.yml"
+    mode: "0644"
+    force: yes
+  when: _app.compose_source | regex_search('^https?://')
+
+- name: "Copy local compose file for {{ _app.name }}"
+  copy:
+    src: "files/{{ inventory_hostname }}/{{ _app.name }}/docker-compose.yml"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/docker-compose.yml"
+    mode: "0644"
+  when: _app.compose_source == "local"
+
+# === Compose Patching ===
+# compose_patch is a full Jinja2 template that replaces the upstream compose file.
+# It has access to infrastructure_config, all host variables, and vault secrets.
+# Use this when the upstream compose needs structural changes (ports, volumes, etc.)
+# If no patch is provided, the downloaded compose file is used as-is.
+
+- name: "Apply compose patch for {{ _app.name }}"
+  set_fact:
+    _docker_app_restart_name: "{{ _app.name }}"
+- name: "Apply compose patch for {{ _app.name }}"
+  template:
+    content: "{{ _app.compose_patch }}"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/docker-compose.yml"
+    mode: "0644"
+  when:
+    - _app.compose_patch is defined
+    - _app.compose_patch | length > 0
+  notify: "{{ _app.name }}"
+
+# === Environment File ===
+
+- name: "Deploy .env for {{ _app.name }}"
+  set_fact:
+    _docker_app_restart_name: "{{ _app.name }}"
+- name: "Deploy .env for {{ _app.name }}"
+  template:
+    content: |
+      {% for key, value in (_app.env | default({})).items() %}
+      {{ key }}={{ value }}
+      {% endfor %}
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/.env"
+    mode: "0600"
+  when:
+    - _app.env is defined
+    - _app.env | length > 0
+  notify: "{{ _app.name }}"
+
+# === Volumes ===
+
+- name: "Ensure volume directories for {{ _app.name }}"
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ _app.volumes | default([]) }}"
+
+# === Pre-deploy Commands ===
+
+- name: "Run pre-deploy commands for {{ _app.name }}"
+  shell: "{{ item }}"
+  args:
+    chdir: "{{ docker_app_base_dir }}/{{ _app.name }}"
+  loop: "{{ _app.pre_deploy_commands | default([]) }}"
+  changed_when: false
+
+# === Deploy ===
+
+- name: "Start {{ _app.name }}"
+  shell: docker compose up -d
+  args:
+    chdir: "{{ docker_app_base_dir }}/{{ _app.name }}"
+  register: _app_start
+  changed_when: "'Started' in _app_start.stdout or 'Created' in _app_start.stdout"

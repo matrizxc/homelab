@@ -1,0 +1,12 @@
+---
+# docker-app role — generic Docker Compose deployment
+#
+# Reads docker_app list from infrastructure_config for the current host.
+# Each entry in the list is a separate Docker Compose project.
+# Handles: Docker install, compose file download, env generation, volume
+# creation, optional compose patching, and docker compose up.
+#
+# All config comes from infrastructure.yml — this role has no defaults
+# that duplicate the spec.
+
+docker_app_base_dir: "/opt/{{ inventory_hostname }}"

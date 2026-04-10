@@ -44,6 +44,21 @@
           or 'common' in (ansible_run_tags | default([]))
       tags: [always]
 
+    - name: Apply docker-app role for managed LXC
+      include_role:
+        name: docker-app
+        apply:
+          tags:
+            - "{{ homelab_host_tag }}"
+            - docker-app
+      when:
+        - homelab_docker_app | default(false)
+        - >-
+          'all' in (ansible_run_tags | default(['all']))
+          or homelab_host_tag in (ansible_run_tags | default([]))
+          or 'docker-app' in (ansible_run_tags | default([]))
+      tags: [always]
+
     - name: Apply declared role stack for managed LXC
       include_role:
         name: "{{ item }}"

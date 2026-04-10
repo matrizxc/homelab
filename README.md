@@ -21,9 +21,10 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 
 ### Single Source of Truth
 
-`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, and host-level Ansible metadata. It is consumed by:
+`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Docker Compose deployments, and host-level Ansible metadata. It is consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
+- **docker-app role** — deploys Docker Compose projects from upstream URLs or local files, with optional Jinja2 patching and env var injection. Auto-installs Docker Engine.
 - **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
   - **Technitium DNS** — A records created via HTTP API, port from `infra.services.dns-ui.port`
   - **Homepage** — Dashboard tiles from `services.yaml.j2`, port from `infra.services.homepage.port`
@@ -35,13 +36,12 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
   - **proxmox-host** — ZFS datasets from all hosts' `mounts[*].host`, bind mount ownership from unprivileged hosts
   - **sanoid** — Snapshot dataset list from all hosts' `mounts[*].host`
 
-Docker Engine is installed via a shared `docker` role (declared as a dependency in `meta/main.yml` for `technitium`, `immich`, `homepage`, and `caddy`). No Docker install boilerplate is duplicated across roles.
-
 Host-level Ansible behavior can be declared in `infrastructure.yml`:
-- `ansible_roles: [role1, role2]` — explicit role stack for that host
+- `ansible_roles: [role1, role2]` — explicit role stack for that host (service-specific config like DNS records, Caddyfile, etc.)
 - `ansible_common: true|false` — whether to run the `common` role for that host
+- `docker_app: [...]` — list of Docker Compose projects to deploy (Docker install, compose download, env generation, volume creation)
 
-To add or modify a service/LXC: edit `infrastructure.yml` → validate → `tofu apply` → `ansible-playbook site.yml`. Ports, paths, DNS records, dashboard tiles, proxy routes, and snapshot targets all update from the same source of truth.
+To add a new Docker-based service: add a `docker_app` entry in `infrastructure.yml` → validate → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard, proxy, and compose deployment all update from the same source of truth.
 
 ## Prerequisites
 
@@ -101,9 +101,42 @@ ansible-playbook site.yml --tags opencloud
 ansible-playbook site.yml --tags immich
 ansible-playbook site.yml --tags garage
 ansible-playbook site.yml --tags infra       # Technitium DNS + Homepage + Caddy
+ansible-playbook site.yml --tags docker-app  # All Docker Compose deployments
 ```
 
-### 4. Post-Deploy
+### 4. Adding a Docker App
+
+Add a `docker_app` entry to the desired host in `infrastructure.yml`:
+
+```yaml
+myhost:
+  # ...existing host config...
+  docker_app:
+    - name: myapp
+      compose_source: https://raw.githubusercontent.com/org/repo/main/docker-compose.yml
+      compose_patch: |
+        services:
+          myapp:
+            ports:
+              - "{{ infrastructure_config.hosts.myhost.services.web.port }}:8080"
+      env:
+        MY_SECRET: "{{ vault_my_secret }}"
+      volumes:
+        - /data/myapp
+```
+
+| Key | Required | Description |
+|---|---|---|
+| `name` | ✅ | Unique app name on this host (used for directory and handler) |
+| `compose_source` | ✅ | Full URL to download, `"local"` for role files, or `"url"` for interactive prompt |
+| `compose_patch` | ❌ | Jinja2 template that replaces the downloaded compose (full access to `infrastructure_config` and vault) |
+| `env` | ❌ | Dict of env vars written to `.env` (supports Jinja2 for vault refs) |
+| `volumes` | ❌ | List of host paths to pre-create as directories |
+| `pre_deploy_commands` | ❌ | List of shell commands to run before `docker compose up` |
+
+Apps deploy to `/opt/<hostname>/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. It runs **before** declared `ansible_roles` so service-specific config (DNS records, Caddyfile, Homepage tiles) can reference the running containers.
+
+### 5. Post-Deploy
 
 ```bash
 # Configure Garage layout (after first start)
@@ -202,7 +235,8 @@ homelab/
 │       ├── garage/       # Garage S3-compatible storage (Rust)
 │       ├── technitium/   # Technitium DNS — Docker + API-driven record management
 │       ├── homepage/     # Homepage dashboard — templated from infrastructure.yml
-│       └── caddy/        # Caddy reverse proxy — Caddyfile templated from infrastructure.yml
+│       ├── caddy/        # Caddy reverse proxy — Caddyfile templated from infrastructure.yml
+│       └── docker-app/   # Generic Docker Compose deployment (upstream URLs or local, Jinja2 patching)
 ├── context.md          # Master context reference
 ├── hardware.md         # Hardware inventory
 ├── storage.md          # ZFS pool layout

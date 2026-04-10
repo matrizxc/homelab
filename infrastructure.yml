@@ -4,6 +4,7 @@
 # Everything reads from this file:
 #   - OpenTofu                   → provisions LXCs with the declared IPs/VMIDs
 #   - Ansible inventory plugin   → derives hosts/groups and validates role stacks
+#   - docker-app role            → deploys Docker Compose projects from upstream URLs
 #   - Technitium role            → creates DNS A records via HTTP API
 #   - Homepage role              → templates dashboard services.yaml
 #   - Caddy role                 → generates reverse proxy routes
@@ -11,6 +12,17 @@
 # Host-level Ansible controls:
 #   ansible_roles: [role1, role2]  # Explicit role stack for this host
 #   ansible_common: true|false     # Whether to apply the common role (LXC only)
+#
+# Docker Compose deployment (docker_app):
+#   docker_app:                    # List of Docker Compose projects for this host
+#     - name: myapp                # Unique name for this compose project
+#       compose_source: <url>      # URL to download, or "local" for role files
+#       compose_patch: |           # Optional Jinja2 template to replace compose
+#         services: ...
+#       env:                       # Optional env vars written to .env
+#         KEY: value
+#       volumes: [/path/to/dir]    # Optional host paths to create
+#       pre_deploy_commands: []    # Optional shell commands before compose up
 
 domain: internal
 gateway: 192.168.1.254
@@ -103,6 +115,44 @@ hosts:
       - host: /mnt/tank-nvme/media
         lxc: /data/media
     tags: [media, immich]
+    docker_app:
+      - name: immich
+        compose_source: https://raw.githubusercontent.com/immich-app/immich/main/docker-compose.yml
+        compose_patch: |
+          {% set web_port = infrastructure_config.hosts.immich.services.web.port %}
+          services:
+            immich-server:
+              volumes:
+                - /data/immich/upload:/usr/src/app/upload
+                - /data/media:/usr/src/app/external
+                - /etc/localtime:/etc/localtime:ro
+              ports:
+                - "{{ web_port }}:2283"
+              env_file:
+                - .env
+            immich-machine-learning:
+              volumes:
+                - model-cache:/cache
+              env_file:
+                - .env
+            redis:
+              image: docker.io/redis:6.2-alpine
+            database:
+              volumes:
+                - /data/immich/postgres:/var/lib/postgresql/data
+              environment:
+                POSTGRES_PASSWORD: ${DB_PASSWORD}
+                POSTGRES_USER: ${DB_USERNAME}
+                POSTGRES_DB: ${DB_DATABASE_NAME}
+                POSTGRES_INITDB_ARGS: '--data-checksums'
+        env:
+          DB_PASSWORD: "{{ vault_immich_db_password }}"
+          DB_USERNAME: postgres
+          DB_DATABASE_NAME: immich
+          IMMICH_VERSION: release
+        volumes:
+          - /data/immich/upload
+          - /data/immich/postgres
     services:
       web:
         port: 2283
@@ -152,6 +202,85 @@ hosts:
     privileged: true
     ansible_roles: [technitium, homepage, caddy]
     tags: [infra, dns, dashboard]
+    docker_app:
+      - name: technitium
+        compose_source: local
+        compose_patch: |
+          {% set dns_svc = infrastructure_config.hosts.infra.services.dns %}
+          {% set dns_ui_svc = infrastructure_config.hosts.infra.services['dns-ui'] %}
+          services:
+            dns-server:
+              container_name: technitium-dns
+              hostname: dns-server
+              image: technitium/dns-server:latest
+              ports:
+                - "{{ dns_svc.port }}:53/udp"
+                - "{{ dns_svc.port }}:53/tcp"
+                - "{{ dns_ui_svc.port }}:5380/tcp"
+              environment:
+                - DNS_SERVER_DOMAIN=dns-server
+                - DNS_SERVER_ADMIN_PASSWORD={{ vault_technitium_admin_password }}
+                - DNS_SERVER_ADMIN_PASSWORD_FILE=
+                - DNS_SERVER_PREFER_IPV6=false
+                - DNS_SERVER_LOG_USING_LOCAL_TIME=true
+              volumes:
+                - /opt/infra/technitium/data:/etc/dns
+              restart: always
+              sysctls:
+                - net.ipv4.ip_local_port_range=1024 65000
+        volumes:
+          - /opt/infra/technitium/data
+      - name: homepage
+        compose_source: local
+        compose_patch: |
+          {% set hp_svc = infrastructure_config.hosts.infra.services.homepage %}
+          {% set hp_proxy = hp_svc.proxy_hostname | default('') %}
+          {% set allowed = ([
+            infrastructure_config.hosts.infra.ip ~ ':' ~ hp_svc.port,
+            'infra.' ~ infrastructure_config.domain ~ ':' ~ hp_svc.port,
+            'infra.' ~ infrastructure_config.domain,
+            'localhost:' ~ hp_svc.port
+          ] + ([
+            hp_proxy ~ '.' ~ infrastructure_config.domain,
+            hp_proxy ~ '.' ~ public_domain
+          ] if hp_proxy else [])) | join(',') %}
+          services:
+            homepage:
+              container_name: homepage
+              image: ghcr.io/gethomepage/homepage:latest
+              ports:
+                - "{{ hp_svc.port }}:3000"
+              volumes:
+                - /opt/infra/homepage/config:/app/config
+                - /var/run/docker.sock:/var/run/docker.sock:ro
+              environment:
+                - PUID=1000
+                - PGID=1000
+                - HOMEPAGE_ALLOWED_HOSTS={{ allowed }}
+              restart: always
+        volumes:
+          - /opt/infra/homepage/config
+      - name: caddy
+        compose_source: local
+        compose_patch: |
+          services:
+            caddy:
+              container_name: caddy
+              build: /opt/infra/caddy/build
+              ports:
+                - "80:80"
+                - "443:443"
+              environment:
+                - CLOUDFLARE_API_TOKEN={{ vault_cloudflare_api_token }}
+              volumes:
+                - /opt/infra/caddy/Caddyfile:/etc/caddy/Caddyfile
+                - /opt/infra/caddy/data:/data
+                - /opt/infra/caddy/config:/config
+              restart: always
+        volumes:
+          - /opt/infra/caddy/data
+          - /opt/infra/caddy/config
+          - /opt/infra/caddy/build
     services:
       dns:
         port: 53

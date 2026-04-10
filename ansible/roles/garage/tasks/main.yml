@@ -96,7 +96,7 @@
 
 - name: Wait for Garage to start
   wait_for:
-    port: "{{ __garage_rpc_port }}"
+    port: "{{ _garage_rpc_port }}"
     delay: 2
     timeout: 30
 

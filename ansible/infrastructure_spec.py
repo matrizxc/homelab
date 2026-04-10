@@ -34,6 +34,7 @@ ALLOWED_HOST_KEYS = {
     "description",
     "disk",
     "dns_servers",
+    "docker_app",
     "group",
     "interface_name",
     "ip",
@@ -66,6 +67,16 @@ ALLOWED_SERVICE_KEYS = {
 REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
 ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
+ALLOWED_DOCKER_APP_KEYS = {
+    "compose_source",
+    "compose_patch",
+    "env",
+    "name",
+    "pre_deploy_commands",
+    "volumes",
+}
+REQUIRED_DOCKER_APP_KEYS = {"compose_source", "name"}
+ALLOWED_COMPOSE_SOURCE_TYPES = {"local", "url"}
 
 
 def load_infrastructure_config(
@@ -210,6 +221,88 @@ def validate_infrastructure_config(
                 _require_keys(mount_spec, ALLOWED_MOUNT_KEYS, mount_path)
                 _require_non_empty_string(mount_spec["host"], f"{mount_path}.host")
                 _require_non_empty_string(mount_spec["lxc"], f"{mount_path}.lxc")
+
+        if "docker_app" in host:
+            if group == "proxmox_host":
+                raise InfrastructureValidationError(
+                    f"{host_path}.docker_app is not valid for proxmox_host entries"
+                )
+            if ip_value == "dhcp":
+                raise InfrastructureValidationError(
+                    f"{host_path}.docker_app requires a static ip"
+                )
+            docker_apps = host["docker_app"]
+            if not isinstance(docker_apps, list):
+                raise InfrastructureValidationError(
+                    f"{host_path}.docker_app must be a list"
+                )
+            if not docker_apps:
+                raise InfrastructureValidationError(
+                    f"{host_path}.docker_app must not be empty"
+                )
+            seen_app_names: set[str] = set()
+            for app_index, app in enumerate(docker_apps):
+                app_path = f"{host_path}.docker_app[{app_index}]"
+                app_spec = _expect_mapping(app, app_path)
+                _reject_unknown_keys(app_spec, ALLOWED_DOCKER_APP_KEYS, app_path)
+                _require_keys(app_spec, REQUIRED_DOCKER_APP_KEYS, app_path)
+
+                app_name = _require_non_empty_string(
+                    app_spec["name"], f"{app_path}.name"
+                )
+                if app_name in seen_app_names:
+                    raise InfrastructureValidationError(
+                        f"{app_path}.name '{app_name}' duplicates another app on this host"
+                    )
+                seen_app_names.add(app_name)
+
+                compose_source = _require_non_empty_string(
+                    app_spec["compose_source"], f"{app_path}.compose_source"
+                )
+                if compose_source not in ALLOWED_COMPOSE_SOURCE_TYPES and not (
+                    compose_source.startswith("http://") or compose_source.startswith("https://")
+                ):
+                    raise InfrastructureValidationError(
+                        f"{app_path}.compose_source must be 'local', 'url', "
+                        "or a full URL starting with http(s)://"
+                    )
+
+                if "compose_patch" in app_spec:
+                    patch = app_spec["compose_patch"]
+                    if not isinstance(patch, str) or not patch.strip():
+                        raise InfrastructureValidationError(
+                            f"{app_path}.compose_patch must be a non-empty string"
+                        )
+
+                if "env" in app_spec:
+                    env = app_spec["env"]
+                    if not isinstance(env, dict):
+                        raise InfrastructureValidationError(
+                            f"{app_path}.env must be a mapping"
+                        )
+                    for env_key in env:
+                        if not isinstance(env_key, str) or not env_key.strip():
+                            raise InfrastructureValidationError(
+                                f"{app_path}.env keys must be non-empty strings"
+                            )
+
+                if "volumes" in app_spec:
+                    _validate_string_list(
+                        app_spec["volumes"], f"{app_path}.volumes"
+                    )
+
+                if "pre_deploy_commands" in app_spec:
+                    cmds = app_spec["pre_deploy_commands"]
+                    if not isinstance(cmds, list):
+                        raise InfrastructureValidationError(
+                            f"{app_path}.pre_deploy_commands must be a list"
+                        )
+                    for cmd_index, cmd in enumerate(cmds):
+                        if not isinstance(cmd, str) or not cmd.strip():
+                            raise InfrastructureValidationError(
+                                f"{app_path}.pre_deploy_commands[{cmd_index}] "
+                                "must be a non-empty string"
+                            )
 
         services = host["services"]
         if not isinstance(services, dict):

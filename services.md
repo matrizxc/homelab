@@ -1,6 +1,6 @@
 # Services & LXC Inventory
 
-*Last updated: 2026-04-10*
+*Last updated: 2026-04-11*
 
 ## Active LXCs
 
@@ -11,7 +11,7 @@
 | 111 | opencloud | Debian 13 | tank-fast (8GB) | 1GB | 2 | 192.168.1.111 | OpenCloud v6.0.0 file sync (oCIS fork) |
 | 112 | immich | Debian 13 | tank-fast (16GB) | 4GB | 4 | 192.168.1.112 | Immich photo management (Docker) |
 | 113 | garage | Debian 13 | tank-fast (4GB) | 256MB | 1 | 192.168.1.114 | Garage S3-compatible storage (Rust) |
-| 120 | infra | Debian 13 | tank-fast (4GB) | 1GB | 2 | 192.168.1.120 | Technitium DNS + Homepage dashboard (Docker) |
+| 120 | infra | Debian 13 | tank-fast (4GB) | 1GB | 2 | 192.168.1.120 | Technitium DNS + Homepage dashboard + Caddy reverse proxy (Docker) |
 
 ### Service Notes
 
@@ -21,6 +21,8 @@
 - **Samba**: shadow_copy2 VFS module exposes ZFS snapshots as Windows Previous Versions.
 - **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. Web UI at `http://infra.internal:5380`.
 - **Homepage** (LXC 120): Dashboard with service tiles auto-generated from `infrastructure.yml`. Accessible at `http://infra.internal:3000`.
+- **Caddy** (LXC 120): Reverse proxy with auto-generated Caddyfile from `infrastructure.yml`. Public domain services use Let's Encrypt via Cloudflare DNS-01. Internal services use HTTP.
+- **docker-app role**: Generic Docker Compose deployment role. Hosts with `docker_app` entries in `infrastructure.yml` get Docker Engine installed (via shared `docker` role dependency) and compose projects deployed to `/opt/<hostname>/<name>/`. Supports upstream URL download, Jinja2 compose patching, `.env` generation, volume pre-creation, and pre-deploy commands. Runs before declared `ansible_roles` so service-specific config can reference running containers.
 
 ## Service → Storage Mapping
 
