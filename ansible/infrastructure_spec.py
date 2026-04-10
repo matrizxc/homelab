@@ -1,0 +1,385 @@
+from __future__ import annotations
+
+import ipaddress
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+class InfrastructureValidationError(ValueError):
+    """Raised when the declarative infrastructure spec is invalid."""
+
+
+ALLOWED_TOP_LEVEL_KEYS = {
+    "dns_server",
+    "domain",
+    "gateway",
+    "hosts",
+    "subnet",
+}
+REQUIRED_TOP_LEVEL_KEYS = {
+    "dns_server",
+    "domain",
+    "gateway",
+    "hosts",
+    "subnet",
+}
+ALLOWED_HOST_KEYS = {
+    "ansible_common",
+    "ansible_roles",
+    "bridge",
+    "cores",
+    "datastore",
+    "description",
+    "disk",
+    "dns_servers",
+    "group",
+    "interface_name",
+    "ip",
+    "mounts",
+    "nesting",
+    "privileged",
+    "ram",
+    "services",
+    "start_on_boot",
+    "swap",
+    "tags",
+    "vmid",
+}
+REQUIRED_HOST_KEYS = {
+    "description",
+    "group",
+    "ip",
+    "services",
+}
+ALLOWED_MOUNT_KEYS = {"host", "lxc"}
+ALLOWED_SERVICE_KEYS = {
+    "description",
+    "icon",
+    "port",
+    "proto",
+    "proxy",
+    "proxy_hostname",
+    "tls",
+}
+REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
+ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
+ALLOWED_TLS_MODES = {"dns", "internal"}
+
+
+def load_infrastructure_config(
+    path: str | Path, available_roles: set[str]
+) -> dict[str, Any]:
+    spec_path = Path(path)
+    try:
+        raw = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise InfrastructureValidationError(
+            f"{spec_path} does not exist"
+        ) from exc
+    except yaml.YAMLError as exc:
+        raise InfrastructureValidationError(
+            f"{spec_path} is not valid YAML: {exc}"
+        ) from exc
+
+    return validate_infrastructure_config(raw, str(spec_path), available_roles)
+
+
+def validate_infrastructure_config(
+    raw: Any, source_path: str, available_roles: set[str]
+) -> dict[str, Any]:
+    data = _expect_mapping(raw, source_path)
+    _reject_unknown_keys(data, ALLOWED_TOP_LEVEL_KEYS, source_path)
+    _require_keys(data, REQUIRED_TOP_LEVEL_KEYS, source_path)
+
+    _require_non_empty_string(data["domain"], f"{source_path}.domain")
+    _validate_ip_address(data["gateway"], f"{source_path}.gateway")
+    _validate_ip_address(data["dns_server"], f"{source_path}.dns_server")
+    _validate_subnet(data["subnet"], f"{source_path}.subnet")
+
+    hosts = _expect_mapping(data["hosts"], f"{source_path}.hosts")
+    static_ips: dict[str, str] = {}
+    vmids: dict[int, str] = {}
+
+    for hostname, raw_host in hosts.items():
+        host_path = f"{source_path}.hosts.{hostname}"
+        if not isinstance(hostname, str) or not hostname.strip():
+            raise InfrastructureValidationError(
+                f"{host_path} must use a non-empty string hostname"
+            )
+
+        host = _expect_mapping(raw_host, host_path)
+        _reject_unknown_keys(host, ALLOWED_HOST_KEYS, host_path)
+        _require_keys(host, REQUIRED_HOST_KEYS, host_path)
+
+        _require_non_empty_string(host["description"], f"{host_path}.description")
+        group = _require_non_empty_string(host["group"], f"{host_path}.group")
+        ip_value = _validate_ip_or_dhcp(host["ip"], f"{host_path}.ip")
+
+        if ip_value != "dhcp":
+            if ip_value in static_ips:
+                raise InfrastructureValidationError(
+                    f"{host_path}.ip duplicates {static_ips[ip_value]}"
+                )
+            static_ips[ip_value] = host_path
+
+        if "vmid" in host:
+            vmid = _validate_positive_int(host["vmid"], f"{host_path}.vmid")
+            if vmid in vmids:
+                raise InfrastructureValidationError(
+                    f"{host_path}.vmid duplicates {vmids[vmid]}"
+                )
+            vmids[vmid] = host_path
+
+        if "ansible_common" in host:
+            ansible_common = _validate_bool(
+                host["ansible_common"], f"{host_path}.ansible_common"
+            )
+            if group == "proxmox_host" and ansible_common:
+                raise InfrastructureValidationError(
+                    f"{host_path}.ansible_common can only be true for LXC hosts"
+                )
+
+        roles_are_explicit = "ansible_roles" in host
+        configured_roles = []
+        if roles_are_explicit:
+            configured_roles = _normalize_roles(host["ansible_roles"], host_path)
+            missing_roles = [
+                role for role in configured_roles if role not in available_roles
+            ]
+            if missing_roles:
+                raise InfrastructureValidationError(
+                    f"{host_path}.ansible_roles references missing roles: "
+                    f"{', '.join(sorted(missing_roles))}"
+                )
+
+        if ip_value == "dhcp":
+            if host["services"]:
+                raise InfrastructureValidationError(
+                    f"{host_path}.services must be empty when ip is dhcp"
+                )
+            if configured_roles:
+                raise InfrastructureValidationError(
+                    f"{host_path}.ansible_roles requires a static ip"
+                )
+        elif group != "proxmox_host" and "vmid" not in host:
+            raise InfrastructureValidationError(
+                f"{host_path}.vmid is required for managed LXC hosts"
+            )
+
+        if group == "proxmox_host" and "vmid" in host:
+            raise InfrastructureValidationError(
+                f"{host_path}.vmid is not valid for proxmox_host entries"
+            )
+
+        if "tags" in host:
+            _validate_string_list(host["tags"], f"{host_path}.tags")
+
+        if "dns_servers" in host:
+            dns_servers = _validate_string_list(
+                host["dns_servers"], f"{host_path}.dns_servers"
+            )
+            for index, server in enumerate(dns_servers):
+                _validate_ip_address(server, f"{host_path}.dns_servers[{index}]")
+
+        for field in ("cores", "disk", "ram", "swap"):
+            if field in host:
+                _validate_positive_int(host[field], f"{host_path}.{field}")
+
+        for field in ("privileged", "start_on_boot", "nesting"):
+            if field in host:
+                _validate_bool(host[field], f"{host_path}.{field}")
+
+        for field in ("bridge", "datastore", "interface_name"):
+            if field in host:
+                _require_non_empty_string(host[field], f"{host_path}.{field}")
+
+        if "mounts" in host:
+            if "vmid" not in host:
+                raise InfrastructureValidationError(
+                    f"{host_path}.mounts is only valid for managed LXC hosts"
+                )
+            mounts = host["mounts"]
+            if not isinstance(mounts, list):
+                raise InfrastructureValidationError(f"{host_path}.mounts must be a list")
+            for index, mount in enumerate(mounts):
+                mount_path = f"{host_path}.mounts[{index}]"
+                mount_spec = _expect_mapping(mount, mount_path)
+                _reject_unknown_keys(mount_spec, ALLOWED_MOUNT_KEYS, mount_path)
+                _require_keys(mount_spec, ALLOWED_MOUNT_KEYS, mount_path)
+                _require_non_empty_string(mount_spec["host"], f"{mount_path}.host")
+                _require_non_empty_string(mount_spec["lxc"], f"{mount_path}.lxc")
+
+        services = host["services"]
+        if not isinstance(services, dict):
+            raise InfrastructureValidationError(f"{host_path}.services must be a mapping")
+        for service_name, raw_service in services.items():
+            service_path = f"{host_path}.services.{service_name}"
+            service = _expect_mapping(raw_service, service_path)
+            _reject_unknown_keys(service, ALLOWED_SERVICE_KEYS, service_path)
+            _require_keys(service, REQUIRED_SERVICE_KEYS, service_path)
+
+            _require_non_empty_string(
+                service["description"], f"{service_path}.description"
+            )
+            proto = _require_non_empty_string(service["proto"], f"{service_path}.proto")
+            if proto not in ALLOWED_SERVICE_PROTOCOLS:
+                raise InfrastructureValidationError(
+                    f"{service_path}.proto must be one of "
+                    f"{', '.join(sorted(ALLOWED_SERVICE_PROTOCOLS))}"
+                )
+            _validate_positive_int(service["port"], f"{service_path}.port")
+
+            proxy = False
+            if "proxy" in service:
+                proxy = _validate_bool(service["proxy"], f"{service_path}.proxy")
+
+            if "icon" in service:
+                _require_non_empty_string(service["icon"], f"{service_path}.icon")
+
+            if "proxy_hostname" in service:
+                _require_non_empty_string(
+                    service["proxy_hostname"], f"{service_path}.proxy_hostname"
+                )
+                if not proxy:
+                    raise InfrastructureValidationError(
+                        f"{service_path}.proxy_hostname requires proxy: true"
+                    )
+
+            if "tls" in service:
+                tls_mode = _require_non_empty_string(service["tls"], f"{service_path}.tls")
+                if tls_mode not in ALLOWED_TLS_MODES:
+                    raise InfrastructureValidationError(
+                        f"{service_path}.tls must be one of "
+                        f"{', '.join(sorted(ALLOWED_TLS_MODES))}"
+                    )
+                if not proxy:
+                    raise InfrastructureValidationError(
+                        f"{service_path}.tls requires proxy: true"
+                    )
+
+            if proxy and proto not in {"http", "https"}:
+                raise InfrastructureValidationError(
+                    f"{service_path}.proxy is only supported for http/https services"
+                )
+
+        if ip_value != "dhcp":
+            resolved_roles = configured_roles
+            if not roles_are_explicit and hostname in available_roles:
+                resolved_roles = [hostname]
+
+            if group == "proxmox_host" and not resolved_roles:
+                raise InfrastructureValidationError(
+                    f"{host_path} must declare ansible_roles for proxmox_host entries"
+                )
+
+            if (
+                group != "proxmox_host"
+                and not resolved_roles
+                and not bool(host.get("ansible_common", True))
+            ):
+                raise InfrastructureValidationError(
+                    f"{host_path} resolves to no Ansible work; declare ansible_roles "
+                    "or set ansible_common: true"
+                )
+
+    return data
+
+
+def _expect_mapping(value: Any, context: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise InfrastructureValidationError(f"{context} must be a mapping")
+    return value
+
+
+def _reject_unknown_keys(
+    mapping: dict[str, Any], allowed_keys: set[str], context: str
+) -> None:
+    unknown_keys = sorted(set(mapping.keys()) - allowed_keys)
+    if unknown_keys:
+        raise InfrastructureValidationError(
+            f"{context} contains unsupported keys: {', '.join(unknown_keys)}"
+        )
+
+
+def _require_keys(mapping: dict[str, Any], required_keys: set[str], context: str) -> None:
+    missing_keys = sorted(key for key in required_keys if key not in mapping)
+    if missing_keys:
+        raise InfrastructureValidationError(
+            f"{context} is missing required keys: {', '.join(missing_keys)}"
+        )
+
+
+def _require_non_empty_string(value: Any, context: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InfrastructureValidationError(f"{context} must be a non-empty string")
+    return value.strip()
+
+
+def _validate_positive_int(value: Any, context: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        raise InfrastructureValidationError(f"{context} must be a positive integer")
+    return value
+
+
+def _validate_bool(value: Any, context: str) -> bool:
+    if not isinstance(value, bool):
+        raise InfrastructureValidationError(f"{context} must be true or false")
+    return value
+
+
+def _validate_ip_address(value: Any, context: str) -> str:
+    ip_text = _require_non_empty_string(str(value), context)
+    try:
+        ipaddress.ip_address(ip_text)
+    except ValueError as exc:
+        raise InfrastructureValidationError(f"{context} must be a valid IP address") from exc
+    return ip_text
+
+
+def _validate_ip_or_dhcp(value: Any, context: str) -> str:
+    ip_text = _require_non_empty_string(str(value), context)
+    if ip_text == "dhcp":
+        return ip_text
+    return _validate_ip_address(ip_text, context)
+
+
+def _validate_subnet(value: Any, context: str) -> str:
+    subnet = _require_non_empty_string(str(value), context)
+    try:
+        ipaddress.ip_network(subnet, strict=True)
+    except ValueError as exc:
+        raise InfrastructureValidationError(
+            f"{context} must be a valid CIDR subnet"
+        ) from exc
+    return subnet
+
+
+def _validate_string_list(value: Any, context: str) -> list[str]:
+    if not isinstance(value, list):
+        raise InfrastructureValidationError(f"{context} must be a list")
+    return [_require_non_empty_string(item, f"{context}[{index}]") for index, item in enumerate(value)]
+
+
+def _normalize_roles(value: Any, context: str) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [_require_non_empty_string(value, f"{context}.ansible_roles")]
+    if not isinstance(value, list):
+        raise InfrastructureValidationError(
+            f"{context}.ansible_roles must be a string or list of strings"
+        )
+
+    normalized_roles = []
+    seen_roles = set()
+    for index, role in enumerate(value):
+        role_name = _require_non_empty_string(role, f"{context}.ansible_roles[{index}]")
+        if role_name in seen_roles:
+            raise InfrastructureValidationError(
+                f"{context}.ansible_roles contains duplicate role '{role_name}'"
+            )
+        normalized_roles.append(role_name)
+        seen_roles.add(role_name)
+    return normalized_roles

@@ -1,4 +1,4 @@
-# Auto-generated from network.yml — do not edit manually
+# Auto-generated from infrastructure.yml — do not edit manually
 # Re-run ansible-playbook site.yml --tags infra to update
 
 {
@@ -6,7 +6,7 @@
   acme_ca https://acme-v02.api.letsencrypt.org/directory
 }
 
-{% for hostname, host in network_config.hosts.items() %}
+{% for hostname, host in infrastructure_config.hosts.items() %}
 {% if host.services is defined %}
 {% for svc_name, svc in host.services.items() %}
 {% if svc.proxy is defined and svc.proxy %}
@@ -21,13 +21,13 @@ https://{{ proxy_host }}.{{ public_domain }} {
 }
 
 {% elif svc.tls is defined and svc.tls == 'internal' %}
-https://{{ proxy_host }}.{{ network_config.domain }} {
+https://{{ proxy_host }}.{{ infrastructure_config.domain }} {
 	tls internal
 	reverse_proxy {{ host.ip }}:{{ svc.port }}
 }
 
 {% elif svc.proto == 'https' %}
-http://{{ proxy_host }}.{{ network_config.domain }} {
+http://{{ proxy_host }}.{{ infrastructure_config.domain }} {
 	reverse_proxy https://{{ host.ip }}:{{ svc.port }} {
 		transport http {
 			tls
@@ -37,7 +37,7 @@ http://{{ proxy_host }}.{{ network_config.domain }} {
 }
 
 {% else %}
-http://{{ proxy_host }}.{{ network_config.domain }} {
+http://{{ proxy_host }}.{{ infrastructure_config.domain }} {
 	reverse_proxy {{ host.ip }}:{{ svc.port }}
 }
 

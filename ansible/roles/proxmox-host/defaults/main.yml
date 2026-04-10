@@ -1,8 +1,7 @@
 ---
 # Proxmox host configuration defaults
 
-# Loaded from network.yml (repo root)
-network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"
+# infrastructure_config is injected by the inventory plugin
 
 proxmox_node: pve
 proxmox_timezone: Asia/Singapore
@@ -67,7 +66,7 @@ bind_mount_ownership:
 # LXC VMIDs managed by this host (used for SSH key injection)
 lxc_vmids: >-
   {{
-    network_config.hosts
+    infrastructure_config.hosts
     | dict2items
     | selectattr('value.vmid', 'defined')
     | rejectattr('value.ip', 'equalto', 'dhcp')

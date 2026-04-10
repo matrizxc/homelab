@@ -3,6 +3,4 @@ homepage_version: "latest"
 homepage_port: 3000
 homepage_config_dir: /opt/homepage/config
 homepage_data_dir: /opt/homepage
-# network_config: loaded from network.yml (repo root)
 # public_domain: provided by vault (group_vars/all/vars.yml)
-network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"

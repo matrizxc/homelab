@@ -5,6 +5,3 @@ technitium_domain: "dns-server"
 technitium_web_port: 5380
 technitium_dns_port: 53
 technitium_data_dir: /opt/technitium/data
-
-# Loaded from network.yml (repo root)
-network_config: "{{ lookup('file', playbook_dir + '/../network.yml') | from_yaml }}"

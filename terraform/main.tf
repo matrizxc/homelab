@@ -22,12 +22,12 @@ provider "proxmox" {
 }
 
 # =============================================================================
-# Single source of truth — network.yml
+# Single source of truth — infrastructure.yml
 # =============================================================================
 # LXC resources in lxc.tf are generated directly from this data.
 # Add/update host VMIDs, IPs, resources, mounts, tags, and service metadata here.
 locals {
-  network = yamldecode(file("${path.module}/../network.yml"))
+  infrastructure = yamldecode(file("${path.module}/../infrastructure.yml"))
 }
 
 # Download Debian 13 template

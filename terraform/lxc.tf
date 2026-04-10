@@ -1,16 +1,16 @@
 # =============================================================================
-# LXC Containers (driven by network.yml)
+# LXC Containers (driven by infrastructure.yml)
 # =============================================================================
 
 locals {
   lxc_hosts = {
-    for hostname, host in local.network.hosts :
+    for hostname, host in local.infrastructure.hosts :
     hostname => host
     if try(host.vmid, null) != null && try(lower(tostring(host.ip)), "") != "dhcp"
   }
 
-  subnet_prefix       = split("/", local.network.subnet)[1]
-  default_dns_servers = [local.network.dns_server, "1.1.1.1"]
+  subnet_prefix       = split("/", local.infrastructure.subnet)[1]
+  default_dns_servers = [local.infrastructure.dns_server, "1.1.1.1"]
   infra_dns_servers   = ["1.1.1.1", "8.8.8.8"]
 }
 

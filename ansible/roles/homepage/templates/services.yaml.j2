@@ -1,9 +1,9 @@
 ---
-# Auto-generated from network.yml — do not edit manually
+# Auto-generated from infrastructure.yml — do not edit manually
 # Re-run ansible-playbook site.yml --tags homepage to update
 
 {% set groups = {} %}
-{% for hostname, host in network_config.hosts.items() %}
+{% for hostname, host in infrastructure_config.hosts.items() %}
 {% if host.services is defined and host.services | length > 0 %}
 {% set group_name = host.group | default('Other') | capitalize %}
 {% if group_name not in groups %}
@@ -15,14 +15,14 @@
 {% if svc.tls is defined and svc.tls == 'dns' %}
 {% set url = 'https://' + proxy_host + '.' + public_domain %}
 {% elif svc.tls is defined and svc.tls == 'internal' %}
-{% set url = 'https://' + proxy_host + '.' + network_config.domain %}
+{% set url = 'https://' + proxy_host + '.' + infrastructure_config.domain %}
 {% else %}
-{% set url = 'http://' + proxy_host + '.' + network_config.domain %}
+{% set url = 'http://' + proxy_host + '.' + infrastructure_config.domain %}
 {% endif %}
 {% elif svc.proto == 'https' %}
-{% set url = 'https://' + hostname + '.' + network_config.domain + ':' + (svc.port | string) %}
+{% set url = 'https://' + hostname + '.' + infrastructure_config.domain + ':' + (svc.port | string) %}
 {% elif svc.proto == 'http' %}
-{% set url = 'http://' + hostname + '.' + network_config.domain + ':' + (svc.port | string) %}
+{% set url = 'http://' + hostname + '.' + infrastructure_config.domain + ':' + (svc.port | string) %}
 {% else %}
 {% set url = '' %}
 {% endif %}

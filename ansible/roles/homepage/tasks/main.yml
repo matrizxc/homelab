@@ -1,6 +1,6 @@
 ---
 # Homepage — self-hosted dashboard for homelab services
-# Config files are templated from network.yml (single source of truth)
+# Config files are templated from infrastructure.yml (single source of truth)
 # Re-running this role updates all dashboard tiles automatically
 
 - name: Create Homepage directories
@@ -19,7 +19,7 @@
     mode: "0644"
   notify: restart homepage
 
-- name: Deploy Homepage services.yaml from network.yml
+- name: Deploy Homepage services.yaml from infrastructure.yml
   template:
     src: services.yaml.j2
     dest: "{{ homepage_config_dir }}/services.yaml"

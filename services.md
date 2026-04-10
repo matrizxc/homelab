@@ -1,6 +1,6 @@
 # Services & LXC Inventory
 
-*Last updated: 2026-04-06*
+*Last updated: 2026-04-10*
 
 ## Active LXCs
 
@@ -19,8 +19,8 @@
 - **Immich**: Runs Docker Compose inside a privileged LXC (required for Docker). External library (RW) on `/data/media` for shared media — scans periodically. Create the library in Immich UI: Admin → External Libraries → path `/usr/src/app/external`.
 - **Garage**: Layout must be assigned after first start (`garage -c /etc/garage/garage.toml layout assign ...`). Current: 256 partitions, 1TB capacity, zone dc1.
 - **Samba**: shadow_copy2 VFS module exposes ZFS snapshots as Windows Previous Versions.
-- **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `network.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. Web UI at `http://infra.internal:5380`.
-- **Homepage** (LXC 120): Dashboard with service tiles auto-generated from `network.yml`. Accessible at `http://infra.internal:3000`.
+- **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. Web UI at `http://infra.internal:5380`.
+- **Homepage** (LXC 120): Dashboard with service tiles auto-generated from `infrastructure.yml`. Accessible at `http://infra.internal:3000`.
 
 ## Service → Storage Mapping
 

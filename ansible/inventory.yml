@@ -1,2 +1,2 @@
-plugin: homelab_network
-network_file: ../network.yml
+plugin: homelab_infrastructure
+infrastructure_file: ../infrastructure.yml

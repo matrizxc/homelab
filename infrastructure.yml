@@ -1,16 +1,16 @@
 # =============================================================================
-# network.yml — Single Source of Truth for all homelab hosts, IPs, and services
+# infrastructure.yml — Declarative homelab infrastructure spec
 # =============================================================================
 # Everything reads from this file:
-#   - OpenTofu (lxc.tf)       → provisions LXCs with correct IPs/VMIDs
-#   - Ansible (inventory plugin) → derives host IPs/groups and role stacks
-#   - Ansible (technitium)    → creates DNS A records via Technitium API
-#   - Ansible (homepage)      → templates Homepage dashboard services.yaml
-#   - Ansible (caddy)          → generates Caddyfile reverse proxy entries
+#   - OpenTofu                   → provisions LXCs with the declared IPs/VMIDs
+#   - Ansible inventory plugin   → derives hosts/groups and validates role stacks
+#   - Technitium role            → creates DNS A records via HTTP API
+#   - Homepage role              → templates dashboard services.yaml
+#   - Caddy role                 → generates reverse proxy routes
 #
-# Optional host-level Ansible controls:
+# Host-level Ansible controls:
 #   ansible_roles: [role1, role2]  # Explicit role stack for this host
-#   ansible_common: true|false      # Whether to apply the common role (LXC only)
+#   ansible_common: true|false     # Whether to apply the common role (LXC only)
 
 domain: internal
 gateway: 192.168.1.254

@@ -1,5 +1,5 @@
 {% set ns = namespace(hp_host='', hp_ip='', hp_port=3000, hp_proxy_host='') %}
-{% for hostname, host in network_config.hosts.items() %}
+{% for hostname, host in infrastructure_config.hosts.items() %}
 {% if host.services is defined %}
 {% for svc_name, svc in host.services.items() %}
 {% if svc_name == 'homepage' %}
@@ -13,11 +13,11 @@
 {% endfor %}
 {% set allowed = ([
   ns.hp_ip ~ ':' ~ ns.hp_port,
-  ns.hp_host ~ '.' ~ network_config.domain ~ ':' ~ ns.hp_port,
-  ns.hp_host ~ '.' ~ network_config.domain,
+  ns.hp_host ~ '.' ~ infrastructure_config.domain ~ ':' ~ ns.hp_port,
+  ns.hp_host ~ '.' ~ infrastructure_config.domain,
   'localhost:' ~ ns.hp_port
 ] + ([
-  ns.hp_proxy_host ~ '.' ~ network_config.domain,
+  ns.hp_proxy_host ~ '.' ~ infrastructure_config.domain,
   ns.hp_proxy_host ~ '.' ~ public_domain
 ] if ns.hp_proxy_host else [])) | join(',') %}
 services:

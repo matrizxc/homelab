@@ -1,5 +1,5 @@
 ---
-# Caddy reverse proxy — auto-generated Caddyfile from network.yml
+# Caddy reverse proxy — auto-generated Caddyfile from infrastructure.yml
 # Runs via Docker Compose on the infra LXC alongside Technitium + Homepage
 
 - name: Create Caddy directories

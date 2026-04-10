@@ -6,82 +6,57 @@
 #   ansible-playbook site.yml --tags samba
 #   ansible-playbook site.yml --tags infra
 
-# --- Proxmox Host ---
-- name: Configure Proxmox host
+- name: Configure proxmox host role stacks
   hosts: proxmox_host
-  tags: [host]
-  roles:
-    - proxmox-host
-    - sanoid
-
-# --- Samba File Server ---
-- name: Configure Samba LXC
-  hosts: samba
-  tags: [samba]
-  roles:
-    - common
-    - samba
-
-# --- OpenCloud ---
-- name: Configure OpenCloud LXC
-  hosts: opencloud
-  tags: [opencloud]
-  roles:
-    - common
-    - opencloud
-
-# --- Immich ---
-- name: Configure Immich LXC
-  hosts: immich
-  tags: [immich]
-  roles:
-    - common
-    - immich
-
-# --- Garage S3 ---
-- name: Configure Garage LXC
-  hosts: garage
-  tags: [garage]
-  roles:
-    - common
-    - garage
-
-# --- Infrastructure (DNS + Dashboard) ---
-- name: Configure Infrastructure LXC
-  hosts: infra
-  tags: [infra]
-  roles:
-    - common
-    - technitium
-    - homepage
-    - caddy
-
-# --- Auto-managed future LXCs ---
-# New hosts in network.yml are configured here when they are not one of the
-# explicitly managed legacy hosts above. Role stack comes from host var
-# homelab_roles (inventory plugin) and defaults to role name == hostname.
-- name: Configure additional LXCs automatically
-  hosts: "lxc:!samba:!opencloud:!immich:!garage:!infra"
-  tags: [auto]
   tasks:
-    - name: Apply common role for auto-managed host
-      include_role:
-        name: common
-      when:
-        - homelab_common | default(true)
-        - "'all' in ansible_run_tags or 'auto' in ansible_run_tags or ((homelab_roles | default([])) | intersect(ansible_run_tags) | length > 0)"
-      tags: [auto, common, always]
-
-    - name: Apply auto-managed role stack
+    - name: Apply proxmox host role stack
       include_role:
         name: "{{ item }}"
         apply:
           tags:
-            - auto
+            - "{{ homelab_host_tag }}"
             - "{{ item }}"
       loop: "{{ homelab_roles | default([]) }}"
       loop_control:
         label: "{{ inventory_hostname }} -> {{ item }}"
       when:
-        - "'all' in ansible_run_tags or 'auto' in ansible_run_tags or item in ansible_run_tags"
-      tags: [auto, always]
+        - >-
+          'all' in (ansible_run_tags | default(['all']))
+          or homelab_host_tag in (ansible_run_tags | default([]))
+          or item in (ansible_run_tags | default([]))
+      tags: [always]
+
+- name: Configure LXC role stacks
+  hosts: lxc
+  tasks:
+    - name: Apply common role for managed LXC
+      include_role:
+        name: common
+        apply:
+          tags:
+            - "{{ homelab_host_tag }}"
+            - common
+      when:
+        - homelab_common | default(true)
+        - >-
+          'all' in (ansible_run_tags | default(['all']))
+          or homelab_host_tag in (ansible_run_tags | default([]))
+          or 'common' in (ansible_run_tags | default([]))
+      tags: [always]
+
+    - name: Apply declared role stack for managed LXC
+      include_role:
+        name: "{{ item }}"
+        apply:
+          tags:
+            - "{{ homelab_host_tag }}"
+            - "{{ item }}"
+      loop: "{{ homelab_roles | default([]) }}"
+      loop_control:
+        label: "{{ inventory_hostname }} -> {{ item }}"
+      when:
+        - >-
+          'all' in (ansible_run_tags | default(['all']))
+          or homelab_host_tag in (ansible_run_tags | default([]))
+          or item in (ansible_run_tags | default([]))
+      tags: [always]
