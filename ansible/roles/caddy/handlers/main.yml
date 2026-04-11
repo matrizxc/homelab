@@ -1,5 +1,7 @@
 ---
+# Caddy handlers — Docker restarts managed by docker-app role
+# This handler restarts Caddy when Caddyfile or Dockerfile changes
 - name: restart caddy
-  shell: docker compose down && docker compose up -d
+  shell: docker compose up -d --build
   args:
-    chdir: "{{ caddy_data_dir }}"
+    chdir: /opt/caddy

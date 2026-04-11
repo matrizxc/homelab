@@ -1,5 +1,2 @@
 ---
-- name: restart immich
-  shell: docker compose down && docker compose up -d
-  args:
-    chdir: /opt/immich
+# Immich handlers — Docker restarts managed by docker-app role

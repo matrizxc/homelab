@@ -1,3 +1,3 @@
 ---
-dependencies:
-  - role: docker
+# Technitium — Docker Compose deployment handled by docker-app role
+# No additional dependencies needed

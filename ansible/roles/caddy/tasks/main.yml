@@ -1,42 +1,18 @@
 ---
 # Caddy reverse proxy — auto-generated Caddyfile from infrastructure.yml
-# Runs via Docker Compose on the infra LXC alongside Technitium + Homepage
-
-- name: Create Caddy directories
-  file:
-    path: "{{ item }}"
-    state: directory
-    mode: "0755"
-  loop:
-    - "{{ caddy_data_dir }}"
-    - "{{ caddy_config_dir }}"
-    - "{{ caddy_data_volume }}"
-    - "{{ caddy_data_dir }}/build"
+# Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
+# This role manages the Caddyfile and Dockerfile (Cloudflare DNS plugin build).
 
 - name: Copy Caddy Dockerfile (with Cloudflare DNS plugin)
   copy:
     src: Dockerfile
-    dest: "{{ caddy_data_dir }}/build/Dockerfile"
+    dest: /opt/caddy/build/Dockerfile
     mode: "0644"
   notify: restart caddy
 
 - name: Deploy Caddy Caddyfile
   template:
     src: Caddyfile.j2
-    dest: "{{ caddy_data_dir }}/Caddyfile"
+    dest: /opt/caddy/Caddyfile
     mode: "0644"
   notify: restart caddy
-
-- name: Deploy Caddy docker-compose.yml
-  template:
-    src: docker-compose.yml.j2
-    dest: "{{ caddy_data_dir }}/docker-compose.yml"
-    mode: "0644"
-  notify: restart caddy
-
-- name: Start Caddy
-  shell: docker compose up -d --build
-  args:
-    chdir: "{{ caddy_data_dir }}"
-  register: caddy_start
-  changed_when: "'Started' in caddy_start.stdout or 'Created' in caddy_start.stdout or 'Built' in caddy_start.stdout"

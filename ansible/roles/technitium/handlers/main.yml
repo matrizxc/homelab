@@ -1,5 +1,2 @@
 ---
-- name: restart technitium
-  shell: docker compose down && docker compose up -d
-  args:
-    chdir: "{{ technitium_base_dir }}"
+# Technitium handlers — Docker restarts managed by docker-app role

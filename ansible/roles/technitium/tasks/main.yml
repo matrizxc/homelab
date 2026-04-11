@@ -1,36 +1,12 @@
 ---
 # Technitium DNS Server — authoritative DNS for .internal zone
-# Runs via Docker Compose, DNS records managed via Technitium HTTP API
-# Records are dynamically generated from infrastructure.yml (single source of truth)
-# Docker engine is installed by the shared 'docker' role (declared in meta/main.yml).
-
-- name: Create Technitium directories
-  file:
-    path: "{{ item }}"
-    state: directory
-    mode: "0755"
-  loop:
-    - "{{ technitium_base_dir }}"
-    - "{{ technitium_data_dir }}"
+# Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
+# This role manages DNS records via the Technitium HTTP API.
 
 - name: Set dynamic port facts from infrastructure_config
   set_fact:
     _technitium_web_port: "{{ infrastructure_config.hosts.infra.services['dns-ui'].port }}"
     _technitium_dns_port: "{{ infrastructure_config.hosts.infra.services.dns.port }}"
-
-- name: Deploy Technitium docker-compose.yml
-  template:
-    src: docker-compose.yml.j2
-    dest: "{{ technitium_base_dir }}/docker-compose.yml"
-    mode: "0644"
-  notify: restart technitium
-
-- name: Start Technitium
-  shell: docker compose up -d
-  args:
-    chdir: "{{ technitium_base_dir }}"
-  register: technitium_start
-  changed_when: "'Started' in technitium_start.stdout or 'Created' in technitium_start.stdout"
 
 - name: Wait for Technitium API to be ready
   uri:

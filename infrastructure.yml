@@ -120,39 +120,69 @@ hosts:
         compose_source: https://raw.githubusercontent.com/immich-app/immich/main/docker-compose.yml
         compose_patch: |
           {% set web_port = infrastructure_config.hosts.immich.services.web.port %}
+          {% set upload_path = infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/immich') | map(attribute='lxc') | first %}
+          {% set external_path = infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/media') | map(attribute='lxc') | first %}
           services:
             immich-server:
+              container_name: immich_server
+              image: ghcr.io/immich-app/immich-server:{{ immich_version }}
               volumes:
-                - /data/immich/upload:/usr/src/app/upload
-                - /data/media:/usr/src/app/external
+                - {{ upload_path }}/upload:/usr/src/app/upload
+                - {{ external_path }}:/usr/src/app/external
                 - /etc/localtime:/etc/localtime:ro
-              ports:
-                - "{{ web_port }}:2283"
               env_file:
                 - .env
+              ports:
+                - {{ web_port }}:2283
+              depends_on:
+                - redis
+                - database
+              restart: always
             immich-machine-learning:
+              container_name: immich_machine_learning
+              image: ghcr.io/immich-app/immich-machine-learning:{{ immich_version }}
               volumes:
                 - model-cache:/cache
               env_file:
                 - .env
+              restart: always
             redis:
+              container_name: immich_redis
               image: docker.io/redis:6.2-alpine
+              healthcheck:
+                test: redis-cli ping || exit 1
+              restart: always
             database:
-              volumes:
-                - /data/immich/postgres:/var/lib/postgresql/data
+              container_name: immich_postgres
+              image: docker.io/tensorchord/pgvecto-rs:pg14-v0.2.0
               environment:
                 POSTGRES_PASSWORD: ${DB_PASSWORD}
                 POSTGRES_USER: ${DB_USERNAME}
                 POSTGRES_DB: ${DB_DATABASE_NAME}
                 POSTGRES_INITDB_ARGS: '--data-checksums'
+              volumes:
+                - {{ upload_path }}/postgres:/var/lib/postgresql/data
+              healthcheck:
+                test: pg_isready --dbname='${DB_DATABASE_NAME}' --username='${DB_USERNAME}' || exit 1; Chksum="$$(psql --dbname='${DB_DATABASE_NAME}' --username='${DB_USERNAME}' --tuples-only --no-align --command='SELECT 1 FROM pg_catalog.pg_available_extensions WHERE name = $$vectors$$ AND installed_version IS NOT NULL')"; if [ -z "$$Chksum" ]; then echo "vectors extension not installed"; exit 1; fi
+                interval: 5m
+                start_interval: 30s
+                start_period: 5m
+              command: ["postgres", "-c", "shared_preload_libraries=vectors.so", "-c", "search_path=\"$$user\", public, vectors", "-c", "logging_collector=on", "-c", "max_wal_size=2GB", "-c", "shared_buffers=512MB", "-c", "wal_compression=on"]
+              restart: always
+          volumes:
+            model-cache:
         env:
+          UPLOAD_LOCATION: "{{ infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/immich') | map(attribute='lxc') | first }}/upload"
+          IMMICH_VERSION: "{{ immich_version }}"
+          DB_HOST: immich_postgres
+          DB_PORT: "5432"
           DB_PASSWORD: "{{ vault_immich_db_password }}"
           DB_USERNAME: postgres
           DB_DATABASE_NAME: immich
-          IMMICH_VERSION: release
+          REDIS_HOSTNAME: immich_redis
         volumes:
-          - /data/immich/upload
-          - /data/immich/postgres
+          - "{{ infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/immich') | map(attribute='lxc') | first }}/upload"
+          - "{{ infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/immich') | map(attribute='lxc') | first }}/postgres"
     services:
       web:
         port: 2283
@@ -212,24 +242,24 @@ hosts:
             dns-server:
               container_name: technitium-dns
               hostname: dns-server
-              image: technitium/dns-server:latest
+              image: technitium/dns-server:{{ technitium_version }}
               ports:
                 - "{{ dns_svc.port }}:53/udp"
                 - "{{ dns_svc.port }}:53/tcp"
                 - "{{ dns_ui_svc.port }}:5380/tcp"
               environment:
                 - DNS_SERVER_DOMAIN=dns-server
-                - DNS_SERVER_ADMIN_PASSWORD={{ vault_technitium_admin_password }}
+                - DNS_SERVER_ADMIN_PASSWORD={{ technitium_admin_password }}
                 - DNS_SERVER_ADMIN_PASSWORD_FILE=
                 - DNS_SERVER_PREFER_IPV6=false
                 - DNS_SERVER_LOG_USING_LOCAL_TIME=true
               volumes:
-                - /opt/infra/technitium/data:/etc/dns
+                - /opt/technitium/data:/etc/dns
               restart: always
               sysctls:
                 - net.ipv4.ip_local_port_range=1024 65000
         volumes:
-          - /opt/infra/technitium/data
+          - /opt/technitium/data
       - name: homepage
         compose_source: local
         compose_patch: |
@@ -247,11 +277,11 @@ hosts:
           services:
             homepage:
               container_name: homepage
-              image: ghcr.io/gethomepage/homepage:latest
+              image: ghcr.io/gethomepage/homepage:{{ homepage_version }}
               ports:
                 - "{{ hp_svc.port }}:3000"
               volumes:
-                - /opt/infra/homepage/config:/app/config
+                - /opt/homepage/config:/app/config
                 - /var/run/docker.sock:/var/run/docker.sock:ro
               environment:
                 - PUID=1000
@@ -259,28 +289,28 @@ hosts:
                 - HOMEPAGE_ALLOWED_HOSTS={{ allowed }}
               restart: always
         volumes:
-          - /opt/infra/homepage/config
+          - /opt/homepage/config
       - name: caddy
         compose_source: local
         compose_patch: |
           services:
             caddy:
               container_name: caddy
-              build: /opt/infra/caddy/build
+              build: /opt/caddy/build
               ports:
                 - "80:80"
                 - "443:443"
               environment:
-                - CLOUDFLARE_API_TOKEN={{ vault_cloudflare_api_token }}
+                - CLOUDFLARE_API_TOKEN={{ cloudflare_api_token }}
               volumes:
-                - /opt/infra/caddy/Caddyfile:/etc/caddy/Caddyfile
-                - /opt/infra/caddy/data:/data
-                - /opt/infra/caddy/config:/config
+                - /opt/caddy/Caddyfile:/etc/caddy/Caddyfile
+                - /opt/caddy/data:/data
+                - /opt/caddy/config:/config
               restart: always
         volumes:
-          - /opt/infra/caddy/data
-          - /opt/infra/caddy/config
-          - /opt/infra/caddy/build
+          - /opt/caddy/data
+          - /opt/caddy/config
+          - /opt/caddy/build
     services:
       dns:
         port: 53

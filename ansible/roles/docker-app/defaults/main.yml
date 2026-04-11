@@ -9,4 +9,4 @@
 # All config comes from infrastructure.yml — this role has no defaults
 # that duplicate the spec.
 
-docker_app_base_dir: "/opt/{{ inventory_hostname }}"
+docker_app_base_dir: "/opt"

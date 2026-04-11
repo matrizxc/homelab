@@ -1,43 +1,9 @@
 ---
 # Immich — self-hosted Google Photos replacement
-# Runs via Docker Compose inside LXC (nesting enabled)
-# Docker engine is installed by the shared 'docker' role (declared in meta/main.yml).
-# Port, upload path, and external library path are derived from infrastructure.yml.
-# Ref: https://docs.immich.app/install/docker-compose
+# Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
+# This role is kept as a no-op placeholder for tag-based targeting and future
+# service-specific configuration (e.g., external library setup, cron jobs).
 
-- name: Resolve Immich config from infrastructure_config
-  set_fact:
-    _immich_port: "{{ infrastructure_config.hosts.immich.services.web.port }}"
-    _immich_upload_path: "{{ infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/immich') | map(attribute='lxc') | first }}/upload"
-    _immich_external_library_path: "{{ infrastructure_config.hosts.immich.mounts | selectattr('lxc', 'equalto', '/data/media') | map(attribute='lxc') | first }}"
-
-- name: Create Immich directories
-  file:
-    path: "{{ item }}"
-    state: directory
-    mode: "0755"
-  loop:
-    - /opt/immich
-    - "{{ _immich_upload_path }}"
-    - "{{ _immich_upload_path | dirname }}/postgres"
-
-- name: Deploy Immich docker-compose.yml
-  template:
-    src: docker-compose.yml.j2
-    dest: /opt/immich/docker-compose.yml
-    mode: "0644"
-  notify: restart immich
-
-- name: Deploy Immich .env
-  template:
-    src: env.j2
-    dest: /opt/immich/.env
-    mode: "0600"
-  notify: restart immich
-
-- name: Start Immich
-  shell: docker compose up -d
-  args:
-    chdir: /opt/immich
-  register: immich_start
-  changed_when: "'Started' in immich_start.stdout or 'Created' in immich_start.stdout"
+- name: Immich is deployed by docker-app role
+  debug:
+    msg: "Immich Docker Compose managed by docker-app — no additional config needed"

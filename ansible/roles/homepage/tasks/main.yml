@@ -1,55 +1,32 @@
 ---
 # Homepage — self-hosted dashboard for homelab services
-# Config files are templated from infrastructure.yml (single source of truth)
-# Re-running this role updates all dashboard tiles automatically
-
-- name: Create Homepage directories
-  file:
-    path: "{{ item }}"
-    state: directory
-    mode: "0755"
-  loop:
-    - "{{ homepage_base_dir }}"
-    - "{{ homepage_config_dir }}"
-
-- name: Deploy Homepage docker-compose.yml
-  template:
-    src: docker-compose.yml.j2
-    dest: "{{ homepage_base_dir }}/docker-compose.yml"
-    mode: "0644"
-  notify: restart homepage
+# Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
+# This role manages dashboard config files (services, settings, bookmarks, widgets).
 
 - name: Deploy Homepage services.yaml from infrastructure.yml
   template:
     src: services.yaml.j2
-    dest: "{{ homepage_config_dir }}/services.yaml"
+    dest: /opt/homepage/config/services.yaml
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage settings.yaml
   template:
     src: settings.yaml.j2
-    dest: "{{ homepage_config_dir }}/settings.yaml"
+    dest: /opt/homepage/config/settings.yaml
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage bookmarks.yaml
   template:
     src: bookmarks.yaml.j2
-    dest: "{{ homepage_config_dir }}/bookmarks.yaml"
+    dest: /opt/homepage/config/bookmarks.yaml
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage widgets.yaml
   template:
     src: widgets.yaml.j2
-    dest: "{{ homepage_config_dir }}/widgets.yaml"
+    dest: /opt/homepage/config/widgets.yaml
     mode: "0644"
   notify: restart homepage
-
-- name: Start Homepage
-  shell: docker compose up -d
-  args:
-    chdir: "{{ homepage_base_dir }}"
-  register: homepage_start
-  changed_when: "'Started' in homepage_start.stdout or 'Created' in homepage_start.stdout"
