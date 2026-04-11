@@ -68,8 +68,9 @@ REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
 ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
 ALLOWED_DOCKER_APP_KEYS = {
-    "compose_source",
+    "compose_flags",
     "compose_patch",
+    "compose_source",
     "env",
     "name",
     "pre_deploy_commands",
@@ -289,6 +290,11 @@ def validate_infrastructure_config(
                 if "volumes" in app_spec:
                     _validate_string_list(
                         app_spec["volumes"], f"{app_path}.volumes"
+                    )
+
+                if "compose_flags" in app_spec:
+                    _require_non_empty_string(
+                        app_spec["compose_flags"], f"{app_path}.compose_flags"
                     )
 
                 if "pre_deploy_commands" in app_spec:

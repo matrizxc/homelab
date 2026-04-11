@@ -83,7 +83,7 @@
 # === Deploy ===
 
 - name: "Start {{ _app.name }}"
-  shell: docker compose up -d
+  shell: "docker compose up -d {{ _app.compose_flags | default('') }}"
   args:
     chdir: "{{ docker_app_base_dir }}/{{ _app.name }}"
   register: _app_start

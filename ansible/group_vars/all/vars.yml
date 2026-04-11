@@ -7,3 +7,9 @@ opencloud_jwt_secret: "{{ vault_opencloud_jwt_secret }}"
 technitium_admin_password: "{{ vault_technitium_admin_password }}"
 public_domain: "{{ vault_public_domain }}"
 cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
+
+# Docker image versions — used by docker-app role (compose_patch in infrastructure.yml)
+# Must be in group_vars so they're available before role defaults are loaded
+immich_version: "release"
+technitium_version: "latest"
+homepage_version: "latest"

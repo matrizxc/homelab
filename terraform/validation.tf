@@ -175,6 +175,7 @@ locals {
   ]))
 
   infrastructure_allowed_docker_app_keys = toset([
+    "compose_flags",
     "compose_patch",
     "compose_source",
     "env",
