@@ -1,5 +1,6 @@
 ---
-caddy_version: "2-alpine"
-caddy_data_dir: /opt/caddy
-caddy_config_dir: /opt/caddy/config
-caddy_data_volume: /opt/caddy/data
+caddy_base_dir: /opt/caddy
+caddy_build_dir: "{{ caddy_base_dir }}/build"
+caddy_config_dir: "{{ caddy_base_dir }}/config"
+caddy_data_dir: "{{ caddy_base_dir }}/data"
+caddy_caddyfile_path: "{{ caddy_base_dir }}/Caddyfile"

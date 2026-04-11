@@ -5,10 +5,10 @@
 
 - name: Resolve Garage config from infrastructure_config
   set_fact:
-    _garage_s3_port: "{{ infrastructure_config.hosts.garage.services.s3.port }}"
-    _garage_rpc_port: "{{ infrastructure_config.hosts.garage.services.rpc.port }}"
-    _garage_admin_port: "{{ infrastructure_config.hosts.garage.services.admin.port }}"
-    _garage_data_path: "{{ infrastructure_config.hosts.garage.mounts | map(attribute='lxc') | first }}"
+    _garage_s3_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 's3')).port }}"
+    _garage_rpc_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'rpc')).port }}"
+    _garage_admin_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'admin')).port }}"
+    _garage_data_path: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname) }}"
 
 - name: Install dependencies
   apt:

@@ -1,0 +1,57 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_proxmox_password: ci-placeholder
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.6
+
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "ansible>=9,<11" PyYAML
+
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Prepare CI-only validation inputs
+        run: |
+          cat > ansible/group_vars/all/vault.yml <<'EOF'
+          vault_samba_password: ci-placeholder
+          vault_immich_db_password: ci-placeholder
+          vault_opencloud_jwt_secret: ci-placeholder
+          vault_technitium_admin_password: ci-placeholder
+          vault_public_domain: ci.example.invalid
+          vault_cloudflare_api_token: ci-placeholder
+          EOF
+          printf '%s\n' 'ci-placeholder' > ansible/.vault_password
+
+      - name: Initialize OpenTofu providers
+        working-directory: terraform
+        run: tofu init -backend=false -input=false
+
+      - name: Run repo validation contract
+        run: make validate

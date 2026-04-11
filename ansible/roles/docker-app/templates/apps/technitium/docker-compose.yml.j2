@@ -1,5 +1,5 @@
-{% set dns_svc = infrastructure_config.hosts.infra.services.dns %}
-{% set dns_ui_svc = infrastructure_config.hosts.infra.services['dns-ui'] %}
+{% set dns_svc = infrastructure_config | homelab_host_service(inventory_hostname, 'dns') %}
+{% set dns_ui_svc = infrastructure_config | homelab_host_service(inventory_hostname, 'dns-ui') %}
 services:
   dns-server:
     container_name: technitium-dns
@@ -16,7 +16,7 @@ services:
       - DNS_SERVER_PREFER_IPV6=false
       - DNS_SERVER_LOG_USING_LOCAL_TIME=true
     volumes:
-      - {{ technitium_data_dir }}:/etc/dns
-    restart: always
+      - /opt/technitium/data:/etc/dns
+    restart: unless-stopped
     sysctls:
       - net.ipv4.ip_local_port_range=1024 65000

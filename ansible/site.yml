@@ -44,6 +44,24 @@
           or 'common' in (ansible_run_tags | default([]))
       tags: [always]
 
+    - name: Apply pre-docker role stack for managed LXC
+      include_role:
+        name: "{{ item }}"
+        apply:
+          tags:
+            - "{{ homelab_host_tag }}"
+            - "{{ item }}"
+      loop: "{{ homelab_roles | default([]) }}"
+      loop_control:
+        label: "{{ inventory_hostname }} -> {{ item }}"
+      when:
+        - item not in (docker_app_post_roles | default([]))
+        - >-
+          'all' in (ansible_run_tags | default(['all']))
+          or homelab_host_tag in (ansible_run_tags | default([]))
+          or item in (ansible_run_tags | default([]))
+      tags: [always]
+
     - name: Apply docker-app role for managed LXC
       include_role:
         name: docker-app
@@ -59,7 +77,7 @@
           or 'docker-app' in (ansible_run_tags | default([]))
       tags: [always]
 
-    - name: Apply declared role stack for managed LXC
+    - name: Apply post-docker role stack for managed LXC
       include_role:
         name: "{{ item }}"
         apply:
@@ -70,6 +88,7 @@
       loop_control:
         label: "{{ inventory_hostname }} -> {{ item }}"
       when:
+        - item in (docker_app_post_roles | default([]))
         - >-
           'all' in (ansible_run_tags | default(['all']))
           or homelab_host_tag in (ansible_run_tags | default([]))

@@ -21,6 +21,7 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+.tmp/
 
 # Terraform
 *.tfstate

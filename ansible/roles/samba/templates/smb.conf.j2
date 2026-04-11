@@ -13,8 +13,8 @@
     directory mask = 0770
     force directory mode = 2770
 
-# Shares derived from infrastructure_config.hosts.samba.mounts
-{% for mount in infrastructure_config.hosts.samba.mounts %}
+# Shares derived from the current host's mounts in infrastructure.yml
+{% for mount in _samba_mounts %}
 #======================= {{ mount.lxc | basename | capitalize }} =======================
 [{{ mount.lxc | basename | capitalize }}]
     path: {{ mount.lxc }}

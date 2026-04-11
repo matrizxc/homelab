@@ -1,0 +1,143 @@
+[
+  {
+    "description": "Garage Admin API",
+    "group": "nas",
+    "host": "garage",
+    "port": 3902,
+    "proto": "http",
+    "proxy": false,
+    "proxy_hostname": "garage",
+    "service": "admin",
+    "tls": null,
+    "urls": [
+      "http://garage.internal:3902"
+    ]
+  },
+  {
+    "description": "Garage RPC",
+    "group": "nas",
+    "host": "garage",
+    "port": 3901,
+    "proto": "http",
+    "proxy": false,
+    "proxy_hostname": "garage",
+    "service": "rpc",
+    "tls": null,
+    "urls": [
+      "http://garage.internal:3901"
+    ]
+  },
+  {
+    "description": "Garage S3 API",
+    "group": "nas",
+    "host": "garage",
+    "port": 3900,
+    "proto": "http",
+    "proxy": false,
+    "proxy_hostname": "garage",
+    "service": "s3",
+    "tls": null,
+    "urls": [
+      "http://garage.internal:3900"
+    ]
+  },
+  {
+    "description": "Immich photo management",
+    "group": "media",
+    "host": "immich",
+    "port": 2283,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "immich",
+    "service": "web",
+    "tls": "dns",
+    "urls": [
+      "https://immich.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "description": "Technitium DNS Server",
+    "group": "infra",
+    "host": "infra",
+    "port": 53,
+    "proto": "dns",
+    "proxy": false,
+    "proxy_hostname": "infra",
+    "service": "dns",
+    "tls": null,
+    "urls": [
+      "infra.internal:53/udp",
+      "infra.internal:53/tcp"
+    ]
+  },
+  {
+    "description": "Technitium DNS Web UI",
+    "group": "infra",
+    "host": "infra",
+    "port": 5380,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "dns",
+    "service": "dns-ui",
+    "tls": "dns",
+    "urls": [
+      "https://dns.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "description": "Homepage dashboard",
+    "group": "infra",
+    "host": "infra",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "home",
+    "service": "homepage",
+    "tls": "dns",
+    "urls": [
+      "https://home.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "description": "OpenCloud file sync",
+    "group": "apps",
+    "host": "opencloud",
+    "port": 9200,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "opencloud",
+    "service": "web",
+    "tls": "dns",
+    "urls": [
+      "https://opencloud.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "description": "Proxmox Web UI",
+    "group": "proxmox_host",
+    "host": "pve",
+    "port": 8006,
+    "proto": "https",
+    "proxy": true,
+    "proxy_hostname": "pve",
+    "service": "proxmox-ui",
+    "tls": null,
+    "urls": [
+      "http://pve.internal"
+    ]
+  },
+  {
+    "description": "Samba file shares",
+    "group": "nas",
+    "host": "samba",
+    "port": 445,
+    "proto": "smb",
+    "proxy": false,
+    "proxy_hostname": "samba",
+    "service": "smb",
+    "tls": null,
+    "urls": [
+      "smb://samba.internal"
+    ]
+  }
+]

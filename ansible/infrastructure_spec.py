@@ -15,6 +15,7 @@ ALLOWED_TOP_LEVEL_KEYS = {
     "dns_server",
     "domain",
     "gateway",
+    "homepage",
     "hosts",
     "subnet",
 }
@@ -25,6 +26,15 @@ REQUIRED_TOP_LEVEL_KEYS = {
     "hosts",
     "subnet",
 }
+ALLOWED_HOMEPAGE_KEYS = {"bookmarks"}
+ALLOWED_HOMEPAGE_BOOKMARK_KEYS = {
+    "group",
+    "host",
+    "icon",
+    "name",
+    "service",
+}
+REQUIRED_HOMEPAGE_BOOKMARK_KEYS = {"host", "service"}
 ALLOWED_HOST_KEYS = {
     "ansible_common",
     "ansible_roles",
@@ -69,19 +79,19 @@ ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
 ALLOWED_DOCKER_APP_KEYS = {
     "compose_flags",
-    "compose_patch",
-    "compose_source",
+    "compose_template",
+    "compose_url",
     "env",
     "name",
-    "pre_deploy_commands",
     "volumes",
 }
-REQUIRED_DOCKER_APP_KEYS = {"compose_source", "name"}
-ALLOWED_COMPOSE_SOURCE_TYPES = {"local", "url"}
+REQUIRED_DOCKER_APP_KEYS = {"name"}
 
 
 def load_infrastructure_config(
-    path: str | Path, available_roles: set[str]
+    path: str | Path,
+    available_roles: set[str],
+    docker_app_templates_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     spec_path = Path(path)
     try:
@@ -95,11 +105,19 @@ def load_infrastructure_config(
             f"{spec_path} is not valid YAML: {exc}"
         ) from exc
 
-    return validate_infrastructure_config(raw, str(spec_path), available_roles)
+    return validate_infrastructure_config(
+        raw,
+        str(spec_path),
+        available_roles,
+        docker_app_templates_dir,
+    )
 
 
 def validate_infrastructure_config(
-    raw: Any, source_path: str, available_roles: set[str]
+    raw: Any,
+    source_path: str,
+    available_roles: set[str],
+    docker_app_templates_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     data = _expect_mapping(raw, source_path)
     _reject_unknown_keys(data, ALLOWED_TOP_LEVEL_KEYS, source_path)
@@ -109,6 +127,10 @@ def validate_infrastructure_config(
     _validate_ip_address(data["gateway"], f"{source_path}.gateway")
     _validate_ip_address(data["dns_server"], f"{source_path}.dns_server")
     _validate_subnet(data["subnet"], f"{source_path}.subnet")
+
+    templates_dir = None
+    if docker_app_templates_dir is not None:
+        templates_dir = Path(docker_app_templates_dir).resolve()
 
     hosts = _expect_mapping(data["hosts"], f"{source_path}.hosts")
     static_ips: dict[str, str] = {}
@@ -257,22 +279,34 @@ def validate_infrastructure_config(
                     )
                 seen_app_names.add(app_name)
 
-                compose_source = _require_non_empty_string(
-                    app_spec["compose_source"], f"{app_path}.compose_source"
-                )
-                if compose_source not in ALLOWED_COMPOSE_SOURCE_TYPES and not (
-                    compose_source.startswith("http://") or compose_source.startswith("https://")
-                ):
+                compose_url_defined = "compose_url" in app_spec
+                compose_template_defined = "compose_template" in app_spec
+                if compose_url_defined == compose_template_defined:
                     raise InfrastructureValidationError(
-                        f"{app_path}.compose_source must be 'local', 'url', "
-                        "or a full URL starting with http(s)://"
+                        f"{app_path} must define exactly one of compose_url or compose_template"
                     )
 
-                if "compose_patch" in app_spec:
-                    patch = app_spec["compose_patch"]
-                    if not isinstance(patch, str) or not patch.strip():
+                if compose_url_defined:
+                    compose_url = _require_non_empty_string(
+                        app_spec["compose_url"], f"{app_path}.compose_url"
+                    )
+                    if not (
+                        compose_url.startswith("http://")
+                        or compose_url.startswith("https://")
+                    ):
                         raise InfrastructureValidationError(
-                            f"{app_path}.compose_patch must be a non-empty string"
+                            f"{app_path}.compose_url must be a full URL starting with http(s)://"
+                        )
+
+                if compose_template_defined:
+                    compose_template = _require_non_empty_string(
+                        app_spec["compose_template"], f"{app_path}.compose_template"
+                    )
+                    if templates_dir is not None:
+                        _validate_relative_template_path(
+                            compose_template,
+                            templates_dir,
+                            f"{app_path}.compose_template",
                         )
 
                 if "env" in app_spec:
@@ -286,6 +320,11 @@ def validate_infrastructure_config(
                             raise InfrastructureValidationError(
                                 f"{app_path}.env keys must be non-empty strings"
                             )
+                    for env_key, env_value in env.items():
+                        _validate_env_value(
+                            env_value,
+                            f"{app_path}.env.{env_key}",
+                        )
 
                 if "volumes" in app_spec:
                     _validate_string_list(
@@ -296,19 +335,6 @@ def validate_infrastructure_config(
                     _require_non_empty_string(
                         app_spec["compose_flags"], f"{app_path}.compose_flags"
                     )
-
-                if "pre_deploy_commands" in app_spec:
-                    cmds = app_spec["pre_deploy_commands"]
-                    if not isinstance(cmds, list):
-                        raise InfrastructureValidationError(
-                            f"{app_path}.pre_deploy_commands must be a list"
-                        )
-                    for cmd_index, cmd in enumerate(cmds):
-                        if not isinstance(cmd, str) or not cmd.strip():
-                            raise InfrastructureValidationError(
-                                f"{app_path}.pre_deploy_commands[{cmd_index}] "
-                                "must be a non-empty string"
-                            )
 
         services = host["services"]
         if not isinstance(services, dict):
@@ -382,6 +408,71 @@ def validate_infrastructure_config(
                     f"{host_path} resolves to no Ansible work; declare ansible_roles "
                     "or set ansible_common: true"
                 )
+
+    if "homepage" in data:
+        homepage = _expect_mapping(data["homepage"], f"{source_path}.homepage")
+        _reject_unknown_keys(homepage, ALLOWED_HOMEPAGE_KEYS, f"{source_path}.homepage")
+
+        if "bookmarks" in homepage:
+            bookmarks = homepage["bookmarks"]
+            if not isinstance(bookmarks, list):
+                raise InfrastructureValidationError(
+                    f"{source_path}.homepage.bookmarks must be a list"
+                )
+
+            for index, raw_bookmark in enumerate(bookmarks):
+                bookmark_path = f"{source_path}.homepage.bookmarks[{index}]"
+                bookmark = _expect_mapping(raw_bookmark, bookmark_path)
+                _reject_unknown_keys(
+                    bookmark,
+                    ALLOWED_HOMEPAGE_BOOKMARK_KEYS,
+                    bookmark_path,
+                )
+                _require_keys(
+                    bookmark,
+                    REQUIRED_HOMEPAGE_BOOKMARK_KEYS,
+                    bookmark_path,
+                )
+
+                bookmark_host = _require_non_empty_string(
+                    bookmark["host"], f"{bookmark_path}.host"
+                )
+                if bookmark_host not in hosts:
+                    raise InfrastructureValidationError(
+                        f"{bookmark_path}.host references unknown host '{bookmark_host}'"
+                    )
+
+                bookmark_service = _require_non_empty_string(
+                    bookmark["service"], f"{bookmark_path}.service"
+                )
+                host_services = _expect_mapping(
+                    hosts[bookmark_host]["services"],
+                    f"{source_path}.hosts.{bookmark_host}.services",
+                )
+                if bookmark_service not in host_services:
+                    raise InfrastructureValidationError(
+                        f"{bookmark_path}.service references unknown service "
+                        f"'{bookmark_service}' on host '{bookmark_host}'"
+                    )
+
+                selected_service = _expect_mapping(
+                    host_services[bookmark_service],
+                    f"{source_path}.hosts.{bookmark_host}.services.{bookmark_service}",
+                )
+                if (
+                    not bool(selected_service.get("proxy"))
+                    and selected_service["proto"] not in {"http", "https"}
+                ):
+                    raise InfrastructureValidationError(
+                        f"{bookmark_path}.service must reference an http/https service "
+                        "or a proxied service"
+                    )
+
+                for field in ("group", "icon", "name"):
+                    if field in bookmark:
+                        _require_non_empty_string(
+                            bookmark[field], f"{bookmark_path}.{field}"
+                        )
 
     return data
 
@@ -459,6 +550,30 @@ def _validate_string_list(value: Any, context: str) -> list[str]:
     if not isinstance(value, list):
         raise InfrastructureValidationError(f"{context} must be a list")
     return [_require_non_empty_string(item, f"{context}[{index}]") for index, item in enumerate(value)]
+
+
+def _validate_env_value(value: Any, context: str) -> Any:
+    if isinstance(value, (dict, list)):
+        raise InfrastructureValidationError(f"{context} must be a scalar value")
+    return value
+
+
+def _validate_relative_template_path(
+    value: str, templates_dir: Path, context: str
+) -> Path:
+    template_path = (templates_dir / value).resolve()
+    try:
+        template_path.relative_to(templates_dir)
+    except ValueError as exc:
+        raise InfrastructureValidationError(
+            f"{context} must stay within {templates_dir}"
+        ) from exc
+
+    if not template_path.is_file():
+        raise InfrastructureValidationError(
+            f"{context} references missing template '{value}'"
+        )
+    return template_path
 
 
 def _normalize_roles(value: Any, context: str) -> list[str]:

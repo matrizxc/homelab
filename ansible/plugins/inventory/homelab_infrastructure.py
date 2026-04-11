@@ -59,8 +59,15 @@ class InventoryModule(BaseInventoryPlugin):
             )
 
         available_roles = self._discover_available_roles(base_dir)
+        docker_app_templates_dir = os.path.join(
+            base_dir, "roles", "docker-app", "templates"
+        )
         try:
-            data = load_infrastructure_config(infrastructure_file, available_roles)
+            data = load_infrastructure_config(
+                infrastructure_file,
+                available_roles,
+                docker_app_templates_dir,
+            )
         except InfrastructureValidationError as exc:
             raise AnsibleError(str(exc)) from exc
 

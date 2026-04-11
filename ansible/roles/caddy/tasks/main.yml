@@ -3,16 +3,27 @@
 # Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
 # This role manages the Caddyfile and Dockerfile (Cloudflare DNS plugin build).
 
-- name: Copy Caddy Dockerfile (with Cloudflare DNS plugin)
-  copy:
-    src: Dockerfile
-    dest: /opt/caddy/build/Dockerfile
+- name: Ensure Caddy directories exist
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ caddy_base_dir }}"
+    - "{{ caddy_build_dir }}"
+    - "{{ caddy_config_dir }}"
+    - "{{ caddy_data_dir }}"
+
+- name: Render Caddy Dockerfile (with Cloudflare DNS plugin)
+  template:
+    src: Dockerfile.j2
+    dest: "{{ caddy_build_dir }}/Dockerfile"
     mode: "0644"
   notify: restart caddy
 
 - name: Deploy Caddy Caddyfile
   template:
     src: Caddyfile.j2
-    dest: /opt/caddy/Caddyfile
+    dest: "{{ caddy_caddyfile_path }}"
     mode: "0644"
   notify: restart caddy

@@ -1,1 +1,1 @@
-[{% set ns = namespace(first=true) %}{% for hostname, host in infrastructure_config.hosts.items() if host.services is defined %}{% for svc_name, svc in host.services.items() if svc.proxy_hostname is defined and svc.proxy_hostname != hostname %}{% if not ns.first %},{% endif %}{"alias":"{{ svc.proxy_hostname }}","ip":"{{ host.ip }}"}{% set ns.first = false %}{% endfor %}{% endfor %}]
+{{ infrastructure_config | homelab_service_alias_records | to_json }}

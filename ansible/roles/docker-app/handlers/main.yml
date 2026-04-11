@@ -1,11 +1,3 @@
 ---
-# Handlers for docker-app role.
-# Each app registers a "restart <name>" notification via listen.
-# The handler uses the registered fact _docker_app_restart_name
-# (set in deploy_app.yml before each notify) to determine which app to restart.
-
-- name: restart docker app
-  shell: docker compose down && docker compose up -d
-  args:
-    chdir: "{{ docker_app_base_dir }}/{{ _docker_app_restart_name }}"
-  listen: "{{ _docker_app_restart_name }}"
+# docker-app reconciles Docker Compose projects inline in deploy_app.yml.
+# Role-specific file changes are handled by those roles' own handlers.

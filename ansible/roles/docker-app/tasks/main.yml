@@ -6,11 +6,10 @@
 #
 # Each app entry has:
 #   name: unique name for this compose project on this host
-#   compose_source: URL to download, "local" for role files, or "url" for prompt
-#   compose_patch: (optional) Jinja2 template that replaces the compose file
+#   compose_url: upstream Docker Compose file to download
+#   compose_template: repo-managed Jinja template under roles/docker-app/templates
 #   env: (optional) dict of environment variables written to .env
 #   volumes: (optional) list of host paths to ensure exist
-#   pre_deploy_commands: (optional) list of shell commands before compose up
 
 - name: Validate docker_app block exists for {{ inventory_hostname }}
   assert:
@@ -26,7 +25,6 @@
 - name: Set docker_app facts
   set_fact:
     _docker_apps: "{{ infrastructure_config.hosts[inventory_hostname].docker_app }}"
-    _docker_app_host: "{{ infrastructure_config.hosts[inventory_hostname] }}"
 
 # Docker Engine is installed by the shared 'docker' role (declared in meta/main.yml).
 

@@ -21,13 +21,16 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 
 ### Single Source of Truth
 
-`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Docker Compose deployments, and host-level Ansible metadata. It is consumed by:
+`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, Docker Compose deployments, and host-level Ansible metadata. It is consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
-- **docker-app role** — deploys Docker Compose projects from upstream URLs or local files, with optional Jinja2 patching and env var injection. Auto-installs Docker Engine.
+- **docker-app role** — deploys Docker Compose projects from a pinned upstream compose URL or a repo-managed compose template, with optional env file generation. Auto-installs Docker Engine.
+- **Shared helper layer** — `ansible/infrastructure_helpers.py` canonicalizes service URLs, proxy hostnames, DNS alias targets, Homepage bookmarks, and current-host service/mount lookups for templates and generated docs
+- **Host-local role resolution** — service-specific roles and compose templates resolve the current host from `inventory_hostname` instead of hardcoding names like `infra` or `opencloud`
+- **Generated operator docs** — `scripts/render_homelab_docs.py` turns the infrastructure model into machine-readable JSON and operator runbooks under `generated/`
 - **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
   - **Technitium DNS** — A records created via HTTP API, port from `infra.services.dns-ui.port`
-  - **Homepage** — Dashboard tiles from `services.yaml.j2`, port from `infra.services.homepage.port`
+  - **Homepage** — Dashboard tiles plus management bookmarks from `services.yaml.j2` and `homepage.bookmarks`
   - **Caddy** — Caddyfile proxy routes from all services with `proxy: true`
   - **Immich** — Docker port binding and volume mounts from `immich.services.web.port` and `immich.mounts`
   - **Samba** — Share definitions from `samba.mounts` (each mount → one share)
@@ -39,9 +42,14 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 Host-level Ansible behavior can be declared in `infrastructure.yml`:
 - `ansible_roles: [role1, role2]` — explicit role stack for that host (service-specific config like DNS records, Caddyfile, etc.)
 - `ansible_common: true|false` — whether to run the `common` role for that host
-- `docker_app: [...]` — list of Docker Compose projects to deploy (Docker install, compose download, env generation, volume creation)
+- `docker_app: [...]` — list of Docker Compose projects to deploy (Docker install, compose retrieval/template rendering, env generation, optional volume creation)
 
-To add a new Docker-based service: add a `docker_app` entry in `infrastructure.yml` → validate → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard, proxy, and compose deployment all update from the same source of truth.
+Top-level spec behavior can also be declared in `infrastructure.yml`:
+- `homepage.bookmarks: [...]` — declarative Homepage management bookmarks, resolved through the same route helper logic used by DNS/proxy/docs consumers
+- `homepage.bookmarks` entries must target an `http`/`https` service or a proxied service so Homepage always gets a real URL
+
+To add a new Docker-based service: add a `docker_app` entry in `infrastructure.yml` → add or pin the compose source → `make validate` → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard, proxy, generated docs, and compose deployment all update from the same source of truth.
+Pull requests are gated by [.github/workflows/validate.yml](/Users/kelvin/Documents/ai/homelab/.github/workflows/validate.yml), which bootstraps CI-safe placeholder inputs and runs the same `make validate` contract used locally.
 
 ## Prerequisites
 
@@ -54,7 +62,7 @@ To add a new Docker-based service: add a `docker_app` entry in `infrastructure.y
 ### 1. Provision LXCs
 
 ```bash
-python3 ansible/validate_infrastructure.py
+make validate
 
 cd terraform
 cp terraform.tfvars.example terraform.tfvars
@@ -70,9 +78,6 @@ tofu apply
 ```bash
 cd ansible
 
-# Validate the canonical infrastructure spec before a run
-python3 validate_infrastructure.py
-
 # Create vault password file (used automatically via ansible.cfg)
 echo 'your-vault-password' > .vault_password
 chmod 600 .vault_password
@@ -86,22 +91,26 @@ ansible-vault edit group_vars/all/vault.yml
 
 ```bash
 # Install required Ansible collections
-ansible-galaxy collection install -r requirements.yml
+cd ansible && ansible-galaxy collection install -r requirements.yml
+cd ..
 
-# Validate the spec again after edits
-python3 validate_infrastructure.py
+# Validate the full repo contract
+make validate
+
+# Refresh generated operator docs after spec changes
+make docs
 
 # Deploy everything (vault password file is configured in ansible.cfg)
-ansible-playbook site.yml
+cd ansible && ansible-playbook -i inventory.yml site.yml
 
 # Individual services
-ansible-playbook site.yml --tags host      # Proxmox host config
-ansible-playbook site.yml --tags samba
-ansible-playbook site.yml --tags opencloud
-ansible-playbook site.yml --tags immich
-ansible-playbook site.yml --tags garage
-ansible-playbook site.yml --tags infra       # Technitium DNS + Homepage + Caddy
-ansible-playbook site.yml --tags docker-app  # All Docker Compose deployments
+ansible-playbook -i inventory.yml site.yml --tags host        # Proxmox host config
+ansible-playbook -i inventory.yml site.yml --tags samba
+ansible-playbook -i inventory.yml site.yml --tags opencloud
+ansible-playbook -i inventory.yml site.yml --tags immich
+ansible-playbook -i inventory.yml site.yml --tags garage
+ansible-playbook -i inventory.yml site.yml --tags infra       # Technitium DNS + Homepage + Caddy
+ansible-playbook -i inventory.yml site.yml --tags docker-app  # All Docker Compose deployments
 ```
 
 ### 4. Adding a Docker App
@@ -113,12 +122,9 @@ myhost:
   # ...existing host config...
   docker_app:
     - name: myapp
-      compose_source: https://raw.githubusercontent.com/org/repo/main/docker-compose.yml
-      compose_patch: |
-        services:
-          myapp:
-            ports:
-              - "{{ infrastructure_config.hosts.myhost.services.web.port }}:8080"
+      compose_url: https://raw.githubusercontent.com/org/repo/v1.2.3/docker-compose.yml
+      # or:
+      # compose_template: apps/myapp/docker-compose.yml.j2
       env:
         MY_SECRET: "{{ vault_my_secret }}"
       volumes:
@@ -128,13 +134,14 @@ myhost:
 | Key | Required | Description |
 |---|---|---|
 | `name` | ✅ | Unique app name on this host (used for directory and handler) |
-| `compose_source` | ✅ | Full URL to download, `"local"` for role files, or `"url"` for interactive prompt |
-| `compose_patch` | ❌ | Jinja2 template that replaces the downloaded compose (full access to `infrastructure_config` and vault) |
-| `env` | ❌ | Dict of env vars written to `.env` (supports Jinja2 for vault refs) |
+| `compose_url` | ✅* | Pinned upstream compose URL (`http(s)://...`) |
+| `compose_template` | ✅* | Repo-managed template under `ansible/roles/docker-app/templates/` |
+| `env` | ❌ | Dict of literal env vars written to `.env` |
 | `volumes` | ❌ | List of host paths to pre-create as directories |
-| `pre_deploy_commands` | ❌ | List of shell commands to run before `docker compose up` |
 
-Apps deploy to `/opt/<hostname>/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. It runs **before** declared `ansible_roles` so service-specific config (DNS records, Caddyfile, Homepage tiles) can reference the running containers.
+\* Exactly one of `compose_url` or `compose_template` is required.
+
+Apps deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. Role stacks are split into pre-Docker and post-Docker phases so build assets/config files exist before `docker compose up`, while API-driven roles such as Technitium still run after the container is live.
 
 ### 5. Post-Deploy
 
@@ -157,7 +164,9 @@ ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
   "garage -c /etc/garage/garage.toml bucket create files"
 ```
 
-> **Note on OpenCloud**: Config is generated by `opencloud init` on first deploy (not templated). The admin password is printed during init. The config lives at `/home/opencloud/.opencloud/config/opencloud.yaml` — do NOT manually template it. Proxied via Caddy at `https://opencloud.internal` using `tls internal`. Key env vars: `OC_URL` (controls web config.json server/theme/OIDC URLs — NOT `OPENCLOUD_URL`), `PROXY_TLS=false` (disables built-in TLS so Caddy can proxy plain HTTP). **Caddy root CA must be trusted on the OpenCloud LXC** (`/usr/local/share/ca-certificates/caddy-root.crt` + `update-ca-certificates`) because the backend makes HTTPS calls to itself for OIDC token verification.
+> **Note on OpenCloud**: Config is generated by `opencloud init` on first deploy (not templated). The admin password is printed during init. The config lives at `/home/opencloud/.opencloud/config/opencloud.yaml` — do NOT manually template it. The proxied URL is derived from `infrastructure.yml`; use `generated/service-catalog.md` for the current hostname. Key env vars: `OC_URL` (controls web config.json server/theme/OIDC URLs — NOT `OPENCLOUD_URL`), `PROXY_TLS=false` (disables built-in TLS so Caddy can proxy plain HTTP). `OC_URL` is rendered through the same shared helper logic used by Homepage and generated docs.
+
+> **Role naming contract**: service-specific roles no longer assume fixed inventory names. If a role moves to a different hostname, it reads the current host’s entry from `infrastructure.yml` via `inventory_hostname` and the current-host helper filters instead of patching templates with the old name.
 
 ## RAM Budget (24GB total)
 
@@ -210,14 +219,17 @@ homelab/
 │   ├── main.tf         # Provider config + Debian template + locals (reads infrastructure.yml)
 │   ├── variables.tf    # Input variables
 │   ├── lxc.tf          # LXC definitions generated from infrastructure.yml
-│   ├── validation.tf   # Spec guardrails enforced during Terraform validation/planning
+│   ├── validation.tf   # Notes on canonical validation ownership
 │   └── outputs.tf      # Output IPs and VMIDs
 ├── ansible/            # Ansible — service configuration
 │   ├── ansible.cfg     # Config (vault password file, callback, etc.)
 │   ├── site.yml        # Master playbook
 │   ├── inventory.yml   # Dynamic inventory source (homelab_infrastructure plugin)
+│   ├── infrastructure_helpers.py # Canonical URL/DNS/bookmark plus current-host service/mount helpers
 │   ├── infrastructure_spec.py # Shared spec validator/loader
 │   ├── validate_infrastructure.py # CLI validator for infrastructure.yml
+│   ├── filter_plugins/
+│   │   └── homelab.py # Ansible filters exposing the shared helper layer to Jinja templates
 │   ├── plugins/
 │   │   └── inventory/
 │   │       └── homelab_infrastructure.py # Custom inventory plugin (reads infrastructure.yml)
@@ -231,12 +243,18 @@ homelab/
 │       ├── common/       # Base packages + auto-updates (LXCs)
 │       ├── samba/        # Samba + shadow_copy2 config
 │       ├── opencloud/    # OpenCloud v6.0.0 (uses opencloud init, not templated config)
-│       ├── immich/       # Immich photo management (Docker Compose)
+│       ├── immich/       # Immich service-specific hooks (compose lives in docker-app templates)
 │       ├── garage/       # Garage S3-compatible storage (Rust)
-│       ├── technitium/   # Technitium DNS — Docker + API-driven record management
-│       ├── homepage/     # Homepage dashboard — templated from infrastructure.yml
-│       ├── caddy/        # Caddy reverse proxy — Caddyfile templated from infrastructure.yml
-│       └── docker-app/   # Generic Docker Compose deployment (upstream URLs or local, Jinja2 patching)
+│       ├── technitium/   # Technitium DNS — API-driven record management
+│       ├── homepage/     # Homepage dashboard — service tiles and bookmarks from infrastructure.yml
+│       ├── caddy/        # Caddy reverse proxy — build assets + Caddyfile templated from infrastructure.yml
+│       └── docker-app/   # Generic Docker Compose deployment (compose_url or compose_template)
+├── scripts/
+│   └── render_homelab_docs.py # Generated JSON/Markdown operator docs from infrastructure.yml
+├── generated/           # Generated operator and agent artifacts (do not edit manually)
+├── AGENTS.md            # Agent/operator workflow and generated-state guide
+├── PASS_PLAN.md         # Phased cleanup/refactor roadmap and completed-pass log
+├── Makefile             # Repo-level validation and docs entrypoints
 ├── context.md          # Master context reference
 ├── hardware.md         # Hardware inventory
 ├── storage.md          # ZFS pool layout
@@ -247,7 +265,10 @@ homelab/
 ## Documentation
 
 - `infrastructure.yml` — Declarative infrastructure spec for hosts, services, and role mapping
-- `context.md` — Master reference (current state overview)
+- `AGENTS.md` — Agent/operator workflow, validation entrypoint, generated-state map
+- `PASS_PLAN.md` — Canonical pass-by-pass roadmap; use this when continuing phased refactor work
+- `context.md` — Current-state memory for operators and agents, aligned with the current spec contract
+- `generated/` — Machine-readable service/host/DNS/mount maps plus generated runbooks
 - `hardware.md` — Physical hardware inventory
 - `storage.md` — ZFS pools, datasets, Proxmox datastores
 - `services.md` — LXC inventory, service roadmap, backup strategy

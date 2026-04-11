@@ -84,7 +84,7 @@ resource "proxmox_virtual_environment_container" "lxc" {
     ip_config {
       ipv4 {
         address = "${each.value.ip}/${local.subnet_prefix}"
-        gateway = var.gateway
+        gateway = local.infrastructure.gateway
       }
     }
 

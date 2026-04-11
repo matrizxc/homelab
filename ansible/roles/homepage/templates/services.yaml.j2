@@ -10,22 +10,7 @@
 {% set _ = groups.update({group_name: []}) %}
 {% endif %}
 {% for svc_name, svc in host.services.items() %}
-{% set proxy_host = svc.proxy_hostname | default(hostname) %}
-{% if svc.proxy is defined and svc.proxy %}
-{% if svc.tls is defined and svc.tls == 'dns' %}
-{% set url = 'https://' + proxy_host + '.' + public_domain %}
-{% elif svc.tls is defined and svc.tls == 'internal' %}
-{% set url = 'https://' + proxy_host + '.' + infrastructure_config.domain %}
-{% else %}
-{% set url = 'http://' + proxy_host + '.' + infrastructure_config.domain %}
-{% endif %}
-{% elif svc.proto == 'https' %}
-{% set url = 'https://' + hostname + '.' + infrastructure_config.domain + ':' + (svc.port | string) %}
-{% elif svc.proto == 'http' %}
-{% set url = 'http://' + hostname + '.' + infrastructure_config.domain + ':' + (svc.port | string) %}
-{% else %}
-{% set url = '' %}
-{% endif %}
+{% set url = infrastructure_config | homelab_service_url(hostname, svc, public_domain) %}
 {% set _ = groups[group_name].append({'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description}) %}
 {% endfor %}
 {% endif %}

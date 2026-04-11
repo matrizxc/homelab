@@ -1,4 +1,8 @@
 ---
+- name: Resolve Samba config from infrastructure_config
+  set_fact:
+    _samba_mounts: "{{ infrastructure_config | homelab_host_mounts(inventory_hostname) }}"
+
 - name: Install samba
   apt:
     name: samba
@@ -26,7 +30,7 @@
     owner: "{{ samba_user }}"
     group: "{{ samba_group }}"
     mode: "2775"
-  loop: "{{ infrastructure_config.hosts.samba.mounts }}"
+  loop: "{{ _samba_mounts }}"
 
 - name: Deploy smb.conf
   template:

@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+
+def service_hostname(hostname: str, service: Mapping[str, Any]) -> str:
+    proxy_hostname = str(service.get("proxy_hostname", "")).strip()
+    return proxy_hostname or hostname
+
+
+def host_config(config: Mapping[str, Any], hostname: str) -> Mapping[str, Any]:
+    return config["hosts"][hostname]
+
+
+def host_service(
+    config: Mapping[str, Any], hostname: str, service_name: str
+) -> Mapping[str, Any]:
+    return host_config(config, hostname)["services"][service_name]
+
+
+def host_mounts(config: Mapping[str, Any], hostname: str) -> list[Mapping[str, Any]]:
+    return list(host_config(config, hostname).get("mounts", []))
+
+
+def host_mount_paths(config: Mapping[str, Any], hostname: str) -> list[str]:
+    return [str(mount["lxc"]) for mount in host_mounts(config, hostname)]
+
+
+def host_mount_path(
+    config: Mapping[str, Any],
+    hostname: str,
+    lxc_path: str | None = None,
+) -> str:
+    mounts = host_mounts(config, hostname)
+    if lxc_path is None:
+        if not mounts:
+            raise KeyError(f"host '{hostname}' has no declared mounts")
+        return str(mounts[0]["lxc"])
+
+    for mount in mounts:
+        if str(mount["lxc"]) == lxc_path:
+            return str(mount["lxc"])
+
+    raise KeyError(f"host '{hostname}' has no mount with lxc path '{lxc_path}'")
+
+
+def service_hostnames(
+    config: Mapping[str, Any],
+    hostname: str,
+    service: Mapping[str, Any],
+    public_domain: str,
+) -> list[str]:
+    route_hostname = service_hostname(hostname, service)
+    if service.get("proxy"):
+        if service.get("tls") == "dns":
+            return [f"{route_hostname}.{public_domain}"]
+        return [f"{route_hostname}.{config['domain']}"]
+    return [f"{hostname}.{config['domain']}"]
+
+
+def service_urls(
+    config: Mapping[str, Any],
+    hostname: str,
+    service: Mapping[str, Any],
+    public_domain: str,
+) -> list[str]:
+    if service.get("proxy"):
+        hostnames = service_hostnames(config, hostname, service, public_domain)
+        if service.get("tls") in {"dns", "internal"}:
+            return [f"https://{hostnames[0]}"]
+        return [f"http://{hostnames[0]}"]
+
+    proto = service["proto"]
+    port = service["port"]
+    hostname_fqdn = service_hostnames(config, hostname, service, public_domain)[0]
+    if proto == "https":
+        return [f"https://{hostname_fqdn}:{port}"]
+    if proto == "http":
+        return [f"http://{hostname_fqdn}:{port}"]
+    if proto == "smb":
+        return [f"smb://{hostname_fqdn}"]
+    if proto == "dns":
+        return [
+            f"{hostname_fqdn}:{port}/udp",
+            f"{hostname_fqdn}:{port}/tcp",
+        ]
+    return []
+
+
+def primary_service_url(
+    config: Mapping[str, Any],
+    hostname: str,
+    service: Mapping[str, Any],
+    public_domain: str,
+) -> str | None:
+    if not service.get("proxy") and service["proto"] not in {"http", "https"}:
+        return None
+    urls = service_urls(config, hostname, service, public_domain)
+    return urls[0] if urls else None
+
+
+def host_dns_target_ip(
+    config: Mapping[str, Any],
+    hostname: str,
+    host: Mapping[str, Any],
+) -> str:
+    services = host.get("services", {})
+    for service in services.values():
+        if service.get("proxy") and service_hostname(hostname, service) == hostname:
+            return str(config["dns_server"])
+    return str(host["ip"])
+
+
+def service_alias_records(config: Mapping[str, Any]) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    for hostname in sorted(config["hosts"]):
+        host = host_config(config, hostname)
+        ip = host.get("ip")
+        if ip == "dhcp":
+            continue
+
+        for service_name in sorted(host.get("services", {})):
+            service = host_service(config, hostname, service_name)
+            alias = service_hostname(hostname, service)
+            if alias == hostname:
+                continue
+            records.append(
+                {
+                    "alias": alias,
+                    "host": hostname,
+                    "service": service_name,
+                    "ip": str(config["dns_server"]) if service.get("proxy") else str(ip),
+                }
+            )
+    return records
+
+
+def hostname_for_ip(config: Mapping[str, Any], ip: str) -> str | None:
+    target_ip = str(ip)
+    for hostname in sorted(config["hosts"]):
+        host_ip = str(host_config(config, hostname).get("ip", ""))
+        if host_ip == target_ip:
+            return hostname
+    return None
+
+
+def homepage_bookmarks(
+    config: Mapping[str, Any],
+    public_domain: str,
+) -> list[dict[str, str]]:
+    bookmarks: list[dict[str, str]] = []
+    for bookmark in config.get("homepage", {}).get("bookmarks", []):
+        host_name = bookmark["host"]
+        service_name = bookmark["service"]
+        service = host_service(config, host_name, service_name)
+        bookmarks.append(
+            {
+                "group": bookmark.get("group", "Management"),
+                "name": bookmark.get("name", service["description"]),
+                "icon": bookmark.get("icon", service.get("icon", "mdi-server")),
+                "url": primary_service_url(
+                    config,
+                    host_name,
+                    service,
+                    public_domain,
+                )
+                or "",
+            }
+        )
+    return bookmarks

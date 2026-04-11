@@ -1,8 +1,6 @@
 ---
-immich_version: "release"
-# immich_db_password: provided by vault (group_vars/all/vars.yml)
+# immich_version and immich_db_password are provided by group_vars/all/vars.yml
 
-# Derived from infrastructure_config at runtime:
-#   port    → infrastructure_config.hosts.immich.services.web.port
-#   mounts  → infrastructure_config.hosts.immich.mounts[*].lxc
-# These are resolved in tasks/main.yml and should NOT be set here.
+# Port and mount paths are derived from the current host's
+# infrastructure_config entry at runtime.
+# These are resolved in the compose template and should NOT be set here.

@@ -1,6 +1,4 @@
 ---
-homepage_version: "latest"
-
 # All ports are derived from infrastructure_config (injected by the inventory plugin).
 # This role should NOT duplicate values that live in infrastructure.yml.
 

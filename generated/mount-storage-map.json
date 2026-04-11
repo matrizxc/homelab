@@ -1,0 +1,62 @@
+[
+  {
+    "consumers": [
+      {
+        "group": "nas",
+        "host": "samba",
+        "lxc_path": "/data/files"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/files"
+  },
+  {
+    "consumers": [
+      {
+        "group": "nas",
+        "host": "garage",
+        "lxc_path": "/data/garage"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/garage"
+  },
+  {
+    "consumers": [
+      {
+        "group": "media",
+        "host": "immich",
+        "lxc_path": "/data/immich"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/immich"
+  },
+  {
+    "consumers": [
+      {
+        "group": "media",
+        "host": "immich",
+        "lxc_path": "/data/media"
+      },
+      {
+        "group": "apps",
+        "host": "opencloud",
+        "lxc_path": "/data/media"
+      },
+      {
+        "group": "nas",
+        "host": "samba",
+        "lxc_path": "/data/media"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/media"
+  },
+  {
+    "consumers": [
+      {
+        "group": "apps",
+        "host": "opencloud",
+        "lxc_path": "/data/opencloud"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/opencloud"
+  }
+]

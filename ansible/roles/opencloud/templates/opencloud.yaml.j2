@@ -2,7 +2,7 @@
 # Port and data path derived from infrastructure.yml
 
 ocis:
-  url: https://opencloud.{{ public_domain }}
+  url: "{{ infrastructure_config | homelab_service_url(inventory_hostname, _opencloud_service, public_domain) }}"
   log:
     level: warn
   data_path: {{ _opencloud_data_path }}
@@ -10,4 +10,4 @@ ocis:
 
 proxy:
   http:
-    addr: 0.0.0.0:{{ _opencloud_port }}
+    addr: 0.0.0.0:{{ _opencloud_service.port }}

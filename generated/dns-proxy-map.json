@@ -1,0 +1,67 @@
+[
+  {
+    "kind": "host",
+    "record": "garage.internal",
+    "source_host": "garage",
+    "target_ip": "192.168.1.114",
+    "via_proxy": false
+  },
+  {
+    "kind": "host",
+    "record": "immich.internal",
+    "source_host": "immich",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "host",
+    "record": "infra.internal",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "host",
+    "record": "opencloud.internal",
+    "source_host": "opencloud",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "host",
+    "record": "pve.internal",
+    "source_host": "pve",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "host",
+    "record": "samba.internal",
+    "source_host": "samba",
+    "target_ip": "192.168.1.110",
+    "via_proxy": false
+  },
+  {
+    "kind": "alias",
+    "record": "dns.internal",
+    "service": "dns-ui",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "home.internal",
+    "service": "homepage",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "wildcard_public",
+    "record": "*.<public-domain-from-vault>",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  }
+]

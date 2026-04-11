@@ -1,0 +1,56 @@
+# Homelab Operator Notes
+
+This repo is designed so an agent can manage the homelab from one canonical model.
+
+## Authoritative Inputs
+
+- `infrastructure.yml` is the infrastructure source of truth for hosts, services, ports, mounts, Docker app declarations, and Homepage bookmarks.
+- `PASS_PLAN.md` is the canonical phased roadmap; when a user says “continue from pass N”, start there instead of re-deriving the plan.
+- `ansible/infrastructure_spec.py` is the canonical validator for that model.
+- `ansible/infrastructure_helpers.py` is the canonical helper layer for service URLs, proxy hostnames, DNS alias targets, Homepage bookmark resolution, and current-host service/mount access.
+- Service-specific roles and Docker app templates resolve host-local spec data from `inventory_hostname`; do not reintroduce fixed host-name lookups like `hosts.infra` into those consumers.
+- Role-specific templates and runtime logic live under `ansible/roles/`; compose definitions for Docker apps live under `ansible/roles/docker-app/templates/apps/`.
+
+## Validation Workflow
+
+Run `make validate` before `tofu plan`, `tofu apply`, or `ansible-playbook`.
+
+`make validate` performs:
+- canonical infrastructure validation
+- generated-doc freshness checks
+- `tofu validate`
+- Ansible inventory rendering
+- Ansible playbook syntax validation
+
+GitHub Actions enforces the same contract via [.github/workflows/validate.yml](/Users/kelvin/Documents/ai/homelab/.github/workflows/validate.yml). The workflow prepares CI-safe placeholder vault inputs, runs `tofu init -backend=false`, and then executes `make validate`.
+
+If only docs changed, run `make docs` to regenerate `generated/`.
+
+## Deploy Workflow
+
+- Provision/update infrastructure: `cd terraform && tofu plan && tofu apply`
+- Configure services: `cd ansible && ansible-playbook -i inventory.yml site.yml`
+- Target a subset with tags when needed, for example `--tags samba`, `--tags infra`, or `--tags docker-app`
+
+## Rollback And Debug
+
+- Render the inventory graph: `cd ansible && ansible-inventory -i inventory.yml --graph`
+- Re-run only post-Docker API roles with tags, for example `cd ansible && ansible-playbook -i inventory.yml site.yml --tags technitium`
+- Inspect Docker apps on a host with `docker compose ps` from `/opt/<app-name>`
+- Inspect service state with `systemctl status <service>` for non-Docker services
+- If route or bookmark output looks wrong, inspect `ansible/infrastructure_helpers.py` before patching individual templates
+- Prefer the current-host helper filters before adding new `infrastructure_config.hosts[inventory_hostname]...` chains in roles or templates
+- If a service-specific role breaks after a host rename, check for a remaining hardcoded `infrastructure_config.hosts.<name>` lookup before changing the spec
+- Rebuild docs after spec changes with `make docs`
+
+## Generated State
+
+Generated operator and agent artifacts live under `generated/`:
+- `service-catalog.json`
+- `host-inventory.json`
+- `dns-proxy-map.json`
+- `mount-storage-map.json`
+- `service-catalog.md`
+- `operator-runbook.md`
+
+These files are derived from `infrastructure.yml` and should not be edited manually.

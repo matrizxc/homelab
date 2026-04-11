@@ -1,6 +1,6 @@
 # Services & LXC Inventory
 
-*Last updated: 2026-04-11*
+*Last updated: 2026-04-12*
 
 ## Active LXCs
 
@@ -19,10 +19,11 @@
 - **Immich**: Runs Docker Compose inside a privileged LXC (required for Docker). External library (RW) on `/data/media` for shared media — scans periodically. Create the library in Immich UI: Admin → External Libraries → path `/usr/src/app/external`.
 - **Garage**: Layout must be assigned after first start (`garage -c /etc/garage/garage.toml layout assign ...`). Current: 256 partitions, 1TB capacity, zone dc1.
 - **Samba**: shadow_copy2 VFS module exposes ZFS snapshots as Windows Previous Versions.
-- **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. Web UI at `http://infra.internal:5380`.
-- **Homepage** (LXC 120): Dashboard with service tiles auto-generated from `infrastructure.yml`. Accessible at `http://infra.internal:3000`.
+- **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. The current UI hostname is generated in `generated/service-catalog.md`.
+- **Homepage** (LXC 120): Dashboard with service tiles and management bookmarks auto-generated from `infrastructure.yml`. Management bookmarks are declared under `homepage.bookmarks`; the current dashboard URL is generated in `generated/service-catalog.md`.
+- **IaC contract**: Service-specific roles and Docker app templates resolve the current host from `inventory_hostname` through shared current-host helper filters, and Homepage bookmarks are restricted to HTTP(S) or proxied services declared in `infrastructure.yml`.
 - **Caddy** (LXC 120): Reverse proxy with auto-generated Caddyfile from `infrastructure.yml`. Public domain services use Let's Encrypt via Cloudflare DNS-01. Internal services use HTTP.
-- **docker-app role**: Generic Docker Compose deployment role. Hosts with `docker_app` entries in `infrastructure.yml` get Docker Engine installed (via shared `docker` role dependency) and compose projects deployed to `/opt/<hostname>/<name>/`. Supports upstream URL download, Jinja2 compose patching, `.env` generation, volume pre-creation, and pre-deploy commands. Runs before declared `ansible_roles` so service-specific config can reference running containers.
+- **docker-app role**: Generic Docker Compose deployment role. Hosts with `docker_app` entries in `infrastructure.yml` get Docker Engine installed (via shared `docker` role dependency) and compose projects deployed to `/opt/<name>/`. Supports pinned `compose_url` sources or repo-managed `compose_template` files, plus `.env` generation and optional volume pre-creation. The playbook splits pre-Docker and post-Docker roles so build assets/configs exist before startup, while API-driven roles still run after containers are live.
 
 ## Service → Storage Mapping
 

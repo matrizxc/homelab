@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ANSIBLE_DIR = REPO_ROOT / "ansible"
+GENERATED_DIR = REPO_ROOT / "generated"
+PUBLIC_DOMAIN_PLACEHOLDER = "<public-domain-from-vault>"
+
+if str(ANSIBLE_DIR) not in sys.path:
+    sys.path.insert(0, str(ANSIBLE_DIR))
+
+from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
+    hostname_for_ip,
+    host_dns_target_ip,
+    service_alias_records,
+    service_urls as canonical_service_urls,
+)
+
+
+def discover_available_roles(ansible_dir: Path) -> set[str]:
+    roles_dir = ansible_dir / "roles"
+    if not roles_dir.is_dir():
+        return set()
+    return {
+        role_dir.name
+        for role_dir in roles_dir.iterdir()
+        if (role_dir / "tasks" / "main.yml").is_file()
+    }
+
+
+def load_config(spec_path: Path) -> dict:
+    try:
+        from infrastructure_spec import (  # pyright: ignore[reportMissingImports]
+            load_infrastructure_config,
+        )
+    except ModuleNotFoundError as exc:
+        if exc.name != "yaml":
+            raise
+        return load_config_from_inventory()
+
+    return load_infrastructure_config(
+        spec_path,
+        discover_available_roles(ANSIBLE_DIR),
+        ANSIBLE_DIR / "roles" / "docker-app" / "templates",
+    )
+
+
+def ansible_env() -> dict[str, str]:
+    env = os.environ.copy()
+    temp_root = Path(env.get("TMPDIR", REPO_ROOT / ".tmp")).resolve()
+    ansible_local_temp = Path(
+        env.get("ANSIBLE_LOCAL_TEMP", temp_root / "ansible-local")
+    ).resolve()
+    temp_root.mkdir(parents=True, exist_ok=True)
+    ansible_local_temp.mkdir(parents=True, exist_ok=True)
+    env["TMPDIR"] = str(temp_root)
+    env["ANSIBLE_LOCAL_TEMP"] = str(ansible_local_temp)
+    return env
+
+
+def unwrap_ansible_value(value):
+    if isinstance(value, dict):
+        if set(value.keys()) == {"__ansible_unsafe"}:
+            return value["__ansible_unsafe"]
+        return {key: unwrap_ansible_value(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [unwrap_ansible_value(item) for item in value]
+    return value
+
+
+def load_config_from_inventory() -> dict:
+    result = subprocess.run(
+        ["ansible-inventory", "-i", "inventory.yml", "--list"],
+        cwd=ANSIBLE_DIR,
+        env=ansible_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or result.stdout.strip())
+
+    inventory = json.loads(result.stdout)
+    hostvars = inventory.get("_meta", {}).get("hostvars", {})
+    for host_data in hostvars.values():
+        infrastructure = host_data.get("infrastructure_config")
+        if infrastructure is not None:
+            return unwrap_ansible_value(infrastructure)
+    raise RuntimeError("Unable to locate infrastructure_config in ansible-inventory output")
+
+
+def build_host_inventory(config: dict) -> list[dict]:
+    hosts = []
+    for hostname in sorted(config["hosts"]):
+        host = config["hosts"][hostname]
+        hosts.append(
+            {
+                "hostname": hostname,
+                "group": host["group"],
+                "description": host["description"],
+                "ip": host["ip"],
+                "vmid": host.get("vmid"),
+                "ansible_roles": host.get("ansible_roles", []),
+                "ansible_common": host.get("ansible_common", True),
+                "docker_apps": [app["name"] for app in host.get("docker_app", [])],
+                "mounts": host.get("mounts", []),
+                "services": [
+                    {
+                        "name": service_name,
+                        "description": service["description"],
+                        "proto": service["proto"],
+                        "port": service["port"],
+                    }
+                    for service_name, service in sorted(host.get("services", {}).items())
+                ],
+            }
+        )
+    return hosts
+
+
+def build_service_catalog(config: dict) -> list[dict]:
+    catalog: list[dict] = []
+    for hostname in sorted(config["hosts"]):
+        host = config["hosts"][hostname]
+        for service_name in sorted(host.get("services", {})):
+            service = host["services"][service_name]
+            catalog.append(
+                {
+                    "host": hostname,
+                    "service": service_name,
+                    "group": host["group"],
+                    "description": service["description"],
+                    "proto": service["proto"],
+                    "port": service["port"],
+                    "proxy": service.get("proxy", False),
+                    "proxy_hostname": service.get("proxy_hostname", hostname),
+                    "tls": service.get("tls"),
+                    "urls": canonical_service_urls(
+                        config,
+                        hostname,
+                        service,
+                        PUBLIC_DOMAIN_PLACEHOLDER,
+                    ),
+                }
+            )
+    return catalog
+
+
+def build_dns_proxy_map(config: dict) -> list[dict]:
+    records: list[dict] = []
+    dns_host = hostname_for_ip(config, config["dns_server"]) or "unknown"
+    for hostname in sorted(config["hosts"]):
+        host = config["hosts"][hostname]
+        ip = host["ip"]
+        if ip == "dhcp":
+            continue
+        target_ip = host_dns_target_ip(config, hostname, host)
+
+        records.append(
+            {
+                "record": f"{hostname}.{config['domain']}",
+                "kind": "host",
+                "source_host": hostname,
+                "target_ip": target_ip,
+                "via_proxy": target_ip == config["dns_server"],
+            }
+        )
+
+    for alias_record in service_alias_records(config):
+        records.append(
+            {
+                "record": f"{alias_record['alias']}.{config['domain']}",
+                "kind": "alias",
+                "source_host": alias_record["host"],
+                "service": alias_record["service"],
+                "target_ip": alias_record["ip"],
+                "via_proxy": alias_record["ip"] == config["dns_server"],
+            }
+        )
+
+    records.append(
+        {
+            "record": f"*.{PUBLIC_DOMAIN_PLACEHOLDER}",
+            "kind": "wildcard_public",
+            "source_host": dns_host,
+            "target_ip": config["dns_server"],
+            "via_proxy": True,
+        }
+    )
+    return records
+
+
+def build_mount_storage_map(config: dict) -> list[dict]:
+    grouped: dict[str, dict] = {}
+    for hostname in sorted(config["hosts"]):
+        host = config["hosts"][hostname]
+        for mount in host.get("mounts", []):
+            host_path = mount["host"]
+            entry = grouped.setdefault(
+                host_path,
+                {
+                    "host_path": host_path,
+                    "consumers": [],
+                },
+            )
+            entry["consumers"].append(
+                {
+                    "host": hostname,
+                    "group": host["group"],
+                    "lxc_path": mount["lxc"],
+                }
+            )
+
+    return [grouped[path] for path in sorted(grouped)]
+
+
+def render_service_catalog_markdown(service_catalog: list[dict]) -> str:
+    lines = [
+        "# Generated Service Catalog",
+        "",
+        "> Auto-generated from `infrastructure.yml`. Public-domain entries use a placeholder because the real value lives in vault.",
+        "",
+        "| Host | Service | Protocol | Port | Route | URLs |",
+        "|---|---|---|---|---|---|",
+    ]
+    for entry in service_catalog:
+        route = "proxied" if entry["proxy"] else "direct"
+        urls = "<br>".join(entry["urls"]) if entry["urls"] else "-"
+        lines.append(
+            f"| {entry['host']} | {entry['service']} | {entry['proto']} | {entry['port']} | {route} | {urls} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_operator_runbook(config: dict) -> str:
+    service_count = sum(len(host.get("services", {})) for host in config["hosts"].values())
+    homepage_bookmark_count = len(config.get("homepage", {}).get("bookmarks", []))
+    docker_hosts = sorted(
+        hostname
+        for hostname, host in config["hosts"].items()
+        if host.get("docker_app")
+    )
+    return "\n".join(
+        [
+            "# Generated Operator Runbook",
+            "",
+            "> Auto-generated from `infrastructure.yml`. Regenerate with `make docs`.",
+            "",
+            "## Current Scope",
+            "",
+            f"- Managed hosts: {len(config['hosts'])}",
+            f"- Declared services: {service_count}",
+            f"- Homepage bookmarks: {homepage_bookmark_count}",
+            f"- Docker app hosts: {', '.join(docker_hosts) if docker_hosts else 'none'}",
+            "",
+            "## Validation Workflow",
+            "",
+            "```bash",
+            "make validate",
+            "```",
+            "",
+            "This runs the canonical infrastructure validator, generated-doc freshness checks, `tofu validate`, Ansible inventory rendering, and Ansible syntax checks.",
+            "GitHub Actions enforces the same contract on push and pull request runs.",
+            "",
+            "## Deploy Workflow",
+            "",
+            "```bash",
+            "cd terraform && tofu plan && tofu apply",
+            "cd ../ansible && ansible-playbook -i inventory.yml site.yml",
+            "```",
+            "",
+            "For targeted runs, use tags such as `samba`, `opencloud`, `immich`, `garage`, `infra`, or `docker-app`.",
+            "",
+            "## Rollback And Debug",
+            "",
+            "```bash",
+            "cd ansible && ansible-inventory -i inventory.yml --graph",
+            "cd ansible && ansible-playbook -i inventory.yml site.yml --tags technitium",
+            "docker compose ps  # run inside /opt/<app-name> on the target host",
+            "systemctl status <service>",
+            "```",
+            "",
+            "## Generated Artifacts",
+            "",
+            "- `generated/service-catalog.json`",
+            "- `generated/host-inventory.json`",
+            "- `generated/dns-proxy-map.json`",
+            "- `generated/mount-storage-map.json`",
+            "- `generated/service-catalog.md`",
+            "- `generated/operator-runbook.md`",
+            "",
+            "These files are derived from `infrastructure.yml` and should not be edited manually.",
+            "",
+        ]
+    )
+
+
+def rendered_files(config: dict) -> dict[Path, str]:
+    service_catalog = build_service_catalog(config)
+    host_inventory = build_host_inventory(config)
+    dns_proxy_map = build_dns_proxy_map(config)
+    mount_storage_map = build_mount_storage_map(config)
+
+    return {
+        GENERATED_DIR / "service-catalog.json": json.dumps(
+            service_catalog, indent=2, sort_keys=True
+        )
+        + "\n",
+        GENERATED_DIR / "host-inventory.json": json.dumps(
+            host_inventory, indent=2, sort_keys=True
+        )
+        + "\n",
+        GENERATED_DIR / "dns-proxy-map.json": json.dumps(
+            dns_proxy_map, indent=2, sort_keys=True
+        )
+        + "\n",
+        GENERATED_DIR / "mount-storage-map.json": json.dumps(
+            mount_storage_map, indent=2, sort_keys=True
+        )
+        + "\n",
+        GENERATED_DIR / "service-catalog.md": render_service_catalog_markdown(
+            service_catalog
+        ),
+        GENERATED_DIR / "operator-runbook.md": render_operator_runbook(config),
+    }
+
+
+def write_files(files: dict[Path, str]) -> None:
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+
+def check_files(files: dict[Path, str]) -> int:
+    stale = []
+    for path, expected in files.items():
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        if current != expected:
+            stale.append(path)
+
+    if stale:
+        for path in stale:
+            print(f"STALE: {path.relative_to(REPO_ROOT)}")
+        return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Generate operator and agent docs from infrastructure.yml."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify generated docs are up to date without writing files.",
+    )
+    parser.add_argument(
+        "spec",
+        nargs="?",
+        default=str(REPO_ROOT / "infrastructure.yml"),
+        help="Path to infrastructure.yml.",
+    )
+    args = parser.parse_args()
+
+    config = load_config(Path(args.spec).resolve())
+    files = rendered_files(config)
+
+    if args.check:
+        return check_files(files)
+
+    write_files(files)
+    print(f"Wrote {len(files)} generated files to {GENERATED_DIR}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -5,8 +5,7 @@
 
 - name: Set dynamic port facts from infrastructure_config
   set_fact:
-    _technitium_web_port: "{{ infrastructure_config.hosts.infra.services['dns-ui'].port }}"
-    _technitium_dns_port: "{{ infrastructure_config.hosts.infra.services.dns.port }}"
+    _technitium_web_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'dns-ui')).port }}"
 
 - name: Wait for Technitium API to be ready
   uri:
@@ -17,11 +16,13 @@
   until: technitium_login.status == 200 and technitium_login.json.status == "ok"
   retries: 30
   delay: 2
+  no_log: true
   when: not ansible_check_mode
 
 - name: Extract API token
   set_fact:
     technitium_token: "{{ technitium_login.json.token }}"
+  no_log: true
   when: not ansible_check_mode
 
 # --- Create the .internal primary zone ---
@@ -33,6 +34,7 @@
   register: zone_create
   # Zone may already exist — that's fine
   failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage
+  no_log: true
   when: not ansible_check_mode
 
 # --- Add/update A records for all hosts from infrastructure.yml ---
@@ -40,12 +42,13 @@
 - name: Add DNS A records from infrastructure.yml
   uri:
     url: >-
-      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}&overwrite=true
+      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value) }}&overwrite=true
     method: GET
     return_content: yes
   loop: "{{ infrastructure_config.hosts | dict2items }}"
   loop_control:
-    label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config.dns_server if ((item.value.services | default({}) | dict2items | selectattr('value.proxy', 'defined') | selectattr('value.proxy') | rejectattr('value.proxy_hostname', 'defined') | list | length) > 0) else item.value.ip }}"
+    label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value) }}"
+  no_log: true
   when:
     - not ansible_check_mode
     - item.value.ip is defined
@@ -66,6 +69,7 @@
   loop: "{{ _proxy_aliases }}"
   loop_control:
     label: "{{ item.alias }}.{{ infrastructure_config.domain }} → {{ item.ip }}"
+  no_log: true
   when:
     - not ansible_check_mode
     - _proxy_aliases | length > 0
@@ -78,6 +82,7 @@
     return_content: yes
   register: forwarder_config
   failed_when: forwarder_config.json.status != "ok"
+  no_log: true
   when: not ansible_check_mode
 
 # --- Create override zone for public domain (split-horizon DNS) ---
@@ -89,6 +94,7 @@
     return_content: yes
   register: public_zone_create
   failed_when: public_zone_create.json.status == "error" and "already exists" not in public_zone_create.json.errorMessage | default("")
+  no_log: true
   when: not ansible_check_mode
 
 - name: Add wildcard DNS A record for public domain (override to Caddy IP)
@@ -98,11 +104,13 @@
     return_content: yes
   register: wildcard_dns_record
   failed_when: wildcard_dns_record.json.status != "ok" and "already exists" not in wildcard_dns_record.json.errorMessage | default("")
+  no_log: true
   when: not ansible_check_mode
 
 - name: Logout from Technitium API
   uri:
     url: "http://127.0.0.1:{{ _technitium_web_port }}/api/user/logout?token={{ technitium_token }}"
     method: GET
+  no_log: true
   ignore_errors: yes
   when: not ansible_check_mode

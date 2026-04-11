@@ -1,10 +1,20 @@
 ---
 # Auto-generated from infrastructure.yml — do not edit manually
 
-- Management:
-    - Proxmox:
-        - icon: proxmox.png
-          href: https://pve.{{ infrastructure_config.domain }}:8006
-    - Technitium DNS:
-        - icon: technitium.png
-          href: http://infra.{{ infrastructure_config.domain }}:5380
+{% set grouped = {} %}
+{% for bookmark in infrastructure_config | homelab_homepage_bookmarks(public_domain) %}
+{% if bookmark.group not in grouped %}
+{% set _ = grouped.update({bookmark.group: []}) %}
+{% endif %}
+{% set _ = grouped[bookmark.group].append(bookmark) %}
+{% endfor %}
+{% for group_name, bookmarks in grouped.items() %}
+- {{ group_name }}:
+{% for bookmark in bookmarks %}
+    - {{ bookmark.name }}:
+        icon: {{ bookmark.icon }}
+{% if bookmark.url %}
+        href: {{ bookmark.url }}
+{% endif %}
+{% endfor %}
+{% endfor %}

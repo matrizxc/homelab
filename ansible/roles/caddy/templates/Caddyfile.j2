@@ -10,7 +10,7 @@
 {% if host.services is defined %}
 {% for svc_name, svc in host.services.items() %}
 {% if svc.proxy is defined and svc.proxy %}
-{% set proxy_host = svc.proxy_hostname | default(hostname) %}
+{% set proxy_host = hostname | homelab_service_hostname(svc) %}
 {% if svc.tls is defined and svc.tls == 'dns' %}
 # Public domain with Let's Encrypt wildcard cert
 https://{{ proxy_host }}.{{ public_domain }} {

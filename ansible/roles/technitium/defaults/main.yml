@@ -1,7 +1,4 @@
 ---
-technitium_version: "latest"
-technitium_admin_password: "{{ vault_technitium_admin_password }}"
-
 # All ports, directories, and service metadata are derived from
 # infrastructure_config (injected by the inventory plugin).
 # This role should NOT duplicate values that live in infrastructure.yml.

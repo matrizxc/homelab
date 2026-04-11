@@ -3,30 +3,36 @@
 # Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
 # This role manages dashboard config files (services, settings, bookmarks, widgets).
 
+- name: Ensure Homepage config directory exists
+  file:
+    path: "{{ homepage_config_dir }}"
+    state: directory
+    mode: "0755"
+
 - name: Deploy Homepage services.yaml from infrastructure.yml
   template:
     src: services.yaml.j2
-    dest: /opt/homepage/config/services.yaml
+    dest: "{{ homepage_config_dir }}/services.yaml"
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage settings.yaml
   template:
     src: settings.yaml.j2
-    dest: /opt/homepage/config/settings.yaml
+    dest: "{{ homepage_config_dir }}/settings.yaml"
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage bookmarks.yaml
   template:
     src: bookmarks.yaml.j2
-    dest: /opt/homepage/config/bookmarks.yaml
+    dest: "{{ homepage_config_dir }}/bookmarks.yaml"
     mode: "0644"
   notify: restart homepage
 
 - name: Deploy Homepage widgets.yaml
   template:
     src: widgets.yaml.j2
-    dest: /opt/homepage/config/widgets.yaml
+    dest: "{{ homepage_config_dir }}/widgets.yaml"
     mode: "0644"
   notify: restart homepage

@@ -15,9 +15,3 @@ variable "node_name" {
   type        = string
   default     = "pve"
 }
-
-variable "gateway" {
-  description = "Default gateway"
-  type        = string
-  default     = "192.168.1.254"
-}

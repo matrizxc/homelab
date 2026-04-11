@@ -4,8 +4,5 @@ garage_download_url: "https://garagehq.deuxfleurs.fr/_releases/{{ garage_version
 garage_meta_path: "/var/lib/garage/meta"
 garage_replication_factor: 1
 
-# Ports and data path are derived from infrastructure_config at runtime:
-#   s3_port    → infrastructure_config.hosts.garage.services.s3.port
-#   rpc_port   → infrastructure_config.hosts.garage.services.rpc.port
-#   admin_port → infrastructure_config.hosts.garage.services.admin.port
-#   data_path  → infrastructure_config.hosts.garage.mounts (first entry)
+# Ports and data path are derived from the current host's
+# infrastructure_config entry at runtime.

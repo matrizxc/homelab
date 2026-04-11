@@ -1,0 +1,27 @@
+{% set hp_host = infrastructure_config | homelab_host(inventory_hostname) %}
+{% set hp_svc = infrastructure_config | homelab_host_service(inventory_hostname, 'homepage') %}
+{% set allowed_hosts = namespace(values=[
+  hp_host.ip ~ ':' ~ hp_svc.port,
+  inventory_hostname ~ '.' ~ infrastructure_config.domain ~ ':' ~ hp_svc.port,
+  inventory_hostname ~ '.' ~ infrastructure_config.domain,
+  'localhost:' ~ hp_svc.port
+]) %}
+{% for route_host in infrastructure_config | homelab_service_hostnames(inventory_hostname, hp_svc, public_domain) %}
+{% set _ = allowed_hosts.values.append(route_host) %}
+{% set _ = allowed_hosts.values.append(route_host ~ ':' ~ (hp_svc.port | string)) %}
+{% endfor %}
+{% set allowed = allowed_hosts.values | unique | join(',') %}
+services:
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:{{ homepage_version }}
+    ports:
+      - "{{ hp_svc.port }}:3000"
+    volumes:
+      - /opt/homepage/config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - HOMEPAGE_ALLOWED_HOSTS={{ allowed }}
+    restart: unless-stopped

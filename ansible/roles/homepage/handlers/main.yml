@@ -2,6 +2,11 @@
 # Homepage handlers — Docker restarts managed by docker-app role
 # This handler restarts Homepage when config files change (after docker-app has deployed it)
 - name: restart homepage
-  shell: docker compose restart homepage
+  command:
+    argv:
+      - docker
+      - compose
+      - restart
+      - homepage
   args:
-    chdir: /opt/homepage
+    chdir: "{{ homepage_base_dir }}"

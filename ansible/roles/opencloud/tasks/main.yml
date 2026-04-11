@@ -5,8 +5,9 @@
 
 - name: Resolve OpenCloud config from infrastructure_config
   set_fact:
-    _opencloud_port: "{{ infrastructure_config.hosts.opencloud.services.web.port }}"
-    _opencloud_data_path: "{{ infrastructure_config.hosts.opencloud.mounts | selectattr('lxc', 'search', '/data/opencloud') | map(attribute='lxc') | first }}"
+    _opencloud_service: "{{ infrastructure_config | homelab_host_service(inventory_hostname, 'web') }}"
+    _opencloud_data_path: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/opencloud') }}"
+    _opencloud_mount_paths: "{{ infrastructure_config | homelab_host_mount_paths(inventory_hostname) }}"
 
 - name: Install dependencies
   apt:
@@ -30,7 +31,7 @@
     owner: opencloud
     group: opencloud
     mode: "0750"
-  loop: "{{ infrastructure_config.hosts.opencloud.mounts | map(attribute='lxc') | list }}"
+  loop: "{{ _opencloud_mount_paths }}"
 
 - name: Download OpenCloud binary
   get_url:
