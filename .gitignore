@@ -2,6 +2,7 @@
 terraform/.terraform/
 terraform/*.tfstate
 terraform/*.tfstate.backup
+terraform/*.tfstate.bak
 terraform/.terraform.lock.hcl
 terraform/terraform.tfvars
 
@@ -17,6 +18,11 @@ ansible/.vault_password
 # OS
 .DS_Store
 Thumbs.db
+
+# Python
+.venv/
+.pytest_cache/
+__pycache__/
 
 # Python
 __pycache__/

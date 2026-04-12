@@ -34,6 +34,7 @@
   register: zone_create
   # Zone may already exist — that's fine
   failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage
+  changed_when: "'already exists' not in (zone_create.errorMessage | default(''))"
   no_log: true
   when: not ansible_check_mode
 
@@ -48,6 +49,8 @@
   loop: "{{ infrastructure_config.hosts | dict2items }}"
   loop_control:
     label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value) }}"
+  # Technitium overwrite=true always returns ok; cannot distinguish new vs unchanged
+  changed_when: false
   no_log: true
   when:
     - not ansible_check_mode
@@ -69,6 +72,8 @@
   loop: "{{ _proxy_aliases }}"
   loop_control:
     label: "{{ item.alias }}.{{ infrastructure_config.domain }} → {{ item.ip }}"
+  # Technitium overwrite=true always returns ok; cannot distinguish new vs unchanged
+  changed_when: false
   no_log: true
   when:
     - not ansible_check_mode
@@ -94,6 +99,7 @@
     return_content: yes
   register: public_zone_create
   failed_when: public_zone_create.json.status == "error" and "already exists" not in public_zone_create.json.errorMessage | default("")
+  changed_when: "'already exists' not in (public_zone_create.errorMessage | default(''))"
   no_log: true
   when: not ansible_check_mode
 
@@ -104,6 +110,8 @@
     return_content: yes
   register: wildcard_dns_record
   failed_when: wildcard_dns_record.json.status != "ok" and "already exists" not in wildcard_dns_record.json.errorMessage | default("")
+  # Technitium overwrite=true always returns ok; cannot distinguish new vs unchanged
+  changed_when: false
   no_log: true
   when: not ansible_check_mode
 

@@ -11,7 +11,8 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 | 3 | Completed | Host-local role resolution and stricter bookmark contract |
 | 4 | Completed | CI enforcement for the repo validation contract |
 | 5 | Completed | Broader helper adoption and service-role data-shape cleanup |
-| 6 | Pending | Targeted regression tests for spec validation and helper semantics |
+| 6 | Completed | Targeted regression tests for spec validation and helper semantics |
+| 7 | Completed | Residual cleanup and hardening |
 
 ## Completed Passes
 
@@ -57,9 +58,40 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 
 Goal: add regression coverage for the declarative model.
 
-- Add targeted tests for `infrastructure_spec.py` negative cases.
-- Add tests for helper semantics that affect URLs, DNS aliases, and bookmark resolution.
-- Cover host-rename scenarios so future changes do not reintroduce fixed-name assumptions.
+- Added `tests/conftest.py` with shared fixtures (`minimal_config`, `available_roles`, `full_config`) for all test files.
+- Added `tests/test_infrastructure_spec.py` with ~60 tests across 9 classes covering top-level, host, service, mount, docker_app, bookmark, role, DNS servers, and tags validation — both negative cases and positive acceptance cases.
+- Added `tests/test_infrastructure_helpers.py` with ~35 tests across 8 classes covering `service_hostname()`, host accessors, `service_hostnames()`, `service_urls()`, `primary_service_url()`, `host_dns_target_ip()`, `service_alias_records()`, `hostname_for_ip()`, and `homepage_bookmarks()`.
+- Added `tests/test_host_rename_scenarios.py` with ~11 tests confirming that host renames propagate through URLs, DNS targets, alias records, bookmarks, and that no hardcoded host lookups remain.
+- Wired `make test` into the Makefile (using `uv run pytest`) and added `test` as a dependency of `make validate`.
+- Added `pytest` to CI dependencies in `.github/workflows/validate.yml`.
+- All 154 tests pass.
+
+### Pass 7
+
+Goal: residual cleanup and hardening that the original multi-pass plan identified but was already partially addressed in earlier passes.
+
+**Audit of original plan items vs. current state:**
+
+Most items from the original 5-pass remediation plan are already complete:
+- Pass 1 (validation entrypoint): ✅ Done in Pass 1
+- Pass 2 (docker_app contract): ✅ `compose_url`/`compose_template` already enforced; `compose_source`, `compose_patch`, `pre_deploy_commands` already removed
+- Pass 3 (infrastructure.yml as SSOT): ✅ Gateway already read from infra spec; Python is canonical validator; Caddy role owns its build assets
+- Pass 4 (runtime correctness): ✅ Technitium aliases resolve to proxy IP; `no_log: true` on all credential tasks; versions pinned; targeted restarts
+- Pass 5 (operator/agent layer): ✅ `AGENTS.md` exists; generated docs exist; no `llmwiki`
+
+**Changes made in this pass:**
+
+1. **Removed stale `gateway` from `terraform.tfvars`**: The file contained `gateway = "192.168.1.254"` but no `gateway` variable exists in `variables.tf`. Terraform already reads the gateway from `infrastructure.yml` via `local.infrastructure.gateway`. Removed the dead config line.
+
+2. **Pinned floating Redis tag in Immich compose**: Changed `redis:6.2-alpine` (floating minor) to `redis:6.2.14-alpine` (explicit patch) via a new `immich_redis_version` variable in `group_vars/all/vars.yml`, consistent with the existing version-pinning pattern.
+
+3. **Derived Caddy build path from variable**: The Caddy compose template hardcoded `/opt/caddy/build` and other paths instead of using the `caddy_build_dir`, `caddy_caddyfile_path`, `caddy_data_dir`, and `caddy_config_dir` variables. Updated the template to use variables so path changes in defaults propagate automatically.
+
+4. **Added `changed_when` to Technitium DNS tasks**: Zone-creation tasks now report `changed=false` when the zone already exists. DNS record tasks use `changed_when: false` since the Technitium `overwrite=true` API always returns `ok` and cannot distinguish new records from unchanged ones.
+
+5. **Fixed `.gitignore` coverage for `.tfstate.bak`**: Added `terraform/*.tfstate.bak` to `.gitignore` and removed the tracked `.bak` file from git index. Verified all sensitive files (`.tfstate*`, `.tfvars`, `.vault_password`) are properly gitignored.
+
+6. **Validated `compose_url` code path**: Reviewed the `deploy_app.yml` URL download logic and confirmed it is correct and consistent with the spec validator's `compose_url` enforcement.
 
 ## Usage
 
