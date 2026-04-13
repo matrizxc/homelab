@@ -1,0 +1,7 @@
+---
+traefik_base_dir: /opt/traefik
+traefik_config_dir: "{{ traefik_base_dir }}/config"
+traefik_dynamic_dir: "{{ traefik_config_dir }}/dynamic"
+traefik_data_dir: "{{ traefik_base_dir }}/data"
+traefik_static_config_path: "{{ traefik_config_dir }}/traefik.yml"
+traefik_dynamic_config_path: "{{ traefik_dynamic_dir }}/dynamic.yml"

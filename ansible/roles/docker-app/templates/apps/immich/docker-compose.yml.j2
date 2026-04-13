@@ -5,6 +5,12 @@ services:
   immich-server:
     container_name: immich_server
     image: ghcr.io/immich-app/immich-server:{{ immich_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.immich.rule=Host(`immich.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.immich.entrypoints=websecure
+      - traefik.http.routers.immich.tls=true
+      - traefik.http.services.immich.loadbalancer.server.port=2283
     volumes:
       - {{ upload_path }}/upload:/usr/src/app/upload
       - {{ external_path }}:/usr/src/app/external

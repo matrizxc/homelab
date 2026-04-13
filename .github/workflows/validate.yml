@@ -46,6 +46,8 @@ jobs:
           vault_technitium_admin_password: ci-placeholder
           vault_public_domain: ci.example.invalid
           vault_cloudflare_api_token: ci-placeholder
+          vault_homepage_proxmox_token: ci-placeholder
+          vault_homepage_proxmox_secret: ci-placeholder
           EOF
           printf '%s\n' 'ci-placeholder' > ansible/.vault_password
 

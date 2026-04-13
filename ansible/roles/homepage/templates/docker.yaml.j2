@@ -1,0 +1,8 @@
+---
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% if host.docker_app is defined and host.docker_app | length > 0 %}
+{{ hostname }}:
+  host: {{ host.ip }}
+  port: 2375
+{% endif %}
+{% endfor %}

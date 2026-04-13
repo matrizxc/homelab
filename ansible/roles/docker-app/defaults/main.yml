@@ -10,3 +10,6 @@
 # that duplicate the spec.
 
 docker_app_base_dir: "/opt"
+docker_socket_proxy_name: "docker-socket-proxy"
+docker_socket_proxy_base_dir: "{{ docker_app_base_dir }}/{{ docker_socket_proxy_name }}"
+docker_socket_proxy_port: 2375

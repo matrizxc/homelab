@@ -358,106 +358,214 @@ class TestDockerAppValidation:
 
     def test_rejects_docker_app_without_name(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"compose_url": "https://example.com/compose.yml"}
+            {"source": "compose_url", "compose_url": "https://example.com/compose.yml", "sha256": "a" * 64}
         ]
         with pytest.raises(InfrastructureValidationError, match="missing required keys.*name"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_docker_app_with_both_compose_modes(self, minimal_config):
+    def test_rejects_unknown_source(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {
                 "name": "app",
-                "compose_url": "https://example.com/compose.yml",
-                "compose_template": "apps/app/docker-compose.yml.j2",
+                "source": "invalid",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="exactly one of compose_url or compose_template"):
+        with pytest.raises(InfrastructureValidationError, match="source must be one of"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_docker_app_with_neither_compose_mode(self, minimal_config):
+    def test_rejects_docker_app_without_source(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {"name": "app"}
         ]
-        with pytest.raises(InfrastructureValidationError, match="exactly one of compose_url or compose_template"):
+        with pytest.raises(InfrastructureValidationError, match="missing required keys.*source"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_invalid_compose_url(self, minimal_config):
+    def test_rejects_invalid_git_repo_url(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "ftp://example.com/compose.yml"}
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "ftp://example.com/repo.git",
+                "ref": "v1.0.0",
+                "compose_path": "deploy/docker-compose.yml",
+            }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_url must be a full URL"):
+        with pytest.raises(InfrastructureValidationError, match="repo_url must be an https://, ssh://, or git@ URL"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_empty_compose_url(self, minimal_config):
+    def test_rejects_non_https_compose_url(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": ""}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "http://example.com/compose.yml",
+                "sha256": "a" * 64,
+            }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_url.*non-empty string"):
+        with pytest.raises(InfrastructureValidationError, match="compose_url must be a full HTTPS URL"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_empty_compose_template(self, minimal_config):
+    def test_rejects_invalid_sha256(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_template": ""}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "not-a-digest",
+            }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_template.*non-empty string"):
+        with pytest.raises(InfrastructureValidationError, match="sha256 must be a 64-character lowercase sha256 digest"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_duplicate_app_names(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/a.yml"},
-            {"name": "app", "compose_url": "https://example.com/b.yml"},
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/a.yml",
+                "sha256": "a" * 64,
+            },
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/b.yml",
+                "sha256": "b" * 64,
+            },
         ]
         with pytest.raises(InfrastructureValidationError, match="name 'app' duplicates"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_unknown_docker_app_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "unknown": True}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "unknown": True,
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_mapping_env(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "env": "not a mapping"}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "env": "not a mapping",
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="env must be a mapping"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_env_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "env": {"": "value"}}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "env": {"": "value"},
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="env keys must be non-empty strings"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_scalar_env_value(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "env": {"KEY": {"nested": True}}}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "env": {"KEY": {"nested": True}},
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="env.KEY must be a scalar value"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_string_in_volumes(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "volumes": [123]}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "volumes": [123],
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="volumes.*non-empty string"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_compose_flags(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml", "compose_flags": "  "}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "compose_flags": "  ",
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="compose_flags.*non-empty string"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
+    def test_rejects_invalid_compose_path(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "https://example.com/repo.git",
+                "ref": "v1.0.0",
+                "compose_path": "../docker-compose.yml",
+            }
+        ]
+        with pytest.raises(InfrastructureValidationError, match="compose_path must stay within the checked-out repository"):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_source_specific_conflicts(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "https://example.com/repo.git",
+                "ref": "v1.0.0",
+                "compose_path": "docker-compose.yml",
+                "compose_url": "https://example.com/compose.yml",
+            }
+        ]
+        with pytest.raises(InfrastructureValidationError, match="source-specific settings conflict with"):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
     def test_accepts_valid_compose_url_app(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_url": "https://example.com/compose.yml"}
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+            }
         ]
         result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
         assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "app"
+
+    def test_accepts_valid_git_app(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "https://example.com/repo.git",
+                "ref": "v1.0.0",
+                "compose_path": "deploy/docker-compose.yml",
+                "discovery_service": "app",
+                "homepage": {"name": "App", "group": "Apps", "icon": "mdi-apps"},
+            }
+        ]
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
 
     def test_accepts_valid_compose_template_app(self, minimal_config, tmp_path):
         # Create a template file so the path validation passes
@@ -467,7 +575,11 @@ class TestDockerAppValidation:
         (apps_dir / "docker-compose.yml.j2").write_text("services: {}")
 
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "myapp", "compose_template": "apps/myapp/docker-compose.yml.j2"}
+            {
+                "name": "myapp",
+                "source": "homelab_template",
+                "compose_template": "apps/myapp/docker-compose.yml.j2",
+            }
         ]
         result = validate_infrastructure_config(
             minimal_config, "spec.yml", SAMBA_ROLES, templates_dir
@@ -479,7 +591,11 @@ class TestDockerAppValidation:
         templates_dir.mkdir()
 
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_template": "apps/nonexistent/docker-compose.yml.j2"}
+            {
+                "name": "app",
+                "source": "homelab_template",
+                "compose_template": "apps/nonexistent/docker-compose.yml.j2",
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="references missing template"):
             validate_infrastructure_config(
@@ -491,7 +607,11 @@ class TestDockerAppValidation:
         templates_dir.mkdir()
 
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app", "compose_template": "../../etc/passwd"}
+            {
+                "name": "app",
+                "source": "homelab_template",
+                "compose_template": "../../etc/passwd",
+            }
         ]
         with pytest.raises(InfrastructureValidationError, match="must stay within"):
             validate_infrastructure_config(

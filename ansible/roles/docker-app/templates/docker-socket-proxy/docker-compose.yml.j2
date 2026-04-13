@@ -1,0 +1,19 @@
+services:
+  docker-socket-proxy:
+    container_name: docker_socket_proxy
+    image: ghcr.io/tecnativa/docker-socket-proxy:{{ docker_socket_proxy_version }}
+    ports:
+      - "{{ infrastructure_config.hosts[inventory_hostname].ip }}:{{ docker_socket_proxy_port }}:2375"
+    environment:
+      CONTAINERS: 1
+      EVENTS: 1
+      IMAGES: 1
+      INFO: 1
+      NETWORKS: 1
+      POST: 0
+      SERVICES: 1
+      TASKS: 1
+      VOLUMES: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped

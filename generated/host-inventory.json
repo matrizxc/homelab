@@ -59,14 +59,7 @@
         "lxc": "/data/media"
       }
     ],
-    "services": [
-      {
-        "description": "Immich photo management",
-        "name": "web",
-        "port": 2283,
-        "proto": "http"
-      }
-    ],
+    "services": [],
     "vmid": 112
   },
   {
@@ -74,13 +67,13 @@
     "ansible_roles": [
       "technitium",
       "homepage",
-      "caddy"
+      "traefik"
     ],
     "description": "Infrastructure services (DNS + Dashboard)",
     "docker_apps": [
       "technitium",
       "homepage",
-      "caddy"
+      "traefik"
     ],
     "group": "infra",
     "hostname": "infra",
@@ -92,18 +85,6 @@
         "name": "dns",
         "port": 53,
         "proto": "dns"
-      },
-      {
-        "description": "Technitium DNS Web UI",
-        "name": "dns-ui",
-        "port": 5380,
-        "proto": "http"
-      },
-      {
-        "description": "Homepage dashboard",
-        "name": "homepage",
-        "port": 3000,
-        "proto": "http"
       }
     ],
     "vmid": 120

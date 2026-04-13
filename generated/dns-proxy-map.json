@@ -10,8 +10,8 @@
     "kind": "host",
     "record": "immich.internal",
     "source_host": "immich",
-    "target_ip": "192.168.1.120",
-    "via_proxy": true
+    "target_ip": "192.168.1.112",
+    "via_proxy": false
   },
   {
     "kind": "host",
@@ -40,22 +40,6 @@
     "source_host": "samba",
     "target_ip": "192.168.1.110",
     "via_proxy": false
-  },
-  {
-    "kind": "alias",
-    "record": "dns.internal",
-    "service": "dns-ui",
-    "source_host": "infra",
-    "target_ip": "192.168.1.120",
-    "via_proxy": true
-  },
-  {
-    "kind": "alias",
-    "record": "home.internal",
-    "service": "homepage",
-    "source_host": "infra",
-    "target_ip": "192.168.1.120",
-    "via_proxy": true
   },
   {
     "kind": "wildcard_public",

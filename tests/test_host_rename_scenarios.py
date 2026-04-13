@@ -134,14 +134,14 @@ class TestHostRenameValidation:
     def test_renamed_config_validates(self, full_config, available_roles):
         renamed = _rename_host(full_config, "infra", "core")
         # Update role references if needed
-        renamed["hosts"]["core"]["ansible_roles"] = ["technitium", "homepage", "caddy"]
+        renamed["hosts"]["core"]["ansible_roles"] = ["technitium", "homepage", "traefik"]
         result = validate_infrastructure_config(renamed, "spec.yml", available_roles)
         assert "core" in result["hosts"]
         assert "infra" not in result["hosts"]
 
     def test_renamed_bookmark_validates(self, full_config, available_roles):
         renamed = _rename_host(full_config, "infra", "core")
-        renamed["hosts"]["core"]["ansible_roles"] = ["technitium", "homepage", "caddy"]
+        renamed["hosts"]["core"]["ansible_roles"] = ["technitium", "homepage", "traefik"]
         result = validate_infrastructure_config(renamed, "spec.yml", available_roles)
         # Bookmark should reference the new host name
         bookmarks = result.get("homepage", {}).get("bookmarks", [])

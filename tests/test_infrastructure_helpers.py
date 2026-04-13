@@ -215,7 +215,7 @@ class TestPrimaryServiceUrl:
 class TestHostDnsTargetIp:
     def test_proxied_host_with_hostname_match_returns_dns_server(self, full_config):
         """A host whose own hostname is used as the route (no proxy_hostname)
-        and has proxy: true should resolve to the DNS server (Caddy IP)."""
+        and has proxy: true should resolve to the DNS server (ingress IP)."""
         # infra has dns-ui with proxy_hostname="dns", so infra itself
         # doesn't match hostname==service_hostname for dns-ui.
         # But if we add a proxied service without proxy_hostname...

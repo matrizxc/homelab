@@ -21,6 +21,7 @@ test:
 validate: test
 	mkdir -p "$(TMP_DIR)" "$(ANSIBLE_LOCAL_TEMP)"
 	python3 ansible/validate_infrastructure.py
+	python3 scripts/check_docker_app_route_lock.py
 	python3 scripts/render_homelab_docs.py --check
 	cd terraform && tofu validate
 	cd ansible && ANSIBLE_LOCAL_TEMP="$(ANSIBLE_LOCAL_TEMP)" TMPDIR="$(TMP_DIR)" ansible-inventory -i inventory.yml --graph >/dev/null

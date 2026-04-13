@@ -19,6 +19,10 @@ from infrastructure_spec import (  # noqa: E402
     InfrastructureValidationError,
     load_infrastructure_config,
 )
+from docker_app_routes import (  # noqa: E402
+    DockerAppRouteError,
+    load_docker_app_route_lock,
+)
 
 DOCUMENTATION = r"""
 name: homelab_infrastructure
@@ -68,7 +72,10 @@ class InventoryModule(BaseInventoryPlugin):
                 available_roles,
                 docker_app_templates_dir,
             )
+            route_lock = load_docker_app_route_lock()
         except InfrastructureValidationError as exc:
+            raise AnsibleError(str(exc)) from exc
+        except DockerAppRouteError as exc:
             raise AnsibleError(str(exc)) from exc
 
         hosts = data["hosts"]
@@ -79,6 +86,7 @@ class InventoryModule(BaseInventoryPlugin):
         )
         self.inventory.set_variable("all", "infrastructure_config", data)
         self.inventory.set_variable("all", "infrastructure_file", infrastructure_file)
+        self.inventory.set_variable("all", "docker_app_route_lock", route_lock)
 
         self.inventory.add_group("proxmox_host")
         self.inventory.add_group("lxc")

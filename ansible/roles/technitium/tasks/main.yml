@@ -39,16 +39,16 @@
   when: not ansible_check_mode
 
 # --- Add/update A records for all hosts from infrastructure.yml ---
-# Hosts with proxy: true services resolve to Caddy (dns_server IP), not backend
+# Hosts with proxied services or docker-app routes resolve to the ingress IP, not the backend
 - name: Add DNS A records from infrastructure.yml
   uri:
     url: >-
-      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value) }}&overwrite=true
+      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value, docker_app_route_lock, public_domain) }}&overwrite=true
     method: GET
     return_content: yes
   loop: "{{ infrastructure_config.hosts | dict2items }}"
   loop_control:
-    label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value) }}"
+    label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value, docker_app_route_lock, public_domain) }}"
   # Technitium overwrite=true always returns ok; cannot distinguish new vs unchanged
   changed_when: false
   no_log: true
@@ -61,7 +61,7 @@
 # --- Add alias A records for services with proxy_hostname ---
 - name: Build list of proxy hostname aliases
   set_fact:
-    _proxy_aliases: "{{ lookup('template', 'proxy_aliases.j2') | from_json }}"
+    _proxy_aliases: "{{ infrastructure_config | homelab_proxy_alias_records(public_domain, docker_app_route_lock) }}"
   when: not ansible_check_mode
 
 - name: Add DNS alias A records (proxy_hostname overrides)
@@ -91,7 +91,7 @@
   when: not ansible_check_mode
 
 # --- Create override zone for public domain (split-horizon DNS) ---
-# This allows internal clients to resolve public domain to internal Caddy IP
+# This allows internal clients to resolve public domain to the internal ingress IP
 - name: Create public domain override zone
   uri:
     url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/create?token={{ technitium_token }}&domain={{ public_domain }}&type=Primary"
@@ -103,7 +103,7 @@
   no_log: true
   when: not ansible_check_mode
 
-- name: Add wildcard DNS A record for public domain (override to Caddy IP)
+- name: Add wildcard DNS A record for public domain (override to ingress IP)
   uri:
     url: "http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain=*.{{ public_domain }}&zone={{ public_domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config.dns_server }}&overwrite=true"
     method: GET

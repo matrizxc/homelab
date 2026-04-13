@@ -8,39 +8,76 @@
     state: directory
     mode: "0755"
 
-# === Compose File ===
+- name: "Set deployment facts for {{ _app.name }}"
+  set_fact:
+    _docker_app_root_dir: >-
+      {{
+        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src')
+        if _app.source == 'git'
+        else (docker_app_base_dir ~ '/' ~ _app.name)
+      }}
+    _docker_app_compose_file: >-
+      {{
+        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src/' ~ _app.compose_path)
+        if _app.source == 'git'
+        else (docker_app_base_dir ~ '/' ~ _app.name ~ '/docker-compose.yml')
+      }}
+    _docker_app_lock_entry: >-
+      {{
+        docker_app_route_lock
+        | homelab_app_lock_entry(inventory_hostname, _app.name)
+      }}
 
-- name: "Download compose file for {{ _app.name }} from URL"
+- name: "Clone repo for {{ _app.name }}"
+  git:
+    repo: "{{ _app.repo_url }}"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/src"
+    version: "{{ _app.ref }}"
+    accept_hostkey: true
+    update: true
+    force: true
+  when: _app.source == "git"
+
+- name: "Download compose file for {{ _app.name }}"
   get_url:
     url: "{{ _app.compose_url }}"
-    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/docker-compose.yml"
+    dest: "{{ _docker_app_compose_file }}"
     mode: "0644"
-    force: yes
-  when: _app.compose_url is defined
+    checksum: "sha256:{{ _app.sha256 }}"
+    force: true
+  when: _app.source == "compose_url"
 
 - name: "Render compose template for {{ _app.name }}"
   template:
     src: "{{ _app.compose_template }}"
-    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/docker-compose.yml"
+    dest: "{{ _docker_app_compose_file }}"
     mode: "0644"
-  when: _app.compose_template is defined
+  when: _app.source == "homelab_template"
 
-# === Environment File ===
+- name: "Set compose directory facts for {{ _app.name }}"
+  set_fact:
+    _docker_app_compose_dir: "{{ _docker_app_compose_file | dirname }}"
+    _docker_app_compose_name: "{{ _docker_app_compose_file | basename }}"
+    _docker_app_override_file: "{{ (_docker_app_compose_file | dirname) ~ '/compose.override.homelab.yml' }}"
+    _docker_app_env_file: "{{ (_docker_app_compose_file | dirname) ~ '/.env' }}"
 
 - name: "Deploy .env for {{ _app.name }}"
   template:
     content: |
+      PUBLIC_DOMAIN={{ public_domain }}
+      INTERNAL_DOMAIN={{ infrastructure_config.domain }}
       {% for key, value in (_app.env | default({})).items() %}
       {{ key }}={{ value }}
       {% endfor %}
-    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/.env"
+    dest: "{{ _docker_app_env_file }}"
     mode: "0600"
   no_log: true
-  when:
-    - _app.env is defined
-    - _app.env | length > 0
 
-# === Volumes ===
+- name: "Deploy override compose for {{ _app.name }}"
+  template:
+    src: compose.override.homelab.yml.j2
+    dest: "{{ _docker_app_override_file }}"
+    mode: "0644"
 
 - name: "Ensure volume directories for {{ _app.name }}"
   file:
@@ -49,13 +86,20 @@
     mode: "0755"
   loop: "{{ _app.volumes | default([]) }}"
 
-# === Deploy ===
-
 - name: "Build docker compose argv for {{ _app.name }}"
   set_fact:
     _docker_app_compose_up_argv: >-
       {{
-        ['docker', 'compose', 'up', '-d']
+        [
+          'docker',
+          'compose',
+          '-f',
+          _docker_app_compose_name,
+          '-f',
+          'compose.override.homelab.yml',
+          'up',
+          '-d',
+        ]
         + (
           (_app.compose_flags | default('') | trim | length > 0)
           | ternary((_app.compose_flags | trim).split(), [])
@@ -68,7 +112,7 @@
   environment:
     COMPOSE_PROJECT_NAME: "{{ _app.name }}"
   args:
-    chdir: "{{ docker_app_base_dir }}/{{ _app.name }}"
+    chdir: "{{ _docker_app_compose_dir }}"
   register: _app_start
   changed_when: >-
     'Created' in ((_app_start.stdout | default('')) ~ '\n' ~ (_app_start.stderr | default('')))

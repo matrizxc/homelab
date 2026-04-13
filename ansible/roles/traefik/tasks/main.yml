@@ -1,0 +1,32 @@
+---
+- name: Ensure Traefik directories exist
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ traefik_base_dir }}"
+    - "{{ traefik_config_dir }}"
+    - "{{ traefik_dynamic_dir }}"
+    - "{{ traefik_data_dir }}"
+
+- name: Ensure Traefik ACME storage exists
+  copy:
+    content: ""
+    dest: "{{ traefik_data_dir }}/acme.json"
+    force: false
+    mode: "0600"
+
+- name: Deploy Traefik static config
+  template:
+    src: traefik.yml.j2
+    dest: "{{ traefik_static_config_path }}"
+    mode: "0644"
+  notify: restart traefik
+
+- name: Deploy Traefik dynamic config
+  template:
+    src: dynamic.yml.j2
+    dest: "{{ traefik_dynamic_config_path }}"
+    mode: "0644"
+  notify: restart traefik

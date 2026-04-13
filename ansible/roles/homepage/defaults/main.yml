@@ -4,3 +4,5 @@
 
 homepage_base_dir: /opt/homepage
 homepage_config_dir: "{{ homepage_base_dir }}/config"
+homepage_docker_config_path: "{{ homepage_config_dir }}/docker.yaml"
+homepage_proxmox_config_path: "{{ homepage_config_dir }}/proxmox.yaml"

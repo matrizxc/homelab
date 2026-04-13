@@ -11,7 +11,11 @@
 {% endif %}
 {% for svc_name, svc in host.services.items() %}
 {% set url = infrastructure_config | homelab_service_url(hostname, svc, public_domain) %}
-{% set _ = groups[group_name].append({'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description}) %}
+{% set entry = {'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description} %}
+{% if host.vmid is defined %}
+{% set _ = entry.update({'proxmoxNode': 'pve', 'proxmoxVMID': host.vmid, 'proxmoxType': 'lxc'}) %}
+{% endif %}
+{% set _ = groups[group_name].append(entry) %}
 {% endfor %}
 {% endif %}
 {% endfor %}
@@ -24,5 +28,18 @@
         href: {{ svc.href }}
 {% endif %}
         description: {{ svc.description }}
+{% if svc.proxmoxNode is defined %}
+        proxmoxNode: {{ svc.proxmoxNode }}
+        proxmoxVMID: {{ svc.proxmoxVMID }}
+        proxmoxType: {{ svc.proxmoxType }}
+{% endif %}
+{% if svc.name == 'pve - Proxmox Web UI' %}
+        widgets:
+          - type: proxmox
+            url: https://pve.{{ infrastructure_config.domain }}:8006
+            username: {{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN}}' }}
+            password: {{ '{{HOMEPAGE_VAR_PROXMOX_SECRET}}' }}
+            node: pve
+{% endif %}
 {% endfor %}
 {% endfor %}

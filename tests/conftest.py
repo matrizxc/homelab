@@ -49,7 +49,7 @@ def minimal_config() -> dict[str, Any]:
 @pytest.fixture
 def available_roles() -> set[str]:
     """Standard set of available roles for validation."""
-    return {"samba", "technitium", "homepage", "caddy", "immich", "opencloud", "garage", "proxmox-host", "sanoid"}
+    return {"samba", "technitium", "homepage", "traefik", "immich", "opencloud", "garage", "proxmox-host", "sanoid"}
 
 
 @pytest.fixture
@@ -101,7 +101,7 @@ def full_config() -> dict[str, Any]:
                 "cores": 2,
                 "disk": 4,
                 "privileged": True,
-                "ansible_roles": ["technitium", "homepage", "caddy"],
+                "ansible_roles": ["technitium", "homepage", "traefik"],
                 "services": {
                     "dns": {
                         "port": 53,
@@ -165,6 +165,7 @@ def full_config() -> dict[str, Any]:
                 "docker_app": [
                     {
                         "name": "immich",
+                        "source": "homelab_template",
                         "compose_template": "apps/immich/docker-compose.yml.j2",
                         "volumes": ["/data/immich/upload", "/data/immich/postgres"],
                     }

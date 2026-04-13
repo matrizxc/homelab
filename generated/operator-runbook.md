@@ -5,8 +5,9 @@
 ## Current Scope
 
 - Managed hosts: 7
-- Declared services: 10
-- Homepage bookmarks: 2
+- Declared services: 7
+- Docker routes: 3
+- Homepage bookmarks: 1
 - Docker app hosts: immich, infra
 
 ## Validation Workflow

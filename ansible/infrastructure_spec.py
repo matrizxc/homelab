@@ -79,13 +79,22 @@ ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
 ALLOWED_DOCKER_APP_KEYS = {
     "compose_flags",
+    "compose_path",
     "compose_template",
     "compose_url",
+    "discovery_service",
     "env",
+    "homepage",
     "name",
+    "ref",
+    "repo_url",
+    "sha256",
+    "source",
     "volumes",
 }
-REQUIRED_DOCKER_APP_KEYS = {"name"}
+REQUIRED_DOCKER_APP_KEYS = {"name", "source"}
+ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
+ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
 
 
 def load_infrastructure_config(
@@ -279,26 +288,65 @@ def validate_infrastructure_config(
                     )
                 seen_app_names.add(app_name)
 
-                compose_url_defined = "compose_url" in app_spec
-                compose_template_defined = "compose_template" in app_spec
-                if compose_url_defined == compose_template_defined:
+                source = _require_non_empty_string(
+                    app_spec["source"], f"{app_path}.source"
+                )
+                if source not in ALLOWED_DOCKER_APP_SOURCES:
                     raise InfrastructureValidationError(
-                        f"{app_path} must define exactly one of compose_url or compose_template"
+                        f"{app_path}.source must be one of "
+                        f"{', '.join(sorted(ALLOWED_DOCKER_APP_SOURCES))}"
                     )
 
-                if compose_url_defined:
+                if "repo_url" in app_spec:
+                    repo_url = _require_non_empty_string(
+                        app_spec["repo_url"], f"{app_path}.repo_url"
+                    )
+                    if not (
+                        repo_url.startswith("https://")
+                        or repo_url.startswith("ssh://")
+                        or repo_url.startswith("git@")
+                    ):
+                        raise InfrastructureValidationError(
+                            f"{app_path}.repo_url must be an https://, ssh://, or git@ URL"
+                        )
+
+                if source == "git":
+                    _require_keys(
+                        app_spec,
+                        {"compose_path", "ref", "repo_url"},
+                        app_path,
+                    )
+                    _validate_relative_compose_path(
+                        _require_non_empty_string(
+                            app_spec["compose_path"], f"{app_path}.compose_path"
+                        ),
+                        f"{app_path}.compose_path",
+                    )
+                    _require_non_empty_string(app_spec["ref"], f"{app_path}.ref")
+                    _reject_source_conflicts(
+                        app_spec,
+                        {"compose_template", "compose_url", "sha256"},
+                        app_path,
+                    )
+
+                if source == "compose_url":
+                    _require_keys(app_spec, {"compose_url", "sha256"}, app_path)
                     compose_url = _require_non_empty_string(
                         app_spec["compose_url"], f"{app_path}.compose_url"
                     )
-                    if not (
-                        compose_url.startswith("http://")
-                        or compose_url.startswith("https://")
-                    ):
+                    if not compose_url.startswith("https://"):
                         raise InfrastructureValidationError(
-                            f"{app_path}.compose_url must be a full URL starting with http(s)://"
+                            f"{app_path}.compose_url must be a full HTTPS URL"
                         )
+                    _validate_sha256(app_spec["sha256"], f"{app_path}.sha256")
+                    _reject_source_conflicts(
+                        app_spec,
+                        {"compose_path", "compose_template", "ref"},
+                        app_path,
+                    )
 
-                if compose_template_defined:
+                if source == "homelab_template":
+                    _require_keys(app_spec, {"compose_template"}, app_path)
                     compose_template = _require_non_empty_string(
                         app_spec["compose_template"], f"{app_path}.compose_template"
                     )
@@ -308,6 +356,11 @@ def validate_infrastructure_config(
                             templates_dir,
                             f"{app_path}.compose_template",
                         )
+                    _reject_source_conflicts(
+                        app_spec,
+                        {"compose_path", "compose_url", "ref", "sha256"},
+                        app_path,
+                    )
 
                 if "env" in app_spec:
                     env = app_spec["env"]
@@ -335,6 +388,26 @@ def validate_infrastructure_config(
                     _require_non_empty_string(
                         app_spec["compose_flags"], f"{app_path}.compose_flags"
                     )
+
+                if "discovery_service" in app_spec:
+                    _require_non_empty_string(
+                        app_spec["discovery_service"],
+                        f"{app_path}.discovery_service",
+                    )
+
+                if "homepage" in app_spec:
+                    homepage_config = _expect_mapping(
+                        app_spec["homepage"], f"{app_path}.homepage"
+                    )
+                    _reject_unknown_keys(
+                        homepage_config,
+                        ALLOWED_DOCKER_APP_HOMEPAGE_KEYS,
+                        f"{app_path}.homepage",
+                    )
+                    for field_name, field_value in homepage_config.items():
+                        _require_non_empty_string(
+                            field_value, f"{app_path}.homepage.{field_name}"
+                        )
 
         services = host["services"]
         if not isinstance(services, dict):
@@ -558,6 +631,29 @@ def _validate_env_value(value: Any, context: str) -> Any:
     return value
 
 
+def _validate_relative_compose_path(value: str, context: str) -> str:
+    compose_path = Path(value)
+    if compose_path.is_absolute():
+        raise InfrastructureValidationError(f"{context} must be a relative path")
+    if any(part == ".." for part in compose_path.parts):
+        raise InfrastructureValidationError(
+            f"{context} must stay within the checked-out repository"
+        )
+    normalized = compose_path.as_posix()
+    if normalized in {"", ".", "./"}:
+        raise InfrastructureValidationError(f"{context} must be a relative file path")
+    return normalized
+
+
+def _validate_sha256(value: Any, context: str) -> str:
+    digest = _require_non_empty_string(value, context).lower()
+    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        raise InfrastructureValidationError(
+            f"{context} must be a 64-character lowercase sha256 digest"
+        )
+    return digest
+
+
 def _validate_relative_template_path(
     value: str, templates_dir: Path, context: str
 ) -> Path:
@@ -574,6 +670,19 @@ def _validate_relative_template_path(
             f"{context} references missing template '{value}'"
         )
     return template_path
+
+
+def _reject_source_conflicts(
+    mapping: dict[str, Any],
+    disallowed_keys: set[str],
+    context: str,
+) -> None:
+    conflicting = sorted(key for key in disallowed_keys if key in mapping)
+    if conflicting:
+        raise InfrastructureValidationError(
+            f"{context} source-specific settings conflict with: "
+            f"{', '.join(conflicting)}"
+        )
 
 
 def _normalize_roles(value: Any, context: str) -> list[str]:

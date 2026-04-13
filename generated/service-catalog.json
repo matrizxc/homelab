@@ -42,20 +42,6 @@
     ]
   },
   {
-    "description": "Immich photo management",
-    "group": "media",
-    "host": "immich",
-    "port": 2283,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "immich",
-    "service": "web",
-    "tls": "dns",
-    "urls": [
-      "https://immich.<public-domain-from-vault>"
-    ]
-  },
-  {
     "description": "Technitium DNS Server",
     "group": "infra",
     "host": "infra",
@@ -68,34 +54,6 @@
     "urls": [
       "infra.internal:53/udp",
       "infra.internal:53/tcp"
-    ]
-  },
-  {
-    "description": "Technitium DNS Web UI",
-    "group": "infra",
-    "host": "infra",
-    "port": 5380,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "dns",
-    "service": "dns-ui",
-    "tls": "dns",
-    "urls": [
-      "https://dns.<public-domain-from-vault>"
-    ]
-  },
-  {
-    "description": "Homepage dashboard",
-    "group": "infra",
-    "host": "infra",
-    "port": 3000,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "home",
-    "service": "homepage",
-    "tls": "dns",
-    "urls": [
-      "https://home.<public-domain-from-vault>"
     ]
   },
   {
@@ -138,6 +96,60 @@
     "tls": null,
     "urls": [
       "smb://samba.internal"
+    ]
+  },
+  {
+    "backend_port": 3000,
+    "compose_service": "homepage",
+    "description": "Docker route for homepage",
+    "group": "infra",
+    "host": "infra",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "home.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "homepage",
+    "service": "homepage",
+    "tls": "dns",
+    "urls": [
+      "https://home.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 5380,
+    "compose_service": "dns-server",
+    "description": "Docker route for technitium",
+    "group": "infra",
+    "host": "infra",
+    "port": 5380,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "dns.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "technitium",
+    "service": "technitium",
+    "tls": "dns",
+    "urls": [
+      "https://dns.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 2283,
+    "compose_service": "immich-server",
+    "description": "Docker route for immich",
+    "group": "media",
+    "host": "immich",
+    "port": 2283,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "immich.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "immich",
+    "service": "immich",
+    "tls": "dns",
+    "urls": [
+      "https://immich.<public-domain-from-vault>"
     ]
   }
 ]

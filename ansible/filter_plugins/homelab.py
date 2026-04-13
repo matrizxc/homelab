@@ -17,10 +17,17 @@ from infrastructure_helpers import (  # noqa: E402
     hostname_for_ip,
     host_dns_target_ip,
     primary_service_url,
+    proxy_alias_records,
     service_alias_records,
     service_hostname,
     service_hostnames,
     service_urls,
+)
+from docker_app_routes import (  # noqa: E402
+    app_lock_entry,
+    docker_app_route_entries,
+    resolve_hostname_template,
+    route_primary_url,
 )
 
 
@@ -35,6 +42,11 @@ class FilterModule:
             "homelab_host_service": host_service,
             "homelab_hostname_for_ip": hostname_for_ip,
             "homelab_host_dns_target_ip": host_dns_target_ip,
+            "homelab_app_lock_entry": app_lock_entry,
+            "homelab_docker_route_entries": docker_app_route_entries,
+            "homelab_proxy_alias_records": proxy_alias_records,
+            "homelab_resolve_route_hostname": resolve_hostname_template,
+            "homelab_route_primary_url": route_primary_url,
             "homelab_service_alias_records": service_alias_records,
             "homelab_service_hostname": service_hostname,
             "homelab_service_hostnames": service_hostnames,

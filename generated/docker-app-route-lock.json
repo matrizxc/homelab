@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "app": "homepage",
+      "compose_template": "apps/homepage/docker-compose.yml.j2",
+      "host": "infra",
+      "routes": [
+        {
+          "compose_service": "homepage",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "home.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 3000,
+          "router": "homepage",
+          "service": "homepage",
+          "service_port": 3000,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
+      "app": "technitium",
+      "compose_template": "apps/technitium/docker-compose.yml.j2",
+      "host": "infra",
+      "routes": [
+        {
+          "compose_service": "dns-server",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "dns.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 5380,
+          "router": "technitium",
+          "service": "technitium",
+          "service_port": 5380,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
+      "app": "traefik",
+      "compose_template": "apps/traefik/docker-compose.yml.j2",
+      "host": "infra",
+      "routes": [],
+      "source": "homelab_template"
+    },
+    {
+      "app": "immich",
+      "compose_template": "apps/immich/docker-compose.yml.j2",
+      "host": "immich",
+      "routes": [
+        {
+          "compose_service": "immich-server",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "immich.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 2283,
+          "router": "immich",
+          "service": "immich",
+          "service_port": 2283,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    }
+  ]
+}

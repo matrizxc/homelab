@@ -5,6 +5,12 @@ services:
     container_name: technitium-dns
     hostname: dns-server
     image: technitium/dns-server:{{ technitium_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.technitium.rule=Host(`dns.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.technitium.entrypoints=websecure
+      - traefik.http.routers.technitium.tls=true
+      - traefik.http.services.technitium.loadbalancer.server.port=5380
     ports:
       - "{{ dns_svc.port }}:53/udp"
       - "{{ dns_svc.port }}:53/tcp"

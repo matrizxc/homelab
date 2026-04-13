@@ -1,0 +1,70 @@
+http:
+  serversTransports:
+    insecure-backend:
+      insecureSkipVerify: true
+  routers:
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% for service_name, service in (host.services | default({})).items() %}
+{% if service.proxy | default(false) %}
+{% set fqdn = (infrastructure_config | homelab_service_hostnames(hostname, service, public_domain))[0] %}
+    svc-{{ hostname }}-{{ service_name }}:
+      rule: "Host(`{{ fqdn }}`)"
+      entryPoints:
+        - {{ 'websecure' if service.tls is defined else 'web' }}
+      service: svc-{{ hostname }}-{{ service_name }}
+{% if service.tls is defined %}
+      tls:
+{% if service.tls == 'dns' %}
+        certResolver: cloudflare
+{% endif %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% for route in (docker_app_route_lock | homelab_docker_route_entries) %}
+{% set route_name = 'docker-' ~ route.host ~ '-' ~ route.app ~ '-' ~ route.router %}
+{% set resolved_hosts = namespace(values=[], public_tls=false) %}
+{% for hostname_template in route.hostnames %}
+{% set resolved = hostname_template | homelab_resolve_route_hostname(infrastructure_config.domain, public_domain) %}
+{% set _ = resolved_hosts.values.append(resolved) %}
+{% if resolved.endswith('.' ~ public_domain) %}
+{% set resolved_hosts.public_tls = true %}
+{% endif %}
+{% endfor %}
+    {{ route_name }}:
+      rule: "Host(`{{ resolved_hosts.values | join('`,`') }}`)"
+      entryPoints:
+{% for entrypoint in route.entrypoints %}
+        - {{ entrypoint }}
+{% endfor %}
+      service: {{ route_name }}
+{% if route.tls %}
+      tls:
+{% if resolved_hosts.public_tls %}
+        certResolver: cloudflare
+{% endif %}
+{% endif %}
+{% endfor %}
+  services:
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% for service_name, service in (host.services | default({})).items() %}
+{% if service.proxy | default(false) %}
+    svc-{{ hostname }}-{{ service_name }}:
+      loadBalancer:
+        passHostHeader: true
+{% if service.proto == 'https' %}
+        serversTransport: insecure-backend
+{% endif %}
+        servers:
+          - url: "{{ 'https' if service.proto == 'https' else 'http' }}://{{ host.ip }}:{{ service.port }}"
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% for route in (docker_app_route_lock | homelab_docker_route_entries) %}
+{% set route_name = 'docker-' ~ route.host ~ '-' ~ route.app ~ '-' ~ route.router %}
+    {{ route_name }}:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://{{ infrastructure_config.hosts[route.host].ip }}:{{ route.published_port }}"
+{% endfor %}

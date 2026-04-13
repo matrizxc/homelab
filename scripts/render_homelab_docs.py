@@ -19,8 +19,13 @@ if str(ANSIBLE_DIR) not in sys.path:
 from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
     hostname_for_ip,
     host_dns_target_ip,
-    service_alias_records,
+    proxy_alias_records,
     service_urls as canonical_service_urls,
+)
+from docker_app_routes import (  # pyright: ignore[reportMissingImports]
+    docker_app_route_entries,
+    load_docker_app_route_lock,
+    route_primary_url,
 )
 
 
@@ -125,7 +130,7 @@ def build_host_inventory(config: dict) -> list[dict]:
     return hosts
 
 
-def build_service_catalog(config: dict) -> list[dict]:
+def build_service_catalog(config: dict, route_lock: dict) -> list[dict]:
     catalog: list[dict] = []
     for hostname in sorted(config["hosts"]):
         host = config["hosts"][hostname]
@@ -150,10 +155,35 @@ def build_service_catalog(config: dict) -> list[dict]:
                     ),
                 }
             )
+    for route in docker_app_route_entries(route_lock):
+        catalog.append(
+            {
+                "host": route["host"],
+                "service": route["app"],
+                "group": config["hosts"][route["host"]]["group"],
+                "description": f"Docker route for {route['app']}",
+                "proto": "http",
+                "port": route["published_port"],
+                "proxy": True,
+                "proxy_hostname": route["hostnames"][0],
+                "tls": "dns" if route.get("tls") else None,
+                "route_source": "docker_app",
+                "router": route["router"],
+                "compose_service": route["compose_service"],
+                "backend_port": route["service_port"],
+                "urls": [
+                    route_primary_url(
+                        route,
+                        str(config["domain"]),
+                        PUBLIC_DOMAIN_PLACEHOLDER,
+                    )
+                ],
+            }
+        )
     return catalog
 
 
-def build_dns_proxy_map(config: dict) -> list[dict]:
+def build_dns_proxy_map(config: dict, route_lock: dict) -> list[dict]:
     records: list[dict] = []
     dns_host = hostname_for_ip(config, config["dns_server"]) or "unknown"
     for hostname in sorted(config["hosts"]):
@@ -173,7 +203,11 @@ def build_dns_proxy_map(config: dict) -> list[dict]:
             }
         )
 
-    for alias_record in service_alias_records(config):
+    for alias_record in proxy_alias_records(
+        config,
+        PUBLIC_DOMAIN_PLACEHOLDER,
+        route_lock,
+    ):
         records.append(
             {
                 "record": f"{alias_record['alias']}.{config['domain']}",
@@ -231,7 +265,10 @@ def render_service_catalog_markdown(service_catalog: list[dict]) -> str:
         "|---|---|---|---|---|---|",
     ]
     for entry in service_catalog:
-        route = "proxied" if entry["proxy"] else "direct"
+        route_source = entry.get("route_source", "service")
+        route = "docker-app" if route_source == "docker_app" else (
+            "proxied" if entry["proxy"] else "direct"
+        )
         urls = "<br>".join(entry["urls"]) if entry["urls"] else "-"
         lines.append(
             f"| {entry['host']} | {entry['service']} | {entry['proto']} | {entry['port']} | {route} | {urls} |"
@@ -240,7 +277,7 @@ def render_service_catalog_markdown(service_catalog: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def render_operator_runbook(config: dict) -> str:
+def render_operator_runbook(config: dict, route_lock: dict) -> str:
     service_count = sum(len(host.get("services", {})) for host in config["hosts"].values())
     homepage_bookmark_count = len(config.get("homepage", {}).get("bookmarks", []))
     docker_hosts = sorted(
@@ -248,6 +285,7 @@ def render_operator_runbook(config: dict) -> str:
         for hostname, host in config["hosts"].items()
         if host.get("docker_app")
     )
+    docker_route_count = len(docker_app_route_entries(route_lock))
     return "\n".join(
         [
             "# Generated Operator Runbook",
@@ -258,6 +296,7 @@ def render_operator_runbook(config: dict) -> str:
             "",
             f"- Managed hosts: {len(config['hosts'])}",
             f"- Declared services: {service_count}",
+            f"- Docker routes: {docker_route_count}",
             f"- Homepage bookmarks: {homepage_bookmark_count}",
             f"- Docker app hosts: {', '.join(docker_hosts) if docker_hosts else 'none'}",
             "",
@@ -304,9 +343,10 @@ def render_operator_runbook(config: dict) -> str:
 
 
 def rendered_files(config: dict) -> dict[Path, str]:
-    service_catalog = build_service_catalog(config)
+    route_lock = load_docker_app_route_lock()
+    service_catalog = build_service_catalog(config, route_lock)
     host_inventory = build_host_inventory(config)
-    dns_proxy_map = build_dns_proxy_map(config)
+    dns_proxy_map = build_dns_proxy_map(config, route_lock)
     mount_storage_map = build_mount_storage_map(config)
 
     return {
@@ -329,7 +369,10 @@ def rendered_files(config: dict) -> dict[Path, str]:
         GENERATED_DIR / "service-catalog.md": render_service_catalog_markdown(
             service_catalog
         ),
-        GENERATED_DIR / "operator-runbook.md": render_operator_runbook(config),
+        GENERATED_DIR / "operator-runbook.md": render_operator_runbook(
+            config,
+            route_lock,
+        ),
     }
 
 

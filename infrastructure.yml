@@ -4,10 +4,10 @@
 # Everything reads from this file:
 #   - OpenTofu                   → provisions LXCs with the declared IPs/VMIDs
 #   - Ansible inventory plugin   → derives hosts/groups and validates role stacks
-#   - docker-app role            → deploys Docker Compose projects from upstream URLs
+#   - docker-app role            → deploys Docker Compose projects from git, pinned compose URLs, or homelab templates
 #   - Technitium role            → creates DNS A records via HTTP API
-#   - Homepage role              → templates dashboard services.yaml
-#   - Caddy role                 → generates reverse proxy routes
+#   - Homepage role              → renders dashboard config and Docker discovery
+#   - Traefik role               → generates reverse proxy routes
 #
 # Host-level Ansible controls:
 #   ansible_roles: [role1, role2]  # Explicit role stack for this host
@@ -16,8 +16,14 @@
 # Docker Compose deployment (docker_app):
 #   docker_app:                    # List of Docker Compose projects for this host
 #     - name: myapp                # Unique name for this compose project
-#       compose_url: <url>         # Upstream compose URL (pinned release/commit)
-#       compose_template: <path>   # Repo template under roles/docker-app/templates
+#       source: git|compose_url|homelab_template
+#       repo_url: <url>            # Optional upstream project repo/reference
+#       ref: <git-ref>             # Required for source: git
+#       compose_path: <path>       # Required for source: git
+#       compose_url: <url>         # Required for source: compose_url (HTTPS only)
+#       sha256: <digest>           # Required for source: compose_url
+#       compose_template: <path>   # Required for source: homelab_template
+#       discovery_service: <name>  # Service to annotate for Homepage discovery
 #       env:                       # Optional env vars written to .env
 #         KEY: value
 #       volumes: [/path/to/dir]    # Optional host paths to create
@@ -33,10 +39,6 @@ homepage:
       name: Proxmox
       host: pve
       service: proxmox-ui
-    - group: Management
-      name: Technitium DNS
-      host: infra
-      service: dns-ui
 
 hosts:
   pve:
@@ -126,18 +128,19 @@ hosts:
     tags: [media, immich]
     docker_app:
       - name: immich
+        source: homelab_template
+        repo_url: https://github.com/immich-app/immich
         compose_template: apps/immich/docker-compose.yml.j2
+        discovery_service: immich-server
+        homepage:
+          name: Immich
+          group: Media
+          icon: immich.png
+          description: Immich photo management
         volumes:
           - /data/immich/upload
           - /data/immich/postgres
-    services:
-      web:
-        port: 2283
-        proto: http
-        description: Immich photo management
-        icon: immich.png
-        proxy: true
-        tls: dns
+    services: {}
 
   garage:
     ip: 192.168.1.114
@@ -177,37 +180,38 @@ hosts:
     cores: 2
     disk: 4
     privileged: true
-    ansible_roles: [technitium, homepage, caddy]
+    ansible_roles: [technitium, homepage, traefik]
     tags: [infra, dns, dashboard]
     docker_app:
       - name: technitium
+        source: homelab_template
+        repo_url: https://github.com/TechnitiumSoftware/DnsServer
         compose_template: apps/technitium/docker-compose.yml.j2
+        discovery_service: dns-server
+        homepage:
+          name: Technitium DNS
+          group: Infra
+          icon: technitium.png
+          description: Technitium DNS Web UI
         volumes:
           - /opt/technitium/data
       - name: homepage
+        source: homelab_template
+        repo_url: https://github.com/gethomepage/homepage
         compose_template: apps/homepage/docker-compose.yml.j2
-      - name: caddy
-        compose_template: apps/caddy/docker-compose.yml.j2
-        compose_flags: --build
+        discovery_service: homepage
+        homepage:
+          name: Homepage
+          group: Infra
+          icon: homepage.png
+          description: Homelab dashboard
+      - name: traefik
+        source: homelab_template
+        repo_url: https://github.com/traefik/traefik
+        compose_template: apps/traefik/docker-compose.yml.j2
     services:
       dns:
         port: 53
         proto: dns
         description: Technitium DNS Server
         icon: technitium.png
-      dns-ui:
-        port: 5380
-        proto: http
-        description: Technitium DNS Web UI
-        icon: technitium.png
-        proxy: true
-        proxy_hostname: dns
-        tls: dns
-      homepage:
-        port: 3000
-        proto: http
-        description: Homepage dashboard
-        icon: homepage.png
-        proxy: true
-        proxy_hostname: home
-        tls: dns

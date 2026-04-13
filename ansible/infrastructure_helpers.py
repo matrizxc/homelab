@@ -2,6 +2,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from docker_app_routes import (
+    docker_app_route_entries,
+    resolve_hostname_template,
+    route_alias_records,
+)
+
 
 def service_hostname(hostname: str, service: Mapping[str, Any]) -> str:
     proxy_hostname = str(service.get("proxy_hostname", "")).strip()
@@ -103,11 +109,25 @@ def host_dns_target_ip(
     config: Mapping[str, Any],
     hostname: str,
     host: Mapping[str, Any],
+    lock_data: Mapping[str, Any] | None = None,
+    public_domain: str = "",
 ) -> str:
     services = host.get("services", {})
     for service in services.values():
         if service.get("proxy") and service_hostname(hostname, service) == hostname:
             return str(config["dns_server"])
+    if lock_data is not None and public_domain:
+        for route in docker_app_route_entries(lock_data):
+            if str(route["host"]) != hostname:
+                continue
+            for hostname_template in route["hostnames"]:
+                fqdn = resolve_hostname_template(
+                    str(hostname_template),
+                    str(config["domain"]),
+                    public_domain,
+                )
+                if fqdn == f"{hostname}.{config['domain']}":
+                    return str(config["dns_server"])
     return str(host["ip"])
 
 
@@ -133,6 +153,20 @@ def service_alias_records(config: Mapping[str, Any]) -> list[dict[str, str]]:
                 }
             )
     return records
+
+
+def proxy_alias_records(
+    config: Mapping[str, Any],
+    public_domain: str,
+    lock_data: Mapping[str, Any] | None = None,
+) -> list[dict[str, str]]:
+    records = list(service_alias_records(config))
+    if lock_data is not None:
+        records.extend(route_alias_records(lock_data, config, public_domain))
+    return sorted(
+        records,
+        key=lambda record: (record["host"], record["service"], record["alias"]),
+    )
 
 
 def hostname_for_ip(config: Mapping[str, Any], ip: str) -> str | None:

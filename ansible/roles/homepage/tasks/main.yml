@@ -36,3 +36,17 @@
     dest: "{{ homepage_config_dir }}/widgets.yaml"
     mode: "0644"
   notify: restart homepage
+
+- name: Deploy Homepage docker.yaml
+  template:
+    src: docker.yaml.j2
+    dest: "{{ homepage_docker_config_path }}"
+    mode: "0644"
+  notify: restart homepage
+
+- name: Deploy Homepage proxmox.yaml
+  template:
+    src: proxmox.yaml.j2
+    dest: "{{ homepage_proxmox_config_path }}"
+    mode: "0600"
+  notify: restart homepage

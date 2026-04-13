@@ -1,0 +1,15 @@
+services:
+  traefik:
+    container_name: traefik
+    image: traefik:{{ traefik_version }}
+    command:
+      - --configFile=/etc/traefik/traefik.yml
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - CF_DNS_API_TOKEN={{ cloudflare_api_token }}
+    volumes:
+      - {{ traefik_config_dir }}:/etc/traefik:ro
+      - {{ traefik_data_dir }}:/var/lib/traefik
+    restart: unless-stopped

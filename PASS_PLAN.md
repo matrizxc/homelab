@@ -13,6 +13,7 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 | 5 | Completed | Broader helper adoption and service-role data-shape cleanup |
 | 6 | Completed | Targeted regression tests for spec validation and helper semantics |
 | 7 | Completed | Residual cleanup and hardening |
+| 8 | Pending | Operational closure for agent usability, zero-touch bootstrap, and backup reliability |
 
 ## Completed Passes
 
@@ -52,7 +53,7 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 - Kept service-specific behavior explicit rather than introducing broader generic role abstraction.
 - Synced repo docs and operator memory to the helper-expanded contract.
 
-## Next Pass Candidates
+## Completed Passes (Continued)
 
 ### Pass 6
 
@@ -92,6 +93,18 @@ Most items from the original 5-pass remediation plan are already complete:
 5. **Fixed `.gitignore` coverage for `.tfstate.bak`**: Added `terraform/*.tfstate.bak` to `.gitignore` and removed the tracked `.bak` file from git index. Verified all sensitive files (`.tfstate*`, `.tfvars`, `.vault_password`) are properly gitignored.
 
 6. **Validated `compose_url` code path**: Reviewed the `deploy_app.yml` URL download logic and confirmed it is correct and consistent with the spec validator's `compose_url` enforcement.
+
+## Next Pass Candidates
+
+### Pass 8
+
+Goal: close the remaining gaps between the current declarative repo and the desired end-state of easy, reliable, agent-manageable homelab operations.
+
+- Add a canonical agent-facing knowledge layer for the live homelab contract, preferably from generated artifacts or a `llmwiki`-style index that is derived from `infrastructure.yml` rather than maintained separately.
+- Reduce or eliminate the remaining manual post-deploy steps by codifying Garage first-start layout/bootstrap, capturing OpenCloud first-run/admin state safely, and defining how Immich external library state is represented or re-applied.
+- Add repo-owned backup/reliability planning for the remaining protection gaps: codify Backblaze B2 offsite backup inputs/workflow, document the hardware-dependent local replication boundary, and keep the backup contract aligned with the declarative model.
+- Extend validation/tests/docs for any new agent-memory, bootstrap, or backup contract so `make validate` continues to gate drift instead of relying on operator memory.
+- Sync `README.md`, `context.md`, `AGENTS.md`, and generated docs once the new operational contract lands.
 
 ## Usage
 
