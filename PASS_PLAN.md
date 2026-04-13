@@ -168,7 +168,11 @@ All 7 hosts deployed successfully with zero failures:
 
 5. **Caddy fully removed**: The old Caddy container was stopped/removed from infra (192.168.1.120). Traefik now owns ports 80/443. The Caddy role/tasks still exist in the repo but are no longer used by any host in infrastructure.yml. Consider removing or archiving in a future pass.
 
-6. **No production `source: git` app**: All 7 apps use `homelab_template`. The git-source pipeline is untested in production.
+6. **Gitea volume ownership**: Gitea rootless container (UID 1000) can't create dirs in volume mounts owned by root. Fixed manually with `chown -R 1000:1000 /data/gitea`. Should be codified in the docker-app role (ensure volume dirs are owned by the container user).
+
+7. **Immich database migration corruption**: Pre-existing DB has `migration 1768336661963-AddAssetWidthHeight` recorded as executed but missing from the current v2.4.1 codebase. This causes immich_server to crash loop. Fix: either (a) delete the migration record from the DB, (b) start fresh, or (c) follow the official immich upgrade path from the version that created the migration.
+
+8. **No production `source: git` app**: All 7 apps use `homelab_template`. The git-source pipeline is untested in production.
 
 **Known gaps (documented for future passes):**
 
