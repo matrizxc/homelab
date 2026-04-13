@@ -131,17 +131,54 @@ Goal: enable GitHub project onboarding — clone a repo, deploy its compose file
 | Homepage/Traefik | Added volume declarations | No |
 | Gitea | New service | N/A |
 
+**Deployment results (playbook run 10, commit `c43b207`):**
+
+All 7 hosts deployed successfully with zero failures:
+
+| Host | ok | changed | failed | Notes |
+|------|-----|---------|--------|-------|
+| garage | 21 | 1 | 0 | ✅ |
+| gitea | 35 | 2 | 0 | ✅ (DNS workaround required) |
+| immich | 37 | 2 | 0 | ✅ |
+| infra | 82 | 3 | 0 | ✅ (Technitium, Homepage, Traefik, etc.) |
+| opencloud | 42 | 3 | 0 | ✅ |
+| pve | 27 | 2 | 0 | ✅ (bind mounts, nftables) |
+| samba | 16 | 0 | 0 | ✅ |
+
+**Bugs fixed during deployment (across 10 playbook attempts):**
+
+1. `set_fact` self-reference: Ansible finalizes ALL args before evaluating. Split into separate tasks for opencloud and technitium roles.
+2. `dict.key` on missing keys: Changed `_app.compose_path` to `_app.get('compose_path')` — `| default()` doesn't help with Jinja2 dict attribute errors.
+3. `template` module requires `src`: Changed .env deployment to `copy` module.
+4. Unprivileged LXC bind mounts: Created `homelab_unprivileged_mount_hosts` Python filter — `rejectattr('value.privileged', 'defined')` was rejecting hosts with `privileged: false`.
+5. Traefik template undefined vars: Hardcoded `/opt/traefik/{config,data}` (role-scoped vars not accessible from docker-app role).
+6. Image tags: `docker-socket-proxy` → `v0.4.2`, `opencloud` → `4.0.5`, `gitea` → Docker Hub mirror.
+7. Vault defaults: Added `| default('')` for `homepage_proxmox_token`/`homepage_proxmox_secret`.
+8. Caddy port conflict: Manually stopped old Caddy container to free 80/443 for Traefik.
+
+**Post-deploy operational gaps (require manual action or future pass):**
+
+1. **Technitium recursive DNS**: Technitium at `192.168.1.120` refuses recursive queries for external domains. Other LXCs using it as primary DNS can't resolve external hostnames. Fix: configure Technitium to allow recursion for `192.168.1.0/24`. Until then, each LXC needs a working secondary DNS in `/etc/resolv.conf`.
+
+2. **Docker daemon DNS not managed by Ansible**: Manually added `/etc/docker/daemon.json` with `{"dns": ["8.8.8.8", "1.1.1.1"]}` on the gitea LXC to work around Technitium refusing recursion. This should be codified in the `docker` role for all Docker hosts.
+
+3. **OpenCloud data ownership**: If existing data at `/data/opencloud` is owned by the old `opencloud` system user, it may need `chown -R 1000:1000 /data/opencloud` before the Docker container can write.
+
+4. **Homepage Proxmox integration**: `vault_homepage_proxmox_token` and `vault_homepage_proxmox_secret` are undefined. Add them to vault to enable Proxmox stats in the Homepage dashboard.
+
+5. **Caddy fully removed**: The old Caddy container was stopped/removed from infra (192.168.1.120). Traefik now owns ports 80/443. The Caddy role/tasks still exist in the repo but are no longer used by any host in infrastructure.yml. Consider removing or archiving in a future pass.
+
+6. **No production `source: git` app**: All 7 apps use `homelab_template`. The git-source pipeline is untested in production.
+
 **Known gaps (documented for future passes):**
 
-1. **No production `source: git` app**: All 7 apps use `homelab_template`. The pipeline supports git mode end-to-end but it's untested in production. Onboarding a real git-sourced app would validate the full workflow.
+1. **No per-service override mechanism**: There's no way to override a specific service's env var or volume from infrastructure.yml for upstream compose files. You'd need to fork the repo or use `homelab_template`.
 
-2. **Override compose only injects Homepage labels**: For `source: git`/`compose_url` apps, the upstream compose must already contain Traefik labels. The override doesn't inject or modify routing, per-service env vars, or volume mounts. This is correct by design ("all configurations done in the compose file") but means upstream repos need Traefik labels baked in.
+2. **Override compose only injects Homepage labels**: For `source: git`/`compose_url` apps, the upstream compose must already contain Traefik labels.
 
-3. **No per-service override mechanism**: There's no way to override a specific service's env var or volume from infrastructure.yml for upstream compose files. You'd need to fork the repo or use `homelab_template`.
+3. **OpenCloud existing data migration**: If the old OpenCloud instance had data at `/data/opencloud` owned by the `opencloud` system user, the Docker container runs as UID 1000. Existing files may need `chown -R 1000:1000 /data/opencloud` before the container can write to them. The `opencloud init || true` entrypoint will create a fresh config at the new path if one doesn't exist.
 
-4. **OpenCloud existing data migration**: If the old OpenCloud instance had data at `/data/opencloud` owned by the `opencloud` system user, the Docker container runs as UID 1000. Existing files may need `chown -R 1000:1000 /data/opencloud` before the container can write to them. The `opencloud init || true` entrypoint will create a fresh config at the new path if one doesn't exist.
-
-5. **OpenCloud old config not auto-migrated**: The old config at `/home/opencloud/.opencloud/config/opencloud.yaml` is not automatically moved to the new path. The new compose will run `opencloud init` fresh. If preserving the old config is important, it must be manually copied to `/data/opencloud/config/` before deployment.
+4. **OpenCloud old config not auto-migrated**: The old config at `/home/opencloud/.opencloud/config/opencloud.yaml` is not automatically moved to the new path. The new compose will run `opencloud init` fresh. If preserving the old config is important, it must be manually copied to `/data/opencloud/config/` before deployment.
 
 ## Next Pass Candidates
 
