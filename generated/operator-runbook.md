@@ -4,11 +4,11 @@
 
 ## Current Scope
 
-- Managed hosts: 7
-- Declared services: 7
-- Docker routes: 3
+- Managed hosts: 8
+- Declared services: 6
+- Docker routes: 5
 - Homepage bookmarks: 1
-- Docker app hosts: immich, infra
+- Docker app hosts: gitea, immich, infra, opencloud
 
 ## Validation Workflow
 

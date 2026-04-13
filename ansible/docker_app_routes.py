@@ -7,10 +7,16 @@ from pathlib import Path
 from typing import Any, Mapping
 from urllib.request import urlopen
 
-DOCKER_APP_ROUTE_LOCK_VERSION = 1
+DOCKER_APP_ROUTE_LOCK_VERSION = 2
 PUBLIC_DOMAIN_TOKEN = "${PUBLIC_DOMAIN}"
 INTERNAL_DOMAIN_TOKEN = "${INTERNAL_DOMAIN}"
 DEFAULT_LOCK_PATH = Path(__file__).resolve().parent.parent / "generated" / "docker-app-route-lock.json"
+DEFAULT_GIT_COMPOSE_CANDIDATES = (
+    "compose.yml",
+    "compose.yaml",
+    "docker-compose.yml",
+    "docker-compose.yaml",
+)
 
 _HOST_RULE_RE = re.compile(r"^\s*Host\((?P<hosts>.+)\)\s*$")
 _HOST_TOKEN_RE = re.compile(r"`([^`]+)`|\"([^\"]+)\"|'([^']+)'")
@@ -35,10 +41,29 @@ def load_docker_app_route_lock(path: str | Path = DEFAULT_LOCK_PATH) -> dict[str
     apps = raw.get("apps", [])
     if not isinstance(apps, list):
         raise DockerAppRouteError(f"{lock_path}.apps must be a list")
+    for index, app in enumerate(apps):
+        if not isinstance(app, dict):
+            raise DockerAppRouteError(f"{lock_path}.apps[{index}] must be an object")
+        compose_services = app.get("compose_services")
+        if not isinstance(compose_services, list):
+            raise DockerAppRouteError(
+                f"{lock_path}.apps[{index}].compose_services must be a list"
+            )
+        for service_index, service_name in enumerate(compose_services):
+            if not isinstance(service_name, str) or not service_name.strip():
+                raise DockerAppRouteError(
+                    f"{lock_path}.apps[{index}].compose_services[{service_index}] "
+                    "must be a non-empty string"
+                )
     return {"version": DOCKER_APP_ROUTE_LOCK_VERSION, "apps": apps}
 
 
-def lock_entry_identity(hostname: str, app_spec: Mapping[str, Any]) -> dict[str, Any]:
+def lock_entry_identity(
+    hostname: str,
+    app_spec: Mapping[str, Any],
+    *,
+    compose_path: str | None = None,
+) -> dict[str, Any]:
     identity = {
         "host": hostname,
         "app": str(app_spec["name"]),
@@ -47,7 +72,11 @@ def lock_entry_identity(hostname: str, app_spec: Mapping[str, Any]) -> dict[str,
     if app_spec["source"] == "git":
         identity["repo_url"] = str(app_spec["repo_url"])
         identity["ref"] = str(app_spec["ref"])
-        identity["compose_path"] = str(app_spec["compose_path"])
+        resolved_compose_path = compose_path
+        if resolved_compose_path is None and app_spec.get("compose_path"):
+            resolved_compose_path = str(app_spec["compose_path"])
+        if resolved_compose_path:
+            identity["compose_path"] = str(resolved_compose_path)
     elif app_spec["source"] == "compose_url":
         identity["compose_url"] = str(app_spec["compose_url"])
         identity["sha256"] = str(app_spec["sha256"])
@@ -85,6 +114,38 @@ def docker_app_route_entries(lock_data: Mapping[str, Any]) -> list[Mapping[str, 
                 }
             )
     return entries
+
+
+def compose_service_names(compose_data: Mapping[str, Any], context: str) -> list[str]:
+    services = compose_data.get("services", {})
+    if not isinstance(services, dict):
+        raise DockerAppRouteError(f"{context}.services must be a mapping")
+    return sorted(str(service_name) for service_name in services.keys())
+
+
+def lock_entry_compose_services(lock_entry: Mapping[str, Any]) -> list[str]:
+    compose_services = lock_entry.get("compose_services", [])
+    if not isinstance(compose_services, list):
+        raise DockerAppRouteError("lock entry compose_services must be a list")
+    return [str(service_name) for service_name in compose_services]
+
+
+def routed_compose_services(lock_entry: Mapping[str, Any]) -> list[str]:
+    compose_services = {
+        str(route["compose_service"])
+        for route in lock_entry.get("routes", [])
+        if isinstance(route, Mapping) and route.get("compose_service")
+    }
+    return sorted(compose_services)
+
+
+def default_discovery_service(lock_entry: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(lock_entry, Mapping):
+        return None
+    routed_services = routed_compose_services(lock_entry)
+    if len(routed_services) == 1:
+        return routed_services[0]
+    return None
 
 
 def resolve_hostname_template(
@@ -237,10 +298,14 @@ def build_lock_entry_from_compose(
     app_spec: Mapping[str, Any],
     compose_data: Mapping[str, Any],
     context: str,
+    *,
+    compose_path: str | None = None,
 ) -> dict[str, Any]:
     routes = parse_compose_routes(compose_data, context)
+    compose_services = compose_service_names(compose_data, context)
     return {
-        **lock_entry_identity(hostname, app_spec),
+        **lock_entry_identity(hostname, app_spec, compose_path=compose_path),
+        "compose_services": compose_services,
         "routes": routes,
     }
 

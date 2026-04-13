@@ -8,6 +8,13 @@
   },
   {
     "kind": "host",
+    "record": "gitea.internal",
+    "source_host": "gitea",
+    "target_ip": "192.168.1.115",
+    "via_proxy": false
+  },
+  {
+    "kind": "host",
     "record": "immich.internal",
     "source_host": "immich",
     "target_ip": "192.168.1.112",
@@ -24,8 +31,8 @@
     "kind": "host",
     "record": "opencloud.internal",
     "source_host": "opencloud",
-    "target_ip": "192.168.1.120",
-    "via_proxy": true
+    "target_ip": "192.168.1.111",
+    "via_proxy": false
   },
   {
     "kind": "host",

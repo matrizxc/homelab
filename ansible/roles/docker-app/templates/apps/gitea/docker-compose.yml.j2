@@ -1,0 +1,24 @@
+{% set gitea_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/gitea') %}
+services:
+  gitea:
+    container_name: gitea
+    image: docker.gitea.com/gitea:{{ gitea_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.gitea.rule=Host(`git.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.gitea.entrypoints=websecure
+      - traefik.http.routers.gitea.tls=true
+      - traefik.http.services.gitea.loadbalancer.server.port=3000
+    environment:
+      - GITEA__server__ROOT_URL=https://git.${PUBLIC_DOMAIN}/
+      - GITEA__server__DOMAIN=git.${PUBLIC_DOMAIN}
+      - GITEA__server__HTTP_PORT=3000
+      - GITEA__database__DB_TYPE=sqlite3
+    ports:
+      - "3000:3000"
+    volumes:
+      - {{ gitea_root }}/data:/var/lib/gitea
+      - {{ gitea_root }}/config:/etc/gitea
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    restart: unless-stopped

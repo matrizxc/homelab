@@ -39,6 +39,25 @@
   },
   {
     "ansible_common": true,
+    "ansible_roles": [],
+    "description": "Gitea self-hosted Git forge",
+    "docker_apps": [
+      "gitea"
+    ],
+    "group": "apps",
+    "hostname": "gitea",
+    "ip": "192.168.1.115",
+    "mounts": [
+      {
+        "host": "/mnt/tank-nvme/gitea",
+        "lxc": "/data/gitea"
+      }
+    ],
+    "services": [],
+    "vmid": 115
+  },
+  {
+    "ansible_common": true,
     "ansible_roles": [
       "immich"
     ],
@@ -95,7 +114,9 @@
       "opencloud"
     ],
     "description": "OpenCloud file sync (oCIS fork)",
-    "docker_apps": [],
+    "docker_apps": [
+      "opencloud"
+    ],
     "group": "apps",
     "hostname": "opencloud",
     "ip": "192.168.1.111",
@@ -109,14 +130,7 @@
         "lxc": "/data/media"
       }
     ],
-    "services": [
-      {
-        "description": "OpenCloud file sync",
-        "name": "web",
-        "port": 9200,
-        "proto": "http"
-      }
-    ],
+    "services": [],
     "vmid": 111
   },
   {

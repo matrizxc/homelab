@@ -9,6 +9,7 @@ if PLUGIN_ANSIBLE_ROOT not in sys.path:
 
 from infrastructure_helpers import (  # noqa: E402
     homepage_bookmarks,
+    homepage_hosts,
     host_config,
     host_mount_path,
     host_mount_paths,
@@ -25,6 +26,7 @@ from infrastructure_helpers import (  # noqa: E402
 )
 from docker_app_routes import (  # noqa: E402
     app_lock_entry,
+    default_discovery_service,
     docker_app_route_entries,
     resolve_hostname_template,
     route_primary_url,
@@ -35,6 +37,7 @@ class FilterModule:
     def filters(self) -> dict[str, object]:
         return {
             "homelab_homepage_bookmarks": homepage_bookmarks,
+            "homelab_homepage_hosts": homepage_hosts,
             "homelab_host": host_config,
             "homelab_host_mount_path": host_mount_path,
             "homelab_host_mount_paths": host_mount_paths,
@@ -43,6 +46,7 @@ class FilterModule:
             "homelab_hostname_for_ip": hostname_for_ip,
             "homelab_host_dns_target_ip": host_dns_target_ip,
             "homelab_app_lock_entry": app_lock_entry,
+            "homelab_app_default_discovery_service": default_discovery_service,
             "homelab_docker_route_entries": docker_app_route_entries,
             "homelab_proxy_alias_records": proxy_alias_records,
             "homelab_resolve_route_hostname": resolve_hostname_template,

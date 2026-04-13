@@ -1,5 +1,4 @@
 {% set dns_svc = infrastructure_config | homelab_host_service(inventory_hostname, 'dns') %}
-{% set dns_ui_svc = infrastructure_config | homelab_host_service(inventory_hostname, 'dns-ui') %}
 services:
   dns-server:
     container_name: technitium-dns
@@ -14,7 +13,7 @@ services:
     ports:
       - "{{ dns_svc.port }}:53/udp"
       - "{{ dns_svc.port }}:53/tcp"
-      - "{{ dns_ui_svc.port }}:5380/tcp"
+      - "5380:5380/tcp"
     environment:
       - DNS_SERVER_DOMAIN=dns-server
       - DNS_SERVER_ADMIN_PASSWORD={{ technitium_admin_password }}

@@ -5,7 +5,12 @@
 
 - name: Set dynamic port facts from infrastructure_config
   set_fact:
-    _technitium_web_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'dns-ui')).port }}"
+    _technitium_lock_entry: >-
+      {{
+        docker_app_route_lock
+        | homelab_app_lock_entry(inventory_hostname, 'technitium')
+      }}
+    _technitium_web_port: "{{ _technitium_lock_entry.routes[0].published_port }}"
 
 - name: Wait for Technitium API to be ready
   uri:

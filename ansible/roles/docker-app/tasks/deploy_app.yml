@@ -8,8 +8,21 @@
     state: directory
     mode: "0755"
 
+- name: "Set lock facts for {{ _app.name }}"
+  set_fact:
+    _docker_app_lock_entry: >-
+      {{
+        docker_app_route_lock
+        | homelab_app_lock_entry(inventory_hostname, _app.name)
+      }}
+
 - name: "Set deployment facts for {{ _app.name }}"
   set_fact:
+    _docker_app_resolved_compose_path: >-
+      {{
+        _app.compose_path
+        | default((_docker_app_lock_entry.compose_path if _docker_app_lock_entry else None), true)
+      }}
     _docker_app_root_dir: >-
       {{
         (docker_app_base_dir ~ '/' ~ _app.name ~ '/src')
@@ -18,14 +31,20 @@
       }}
     _docker_app_compose_file: >-
       {{
-        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src/' ~ _app.compose_path)
+        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src/' ~ _docker_app_resolved_compose_path)
         if _app.source == 'git'
         else (docker_app_base_dir ~ '/' ~ _app.name ~ '/docker-compose.yml')
       }}
-    _docker_app_lock_entry: >-
+    _docker_app_discovery_service: >-
       {{
-        docker_app_route_lock
-        | homelab_app_lock_entry(inventory_hostname, _app.name)
+        _app.discovery_service
+        | default(
+            (
+              _docker_app_lock_entry
+              | homelab_app_default_discovery_service
+            ),
+            true
+          )
       }}
 
 - name: "Clone repo for {{ _app.name }}"

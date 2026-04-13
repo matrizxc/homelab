@@ -541,6 +541,7 @@ class TestDockerAppValidation:
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_accepts_valid_compose_url_app(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {
                 "name": "app",
@@ -549,10 +550,15 @@ class TestDockerAppValidation:
                 "sha256": "a" * 64,
             }
         ]
-        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+        )
         assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "app"
 
     def test_accepts_valid_git_app(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {
                 "name": "app",
@@ -564,8 +570,72 @@ class TestDockerAppValidation:
                 "homepage": {"name": "App", "group": "Apps", "icon": "mdi-apps"},
             }
         ]
-        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+        )
         assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
+
+    def test_accepts_valid_git_app_without_compose_path(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "https://example.com/repo.git",
+                "ref": "main",
+            }
+        ]
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+        )
+        assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
+
+    def test_rejects_docker_hosts_without_homepage_host(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+            }
+        ]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="Docker discovery requires exactly one Homepage host",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_multiple_homepage_hosts_for_docker_discovery(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["samba", "homepage"]
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+            }
+        ]
+        minimal_config["hosts"]["homepage2"] = {
+            "description": "Second Homepage host",
+            "group": "infra",
+            "ip": "192.168.1.51",
+            "vmid": 151,
+            "ansible_roles": ["homepage"],
+            "services": {},
+        }
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="Docker discovery requires exactly one Homepage host",
+        ):
+            validate_infrastructure_config(
+                minimal_config,
+                "spec.yml",
+                {"samba", "homepage"},
+            )
 
     def test_accepts_valid_compose_template_app(self, minimal_config, tmp_path):
         # Create a template file so the path validation passes
@@ -574,6 +644,7 @@ class TestDockerAppValidation:
         apps_dir.mkdir(parents=True)
         (apps_dir / "docker-compose.yml.j2").write_text("services: {}")
 
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {
                 "name": "myapp",
@@ -582,7 +653,10 @@ class TestDockerAppValidation:
             }
         ]
         result = validate_infrastructure_config(
-            minimal_config, "spec.yml", SAMBA_ROLES, templates_dir
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+            templates_dir,
         )
         assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "myapp"
 

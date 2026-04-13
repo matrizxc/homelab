@@ -202,3 +202,18 @@ def homepage_bookmarks(
             }
         )
     return bookmarks
+
+
+def homepage_hosts(config: Mapping[str, Any]) -> list[str]:
+    hosts: list[str] = []
+    for hostname, host in config["hosts"].items():
+        ansible_roles = list(host.get("ansible_roles", []))
+        if "homepage" in ansible_roles:
+            hosts.append(str(hostname))
+            continue
+        if any(
+            isinstance(app, Mapping) and app.get("name") == "homepage"
+            for app in host.get("docker_app", [])
+        ):
+            hosts.append(str(hostname))
+    return sorted(set(hosts))

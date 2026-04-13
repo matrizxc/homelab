@@ -24,6 +24,18 @@
 - name: Set docker_app facts
   set_fact:
     _docker_apps: "{{ infrastructure_config.hosts[inventory_hostname].docker_app }}"
+    _docker_socket_proxy_homepage_host: "{{ (infrastructure_config | homelab_homepage_hosts)[0] }}"
+    _docker_socket_proxy_homepage_host_ip: >-
+      {{
+        infrastructure_config.hosts[
+          (infrastructure_config | homelab_homepage_hosts)[0]
+        ].ip
+      }}
+
+- name: Install nftables for docker socket proxy allowlist
+  apt:
+    name: nftables
+    state: present
 
 # Docker Engine is installed by the shared 'docker' role (declared in meta/main.yml).
 
@@ -38,6 +50,34 @@
     src: docker-socket-proxy/docker-compose.yml.j2
     dest: "{{ docker_socket_proxy_base_dir }}/docker-compose.yml"
     mode: "0644"
+
+- name: Ensure docker socket proxy firewall config directory exists
+  file:
+    path: "{{ docker_socket_proxy_firewall_rules_path | dirname }}"
+    state: directory
+    mode: "0755"
+
+- name: Deploy docker socket proxy firewall rules
+  template:
+    src: docker-socket-proxy/firewall.nft.j2
+    dest: "{{ docker_socket_proxy_firewall_rules_path }}"
+    mode: "0644"
+
+- name: Deploy docker socket proxy firewall systemd unit
+  template:
+    src: docker-socket-proxy/firewall.service.j2
+    dest: "{{ docker_socket_proxy_firewall_unit_path }}"
+    mode: "0644"
+
+- name: Reload systemd after docker socket proxy firewall unit changes
+  systemd:
+    daemon_reload: true
+
+- name: Enable and start docker socket proxy firewall service
+  systemd:
+    name: "{{ docker_socket_proxy_firewall_unit_path | basename }}"
+    enabled: true
+    state: restarted
 
 - name: Start docker socket proxy
   command:

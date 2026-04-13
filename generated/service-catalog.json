@@ -57,20 +57,6 @@
     ]
   },
   {
-    "description": "OpenCloud file sync",
-    "group": "apps",
-    "host": "opencloud",
-    "port": 9200,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "opencloud",
-    "service": "web",
-    "tls": "dns",
-    "urls": [
-      "https://opencloud.<public-domain-from-vault>"
-    ]
-  },
-  {
     "description": "Proxmox Web UI",
     "group": "proxmox_host",
     "host": "pve",
@@ -96,6 +82,42 @@
     "tls": null,
     "urls": [
       "smb://samba.internal"
+    ]
+  },
+  {
+    "backend_port": 3000,
+    "compose_service": "gitea",
+    "description": "Docker route for gitea",
+    "group": "apps",
+    "host": "gitea",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "git.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "gitea",
+    "service": "gitea",
+    "tls": "dns",
+    "urls": [
+      "https://git.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 2283,
+    "compose_service": "immich-server",
+    "description": "Docker route for immich",
+    "group": "media",
+    "host": "immich",
+    "port": 2283,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "immich.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "immich",
+    "service": "immich",
+    "tls": "dns",
+    "urls": [
+      "https://immich.<public-domain-from-vault>"
     ]
   },
   {
@@ -135,21 +157,21 @@
     ]
   },
   {
-    "backend_port": 2283,
-    "compose_service": "immich-server",
-    "description": "Docker route for immich",
-    "group": "media",
-    "host": "immich",
-    "port": 2283,
+    "backend_port": 9200,
+    "compose_service": "opencloud",
+    "description": "Docker route for opencloud",
+    "group": "apps",
+    "host": "opencloud",
+    "port": 9200,
     "proto": "http",
     "proxy": true,
-    "proxy_hostname": "immich.${PUBLIC_DOMAIN}",
+    "proxy_hostname": "opencloud.${PUBLIC_DOMAIN}",
     "route_source": "docker_app",
-    "router": "immich",
-    "service": "immich",
+    "router": "opencloud",
+    "service": "opencloud",
     "tls": "dns",
     "urls": [
-      "https://immich.<public-domain-from-vault>"
+      "https://opencloud.<public-domain-from-vault>"
     ]
   }
 ]

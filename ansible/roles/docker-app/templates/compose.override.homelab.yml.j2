@@ -1,6 +1,6 @@
-{% if _app.discovery_service is defined %}
+{% if _docker_app_discovery_service is defined and _docker_app_discovery_service %}
 services:
-  {{ _app.discovery_service }}:
+  {{ _docker_app_discovery_service }}:
     labels:
       homepage.group: "{{ _app.homepage.group | default(infrastructure_config.hosts[inventory_hostname].group | capitalize) }}"
       homepage.name: "{{ _app.homepage.name | default(_app.name) }}"

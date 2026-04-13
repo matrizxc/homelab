@@ -144,6 +144,7 @@ def validate_infrastructure_config(
     hosts = _expect_mapping(data["hosts"], f"{source_path}.hosts")
     static_ips: dict[str, str] = {}
     vmids: dict[int, str] = {}
+    resolved_roles_by_host: dict[str, list[str]] = {}
 
     for hostname, raw_host in hosts.items():
         host_path = f"{source_path}.hosts.{hostname}"
@@ -313,15 +314,16 @@ def validate_infrastructure_config(
                 if source == "git":
                     _require_keys(
                         app_spec,
-                        {"compose_path", "ref", "repo_url"},
+                        {"ref", "repo_url"},
                         app_path,
                     )
-                    _validate_relative_compose_path(
-                        _require_non_empty_string(
-                            app_spec["compose_path"], f"{app_path}.compose_path"
-                        ),
-                        f"{app_path}.compose_path",
-                    )
+                    if "compose_path" in app_spec:
+                        _validate_relative_compose_path(
+                            _require_non_empty_string(
+                                app_spec["compose_path"], f"{app_path}.compose_path"
+                            ),
+                            f"{app_path}.compose_path",
+                        )
                     _require_non_empty_string(app_spec["ref"], f"{app_path}.ref")
                     _reject_source_conflicts(
                         app_spec,
@@ -481,6 +483,28 @@ def validate_infrastructure_config(
                     f"{host_path} resolves to no Ansible work; declare ansible_roles "
                     "or set ansible_common: true"
                 )
+            resolved_roles_by_host[hostname] = resolved_roles
+
+    docker_hosts = [
+        hostname
+        for hostname, host in hosts.items()
+        if bool(host.get("docker_app"))
+    ]
+    if docker_hosts:
+        homepage_hosts = sorted(
+            hostname
+            for hostname, roles in resolved_roles_by_host.items()
+            if "homepage" in roles
+            or any(
+                isinstance(app, dict) and app.get("name") == "homepage"
+                for app in hosts[hostname].get("docker_app", [])
+            )
+        )
+        if len(homepage_hosts) != 1:
+            raise InfrastructureValidationError(
+                "Docker discovery requires exactly one Homepage host; "
+                f"found {len(homepage_hosts)} ({', '.join(homepage_hosts) or 'none'})"
+            )
 
     if "homepage" in data:
         homepage = _expect_mapping(data["homepage"], f"{source_path}.homepage")

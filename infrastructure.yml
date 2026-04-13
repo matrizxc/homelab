@@ -19,14 +19,20 @@
 #       source: git|compose_url|homelab_template
 #       repo_url: <url>            # Optional upstream project repo/reference
 #       ref: <git-ref>             # Required for source: git
-#       compose_path: <path>       # Required for source: git
+#       compose_path: <path>       # Optional for source: git (auto-detected when omitted)
 #       compose_url: <url>         # Required for source: compose_url (HTTPS only)
 #       sha256: <digest>           # Required for source: compose_url
 #       compose_template: <path>   # Required for source: homelab_template
-#       discovery_service: <name>  # Service to annotate for Homepage discovery
+#       discovery_service: <name>  # Optional; defaults to the only routed service when unambiguous
 #       env:                       # Optional env vars written to .env
 #         KEY: value
 #       volumes: [/path/to/dir]    # Optional host paths to create
+#
+# GitHub project onboarding workflow:
+#   1. Prefer source: git for upstream repos, pinned forks, or thin wrapper repos.
+#   2. Put the final Compose file and Traefik labels in that repo.
+#   3. Add the docker_app entry here.
+#   4. Run make route-lock, then make validate, then deploy.
 
 domain: internal
 gateway: 192.168.1.254
@@ -101,14 +107,21 @@ hosts:
       - host: /mnt/tank-nvme/media
         lxc: /data/media
     tags: [nas, opencloud]
-    services:
-      web:
-        port: 9200
-        proto: http
-        proxy: true
-        tls: dns
-        description: OpenCloud file sync
-        icon: opencloud.png
+    docker_app:
+      - name: opencloud
+        source: homelab_template
+        repo_url: https://github.com/opencloud-eu/opencloud-compose
+        compose_template: apps/opencloud/docker-compose.yml.j2
+        homepage:
+          name: OpenCloud
+          group: Apps
+          icon: opencloud.png
+          description: OpenCloud file sync
+        volumes:
+          - /data/opencloud/config
+          - /data/opencloud/data
+          - /data/opencloud/apps
+    services: {}
 
   immich:
     ip: 192.168.1.112
@@ -140,6 +153,33 @@ hosts:
         volumes:
           - /data/immich/upload
           - /data/immich/postgres
+    services: {}
+
+  gitea:
+    ip: 192.168.1.115
+    vmid: 115
+    description: Gitea self-hosted Git forge
+    group: apps
+    ram: 2048
+    cores: 2
+    disk: 8
+    privileged: false
+    mounts:
+      - host: /mnt/tank-nvme/gitea
+        lxc: /data/gitea
+    tags: [apps, git, gitea]
+    docker_app:
+      - name: gitea
+        source: homelab_template
+        repo_url: https://github.com/go-gitea/gitea
+        compose_template: apps/gitea/docker-compose.yml.j2
+        homepage:
+          name: Gitea
+          icon: gitea.png
+          description: Self-hosted Git forge
+        volumes:
+          - /data/gitea/data
+          - /data/gitea/config
     services: {}
 
   garage:
@@ -205,10 +245,16 @@ hosts:
           group: Infra
           icon: homepage.png
           description: Homelab dashboard
+        volumes:
+          - /opt/homepage/config
       - name: traefik
         source: homelab_template
         repo_url: https://github.com/traefik/traefik
         compose_template: apps/traefik/docker-compose.yml.j2
+        volumes:
+          - /opt/traefik/config
+          - /opt/traefik/config/dynamic
+          - /opt/traefik/data
     services:
       dns:
         port: 53

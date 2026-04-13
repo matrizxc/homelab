@@ -13,7 +13,8 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 | 5 | Completed | Broader helper adoption and service-role data-shape cleanup |
 | 6 | Completed | Targeted regression tests for spec validation and helper semantics |
 | 7 | Completed | Residual cleanup and hardening |
-| 8 | Pending | Operational closure for agent usability, zero-touch bootstrap, and backup reliability |
+| 8 | Completed | GitHub project onboarding: route lock v2, compose-source pipeline, OpenCloud Docker migration, Gitea, socket proxy firewall |
+| 9 | Pending | Operational closure for agent usability, zero-touch bootstrap, and backup reliability |
 
 ## Completed Passes
 
@@ -94,9 +95,57 @@ Most items from the original 5-pass remediation plan are already complete:
 
 6. **Validated `compose_url` code path**: Reviewed the `deploy_app.yml` URL download logic and confirmed it is correct and consistent with the spec validator's `compose_url` enforcement.
 
+### Pass 8
+
+Goal: enable GitHub project onboarding — clone a repo, deploy its compose file, and have routing/dashboard/DNS propagate automatically.
+
+**Architecture changes:**
+
+1. **Route lock v2 pipeline**: Replaced `scripts/check_docker_app_route_lock.py` with `scripts/update_docker_app_route_lock.py` which generates the lock from infrastructure.yml by cloning git repos, fetching compose URLs, or rendering Jinja2 templates. Lock v2 format adds `compose_services` arrays tracking all services in each compose file. `make route-lock` generates it; `make validate` checks staleness.
+
+2. **Three compose source modes**: `docker_app` entries support `source: git` (clone repo, auto-detect compose file), `source: compose_url` (download pinned file with sha256 verification), and `source: homelab_template` (render Jinja2 template). All three get `.env` generation and override compose deployment.
+
+3. **Auto-detection**: `compose_path` is optional for `source: git` — the pipeline auto-detects from `compose.yml`, `compose.yaml`, `docker-compose.yml`, `docker-compose.yaml`. `discovery_service` defaults to the only routed service when unambiguous.
+
+4. **OpenCloud Docker migration**: Migrated OpenCloud from a Go binary + systemd service to a Docker Compose app. The `opencloud` Ansible role now only prepares persistent directories and seeds CSP + banned-password config files. The compose template runs `opencloud init || true; opencloud server` to preserve the existing init-on-first-run behavior.
+
+5. **Gitea host**: Added a new `gitea` host (192.168.1.115, VMID 115) with a homelab_template compose deploying Gitea with SQLite, Traefik labels, and persistent storage.
+
+6. **Docker socket proxy firewall**: Added nftables rules restricting Docker API access to the Homepage host IP only. Firewall is deployed as a systemd oneshot service.
+
+7. **Technitium port from route lock**: Changed `_technitium_web_port` to derive from the route lock's `published_port` instead of the removed `dns-ui` service.
+
+8. **Homepage host uniqueness validation**: Infrastructure spec now validates that exactly one Homepage host exists when any Docker apps are declared, since Docker discovery requires a single Homepage instance.
+
+9. **Vault migration**: `opencloud_jwt_secret` → `opencloud_admin_password` with a temporary fallback to the legacy vault key during migration.
+
+**Preservation audit (end-user impact):**
+
+| Service | Change | User-visible? |
+|---------|--------|--------------|
+| OpenCloud | Binary → Docker, same port/path/URL | No (same URL, same data) |
+| OpenCloud | Config path `/home/opencloud/.opencloud/` → `/data/opencloud/config/` | No (new init creates fresh config) |
+| OpenCloud | `jwt_secret` → `IDM_ADMIN_PASSWORD` | No (init generates its own JWT) |
+| Immich | Port binding `{{ web_port }}:2283` → `2283:2283` | No (web_port was already 2283) |
+| Technitium | Port binding `{{ dns_ui_svc.port }}:5380` → `5380:5380` | No (dns-ui port was already 5380) |
+| Homepage/Traefik | Added volume declarations | No |
+| Gitea | New service | N/A |
+
+**Known gaps (documented for future passes):**
+
+1. **No production `source: git` app**: All 7 apps use `homelab_template`. The pipeline supports git mode end-to-end but it's untested in production. Onboarding a real git-sourced app would validate the full workflow.
+
+2. **Override compose only injects Homepage labels**: For `source: git`/`compose_url` apps, the upstream compose must already contain Traefik labels. The override doesn't inject or modify routing, per-service env vars, or volume mounts. This is correct by design ("all configurations done in the compose file") but means upstream repos need Traefik labels baked in.
+
+3. **No per-service override mechanism**: There's no way to override a specific service's env var or volume from infrastructure.yml for upstream compose files. You'd need to fork the repo or use `homelab_template`.
+
+4. **OpenCloud existing data migration**: If the old OpenCloud instance had data at `/data/opencloud` owned by the `opencloud` system user, the Docker container runs as UID 1000. Existing files may need `chown -R 1000:1000 /data/opencloud` before the container can write to them. The `opencloud init || true` entrypoint will create a fresh config at the new path if one doesn't exist.
+
+5. **OpenCloud old config not auto-migrated**: The old config at `/home/opencloud/.opencloud/config/opencloud.yaml` is not automatically moved to the new path. The new compose will run `opencloud init` fresh. If preserving the old config is important, it must be manually copied to `/data/opencloud/config/` before deployment.
+
 ## Next Pass Candidates
 
-### Pass 8
+### Pass 9
 
 Goal: close the remaining gaps between the current declarative repo and the desired end-state of easy, reliable, agent-manageable homelab operations.
 
@@ -111,3 +160,4 @@ Goal: close the remaining gaps between the current declarative repo and the desi
 - When a user asks to continue from a given pass, use this file as the source of truth.
 - Start from the first `Pending` pass unless the user explicitly asks for a different one.
 - Update this file whenever a pass is completed or re-scoped.
+

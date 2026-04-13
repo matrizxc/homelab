@@ -14,7 +14,7 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 | LXC | IP | Service | Storage |
 |---|---|---|---|
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
-| opencloud (111) | 192.168.1.111 | OpenCloud v6.0.0 file sync | tank-nvme/opencloud, tank-nvme/media |
+| opencloud (111) | 192.168.1.111 | OpenCloud v6.0.0 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
 | immich (112) | 192.168.1.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
 | garage (113) | 192.168.1.114 | Garage S3 storage | tank-nvme/garage |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik (Docker) | — |
@@ -24,17 +24,17 @@ OpenTofu (creates LXCs)  →  Ansible (configures services)
 `infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, Docker Compose deployments, and host-level Ansible metadata. It is consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
-- **docker-app role** — deploys Docker Compose projects from git, pinned upstream compose URLs, or repo-managed templates, with env/override generation. Auto-installs Docker Engine and a read-only Docker socket proxy on Docker hosts.
+- **docker-app role** — deploys Docker Compose projects from git, pinned upstream compose URLs, or repo-managed templates, with env/override generation. Auto-installs Docker Engine and a read-only Docker socket proxy on Docker hosts, now firewalled so only the Homepage host can reach it.
 - **Shared helper layer** — `ansible/infrastructure_helpers.py` canonicalizes service URLs, proxy hostnames, DNS alias targets, Homepage bookmarks, and current-host service/mount lookups for templates and generated docs
 - **Host-local role resolution** — service-specific roles and compose templates resolve the current host from `inventory_hostname` instead of hardcoding names like `infra` or `opencloud`
 - **Generated operator docs** — `scripts/render_homelab_docs.py` turns the infrastructure model into machine-readable JSON and operator runbooks under `generated/`
 - **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
-  - **Technitium DNS** — A records created via HTTP API, port from `infra.services.dns-ui.port`
+  - **Technitium DNS** — A records created via HTTP API, web UI port from the Docker app route lock
   - **Homepage** — Static tiles for non-Docker services, Docker discovery via `docker.yaml`, and management bookmarks from `homepage.bookmarks`
   - **Traefik** — Dynamic proxy config for non-Docker services plus Docker-app routes derived from the checked-in route lock
   - **Immich** — Docker port binding, labels, and volume mounts from its homelab Compose template and `immich.mounts`
   - **Samba** — Share definitions from `samba.mounts` (each mount → one share)
-  - **OpenCloud** — Port and data path from `opencloud.services.web.port` and `opencloud.mounts`
+  - **OpenCloud** — Docker Compose template derived from the official OpenCloud Compose docs/repo, with persistent config/data/apps paths from `opencloud.mounts`
   - **Garage** — S3/RPC/Admin ports from `garage.services.*.port`, data path from `garage.mounts`
   - **proxmox-host** — ZFS datasets from all hosts' `mounts[*].host`, bind mount ownership from unprivileged hosts
   - **sanoid** — Snapshot dataset list from all hosts' `mounts[*].host`
@@ -48,7 +48,7 @@ Top-level spec behavior can also be declared in `infrastructure.yml`:
 - `homepage.bookmarks: [...]` — declarative Homepage management bookmarks, resolved through the same route helper logic used by DNS/proxy/docs consumers
 - `homepage.bookmarks` entries must target an `http`/`https` service or a proxied service so Homepage always gets a real URL
 
-To add a new Docker-based service: add a `docker_app` entry in `infrastructure.yml` → pin the source artifact (`git` or `compose_url`) or point at a homelab template → refresh `generated/docker-app-route-lock.json` → `make validate` → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
+To add a new Docker-based service, the preferred path is: use the upstream GitHub repo directly if it already fits → otherwise create a pinned fork or thin wrapper repo with the final Compose file and Traefik labels → add a `docker_app` entry in `infrastructure.yml` → run `make route-lock` → run `make validate` → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
 Pull requests are gated by [.github/workflows/validate.yml](/Users/kelvin/Documents/ai/homelab/.github/workflows/validate.yml), which bootstraps CI-safe placeholder inputs and runs the same `make validate` contract used locally.
 
 ## Prerequisites
@@ -84,7 +84,7 @@ chmod 600 .vault_password
 
 # Edit vault with your real passwords/secrets
 ansible-vault edit group_vars/all/vault.yml
-# Secrets: vault_samba_password, vault_immich_db_password, vault_opencloud_jwt_secret, vault_technitium_admin_password, vault_homepage_proxmox_token, vault_homepage_proxmox_secret
+# Secrets: vault_samba_password, vault_immich_db_password, vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_technitium_admin_password, vault_homepage_proxmox_token, vault_homepage_proxmox_secret
 ```
 
 ### 3. Configure Services
@@ -99,6 +99,9 @@ make validate
 
 # Refresh generated operator docs after spec changes
 make docs
+
+# Refresh docker app route metadata after changing docker_app sources
+make route-lock
 
 # Deploy everything (vault password file is configured in ansible.cfg)
 cd ansible && ansible-playbook -i inventory.yml site.yml
@@ -122,16 +125,17 @@ myhost:
   # ...existing host config...
   docker_app:
     - name: myapp
-      source: compose_url
       repo_url: https://github.com/org/repo
-      compose_url: https://raw.githubusercontent.com/org/repo/v1.2.3/docker-compose.yml
-      sha256: <sha256-of-compose-file>
-      discovery_service: app
-      # or:
-      # source: git
-      # repo_url: https://github.com/org/repo
-      # ref: v1.2.3
+      source: git
+      ref: v1.2.3
+      # compose_path is optional when the repo has exactly one default compose filename
       # compose_path: deploy/docker-compose.yml
+      # discovery_service is optional when exactly one routed service exists
+      # discovery_service: app
+      # or:
+      # source: compose_url
+      # compose_url: https://raw.githubusercontent.com/org/repo/v1.2.3/docker-compose.yml
+      # sha256: <sha256-of-compose-file>
       # or:
       # source: homelab_template
       # compose_template: apps/myapp/docker-compose.yml.j2
@@ -145,19 +149,24 @@ myhost:
 |---|---|---|
 | `name` | ✅ | Unique app name on this host (used for directory and handler) |
 | `source` | ✅ | `git`, `compose_url`, or `homelab_template` |
-| `repo_url` | ❌ | Optional upstream project reference; required for `source: git` |
+| `repo_url` | ❌ | Optional upstream project reference; required for `source: git`; preferred provenance field for wrapper repos |
 | `ref` | ✅* | Required git ref for `source: git` |
-| `compose_path` | ✅* | Required relative compose path for `source: git` |
+| `compose_path` | ❌* | Optional relative compose path for `source: git`; auto-detected from `compose.yml`, `compose.yaml`, `docker-compose.yml`, or `docker-compose.yaml` when unambiguous |
 | `compose_url` | ✅* | Pinned upstream compose URL (`https://...`) for `source: compose_url` |
 | `sha256` | ✅* | Required SHA256 digest for `source: compose_url` |
 | `compose_template` | ✅* | Repo-managed template under `ansible/roles/docker-app/templates/` for `source: homelab_template` |
-| `discovery_service` | ❌ | Compose service to annotate for Homepage Docker discovery |
+| `discovery_service` | ❌ | Compose service to annotate for Homepage Docker discovery; defaults to the only routed service when exactly one service exposes Traefik routes |
 | `env` | ❌ | Dict of literal env vars written to `.env` |
 | `volumes` | ❌ | List of host paths to pre-create as directories |
 
 \* Source-specific field depends on the chosen `source`.
 
 Apps deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. Role stacks are split into pre-Docker and post-Docker phases so build assets/config files exist before `docker compose up`, while API-driven roles such as Technitium still run after the container is live.
+
+The intended operator workflow for GitHub apps is:
+1. Use the upstream repo directly when its Compose file already publishes the routed port and carries supported Traefik `Host(...)` labels.
+2. Otherwise create a pinned fork or wrapper repo that contains the final Compose file for your homelab.
+3. Add the `docker_app` entry, run `make route-lock`, validate, then deploy.
 
 ### 5. Post-Deploy
 
@@ -180,7 +189,7 @@ ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
   "garage -c /etc/garage/garage.toml bucket create files"
 ```
 
-> **Note on OpenCloud**: Config is generated by `opencloud init` on first deploy (not templated). The admin password is printed during init. The config lives at `/home/opencloud/.opencloud/config/opencloud.yaml` — do NOT manually template it. The proxied URL is derived from `infrastructure.yml`; use `generated/service-catalog.md` for the current hostname. Key env vars: `OC_URL` (controls web config.json server/theme/OIDC URLs — NOT `OPENCLOUD_URL`), `PROXY_TLS=false` (disables built-in TLS so Traefik can proxy plain HTTP). `OC_URL` is rendered through the same shared helper logic used by Homepage and generated docs.
+> **Note on OpenCloud**: OpenCloud now runs as a Docker Compose app on host `opencloud`, derived from the official OpenCloud Compose repo/docs for the external-proxy pattern. Persistent paths live under `/data/opencloud/{config,data,apps}` and are backed by the host mount from `infrastructure.yml`. The routed URL is `https://opencloud.<public-domain>` and is generated through the same route-lock path used by Homepage, Traefik, DNS, and generated docs. The initial admin password must be set via vault before first start (`vault_opencloud_admin_password`, with a temporary fallback to the legacy `vault_opencloud_jwt_secret` during migration).
 
 > **Role naming contract**: service-specific roles no longer assume fixed inventory names. If a role moves to a different hostname, it reads the current host’s entry from `infrastructure.yml` via `inventory_hostname` and the current-host helper filters instead of patching templates with the old name.
 
@@ -191,7 +200,7 @@ ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
 | Proxmox host + ZFS ARC | ~15GB | ARC uses remaining RAM as cache |
 | LXC 100 (Tailscale) | 512MB | |
 | Samba (110) | 512MB | |
-| OpenCloud (111) | 1GB | Go binary, lightweight |
+| OpenCloud (111) | 1GB | Docker Compose stack |
 | Immich (112) | 4GB | Docker + PostgreSQL + ML |
 | Garage (113) | 256MB | Rust binary, minimal |
 | Infra (120) | 1GB | Technitium DNS + Homepage + Traefik (Docker) |
@@ -258,7 +267,7 @@ homelab/
 │       ├── sanoid/       # ZFS snapshot automation (runs on host)
 │       ├── common/       # Base packages + auto-updates (LXCs)
 │       ├── samba/        # Samba + shadow_copy2 config
-│       ├── opencloud/    # OpenCloud v6.0.0 (uses opencloud init, not templated config)
+│       ├── opencloud/    # OpenCloud v6.0.0 storage prep for the Docker Compose stack
 │       ├── immich/       # Immich service-specific hooks (compose lives in docker-app templates)
 │       ├── garage/       # Garage S3-compatible storage (Rust)
 │       ├── technitium/   # Technitium DNS — API-driven record management

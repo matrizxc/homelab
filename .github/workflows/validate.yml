@@ -42,6 +42,7 @@ jobs:
           cat > ansible/group_vars/all/vault.yml <<'EOF'
           vault_samba_password: ci-placeholder
           vault_immich_db_password: ci-placeholder
+          vault_opencloud_admin_password: ci-placeholder
           vault_opencloud_jwt_secret: ci-placeholder
           vault_technitium_admin_password: ci-placeholder
           vault_public_domain: ci.example.invalid

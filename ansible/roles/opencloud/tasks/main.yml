@@ -1,72 +1,42 @@
 ---
-# OpenCloud (oCIS fork) — Go-based file sync server
-# Ref: https://github.com/opencloud-eu/opencloud
-# Port and data path derived from infrastructure.yml.
+# OpenCloud (oCIS fork) — Compose deployment is handled by docker-app.
+# This role prepares persistent directories and seed config files on mounted storage.
 
-- name: Resolve OpenCloud config from infrastructure_config
+- name: Resolve OpenCloud storage paths from infrastructure_config
   set_fact:
-    _opencloud_service: "{{ infrastructure_config | homelab_host_service(inventory_hostname, 'web') }}"
-    _opencloud_data_path: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/opencloud') }}"
-    _opencloud_mount_paths: "{{ infrastructure_config | homelab_host_mount_paths(inventory_hostname) }}"
+    _opencloud_root: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/opencloud') }}"
+    _opencloud_config_dir: "{{ _opencloud_root }}/config"
+    _opencloud_data_dir: "{{ _opencloud_root }}/data"
+    _opencloud_apps_dir: "{{ _opencloud_root }}/apps"
 
-- name: Install dependencies
-  apt:
-    name:
-      - wget
-      - ca-certificates
-    state: present
-
-- name: Create opencloud system user with home directory
-  user:
-    name: opencloud
-    system: yes
-    shell: /usr/sbin/nologin
-    home: /home/opencloud
-    create_home: yes
-
-- name: Create data directory
+- name: Ensure OpenCloud persistent directories exist
   file:
     path: "{{ item }}"
     state: directory
-    owner: opencloud
-    group: opencloud
+    owner: "1000"
+    group: "1000"
     mode: "0750"
-  loop: "{{ _opencloud_mount_paths }}"
+  loop:
+    - "{{ _opencloud_config_dir }}"
+    - "{{ _opencloud_data_dir }}"
+    - "{{ _opencloud_apps_dir }}"
 
-- name: Download OpenCloud binary
-  get_url:
-    url: "{{ opencloud_download_url }}"
-    dest: /usr/local/bin/opencloud
-    mode: "0755"
-  notify: restart opencloud
-
-- name: Check if OpenCloud config already exists
-  stat:
-    path: /home/opencloud/.opencloud/config/opencloud.yaml
-  register: opencloud_config_stat
-
-- name: Initialise OpenCloud (generates all secrets)
-  shell: |
-    echo 'no' | /usr/local/bin/opencloud init
-  become: yes
-  become_user: opencloud
-  environment:
-    HOME: /home/opencloud
-    OPENCLOUD_BASE_DATA_PATH: "{{ _opencloud_data_path }}"
-  when: not opencloud_config_stat.stat.exists
-  changed_when: true
-
-- name: Deploy systemd service
+- name: Seed OpenCloud CSP configuration
   template:
-    src: opencloud.service.j2
-    dest: /etc/systemd/system/opencloud.service
-    mode: "0644"
-  notify:
-    - reload systemd
-    - restart opencloud
+    src: csp.yaml.j2
+    dest: "{{ _opencloud_config_dir }}/csp.yaml"
+    owner: "1000"
+    group: "1000"
+    mode: "0640"
 
-- name: Enable and start OpenCloud
-  systemd:
-    name: opencloud
-    state: started
-    enabled: yes
+- name: Seed OpenCloud banned-password list
+  template:
+    src: banned-password-list.txt.j2
+    dest: "{{ _opencloud_config_dir }}/banned-password-list.txt"
+    owner: "1000"
+    group: "1000"
+    mode: "0640"
+
+- name: OpenCloud is deployed by docker-app role
+  debug:
+    msg: "OpenCloud Docker Compose managed by docker-app — persistent paths prepared"

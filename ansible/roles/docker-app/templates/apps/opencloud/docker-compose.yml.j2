@@ -1,0 +1,40 @@
+{% set opencloud_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/opencloud') %}
+{% set media_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/media') %}
+services:
+  opencloud:
+    container_name: opencloud
+    image: opencloudeu/opencloud:{{ opencloud_version }}
+    user: "1000:1000"
+    entrypoint:
+      - /bin/sh
+    command:
+      - -c
+      - opencloud init || true; opencloud server
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.opencloud.rule=Host(`opencloud.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.opencloud.entrypoints=websecure
+      - traefik.http.routers.opencloud.tls=true
+      - traefik.http.services.opencloud.loadbalancer.server.port=9200
+    environment:
+      - PROXY_HTTP_ADDR=0.0.0.0:9200
+      - OC_URL=https://opencloud.${PUBLIC_DOMAIN}
+      - PROXY_TLS=false
+      - OC_INSECURE=false
+      - OC_LOG_LEVEL=info
+      - OC_LOG_COLOR=false
+      - OC_LOG_PRETTY=false
+      - IDM_CREATE_DEMO_USERS=false
+      - IDM_ADMIN_PASSWORD={{ opencloud_admin_password }}
+      - OCIS_ADD_RUN_SERVICES=auth-app
+      - PROXY_ENABLE_APP_AUTH=true
+      - PROXY_CSP_CONFIG_FILE_LOCATION=/etc/opencloud/csp.yaml
+      - OC_PASSWORD_POLICY_BANNED_PASSWORDS_LIST=banned-password-list.txt
+    ports:
+      - "9200:9200"
+    volumes:
+      - {{ opencloud_root }}/config:/etc/opencloud
+      - {{ opencloud_root }}/data:/var/lib/opencloud
+      - {{ opencloud_root }}/apps:/var/lib/opencloud/web/assets/apps
+      - {{ media_root }}:/mnt/media:ro
+    restart: unless-stopped

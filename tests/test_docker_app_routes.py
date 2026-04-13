@@ -8,10 +8,12 @@ from docker_app_routes import (
     DockerAppRouteError,
     build_lock_entry_from_compose,
     compose_data_from_text,
+    default_discovery_service,
     dump_lock,
     load_docker_app_route_lock,
     parse_compose_routes,
     route_alias_records,
+    routed_compose_services,
 )
 
 
@@ -116,20 +118,107 @@ def test_build_lock_entry_from_compose_and_dump_round_trip(tmp_path):
     loaded = load_docker_app_route_lock(lock_path)
 
     assert loaded["apps"][0]["app"] == "lobechat"
+    assert loaded["apps"][0]["compose_services"] == ["app"]
     assert loaded["apps"][0]["routes"][0]["published_port"] == 3210
+
+
+def test_build_lock_entry_tracks_all_compose_services():
+    compose = compose_data_from_text(
+        """
+        services:
+          app:
+            ports:
+              - "3210:3210"
+            labels:
+              - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
+              - traefik.http.routers.app.entrypoints=websecure
+              - traefik.http.services.app.loadbalancer.server.port=3210
+          db:
+            image: postgres:16
+        """,
+        "compose.yml",
+    )
+
+    entry = build_lock_entry_from_compose(
+        "apps",
+        {
+            "name": "chat",
+            "source": "git",
+            "repo_url": "https://github.com/example/chat",
+            "ref": "main",
+        },
+        compose,
+        "compose.yml",
+        compose_path="compose.yml",
+    )
+
+    assert entry["compose_path"] == "compose.yml"
+    assert entry["compose_services"] == ["app", "db"]
+
+
+def test_default_discovery_service_uses_single_routed_service():
+    lock_entry = {
+        "compose_services": ["app", "worker"],
+        "routes": [
+            {
+                "compose_service": "app",
+                "router": "app",
+                "service": "app",
+                "service_port": 3210,
+                "published_port": 3210,
+                "hostnames": ["chat.${PUBLIC_DOMAIN}"],
+                "entrypoints": ["websecure"],
+                "tls": True,
+            }
+        ],
+    }
+
+    assert routed_compose_services(lock_entry) == ["app"]
+    assert default_discovery_service(lock_entry) == "app"
+
+
+def test_default_discovery_service_returns_none_for_multiple_routed_services():
+    lock_entry = {
+        "compose_services": ["api", "frontend"],
+        "routes": [
+            {
+                "compose_service": "api",
+                "router": "api",
+                "service": "api",
+                "service_port": 8080,
+                "published_port": 8080,
+                "hostnames": ["api.${PUBLIC_DOMAIN}"],
+                "entrypoints": ["websecure"],
+                "tls": True,
+            },
+            {
+                "compose_service": "frontend",
+                "router": "frontend",
+                "service": "frontend",
+                "service_port": 3000,
+                "published_port": 3000,
+                "hostnames": ["app.${PUBLIC_DOMAIN}"],
+                "entrypoints": ["websecure"],
+                "tls": True,
+            },
+        ],
+    }
+
+    assert default_discovery_service(lock_entry) is None
 
 
 def test_route_alias_records_only_generates_internal_aliases():
     lock_data = json.loads(
         """
         {
-          "version": 1,
+          "version": 2,
           "apps": [
             {
               "host": "infra",
               "app": "homepage",
               "source": "homelab_template",
               "compose_template": "apps/homepage/docker-compose.yml.j2",
+              "compose_services": ["homepage"],
               "routes": [
                 {
                   "compose_service": "homepage",

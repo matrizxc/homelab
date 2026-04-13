@@ -22,6 +22,16 @@
   {
     "consumers": [
       {
+        "group": "apps",
+        "host": "gitea",
+        "lxc_path": "/data/gitea"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/gitea"
+  },
+  {
+    "consumers": [
+      {
         "group": "media",
         "host": "immich",
         "lxc_path": "/data/immich"

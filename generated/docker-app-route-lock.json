@@ -1,8 +1,63 @@
 {
-  "version": 1,
   "apps": [
     {
+      "app": "gitea",
+      "compose_services": [
+        "gitea"
+      ],
+      "compose_template": "apps/gitea/docker-compose.yml.j2",
+      "host": "gitea",
+      "routes": [
+        {
+          "compose_service": "gitea",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "git.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 3000,
+          "router": "gitea",
+          "service": "gitea",
+          "service_port": 3000,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
+      "app": "immich",
+      "compose_services": [
+        "database",
+        "immich-machine-learning",
+        "immich-server",
+        "redis"
+      ],
+      "compose_template": "apps/immich/docker-compose.yml.j2",
+      "host": "immich",
+      "routes": [
+        {
+          "compose_service": "immich-server",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "immich.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 2283,
+          "router": "immich",
+          "service": "immich",
+          "service_port": 2283,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
       "app": "homepage",
+      "compose_services": [
+        "homepage"
+      ],
       "compose_template": "apps/homepage/docker-compose.yml.j2",
       "host": "infra",
       "routes": [
@@ -25,6 +80,9 @@
     },
     {
       "app": "technitium",
+      "compose_services": [
+        "dns-server"
+      ],
       "compose_template": "apps/technitium/docker-compose.yml.j2",
       "host": "infra",
       "routes": [
@@ -47,32 +105,39 @@
     },
     {
       "app": "traefik",
+      "compose_services": [
+        "traefik"
+      ],
       "compose_template": "apps/traefik/docker-compose.yml.j2",
       "host": "infra",
       "routes": [],
       "source": "homelab_template"
     },
     {
-      "app": "immich",
-      "compose_template": "apps/immich/docker-compose.yml.j2",
-      "host": "immich",
+      "app": "opencloud",
+      "compose_services": [
+        "opencloud"
+      ],
+      "compose_template": "apps/opencloud/docker-compose.yml.j2",
+      "host": "opencloud",
       "routes": [
         {
-          "compose_service": "immich-server",
+          "compose_service": "opencloud",
           "entrypoints": [
             "websecure"
           ],
           "hostnames": [
-            "immich.${PUBLIC_DOMAIN}"
+            "opencloud.${PUBLIC_DOMAIN}"
           ],
-          "published_port": 2283,
-          "router": "immich",
-          "service": "immich",
-          "service_port": 2283,
+          "published_port": 9200,
+          "router": "opencloud",
+          "service": "opencloud",
+          "service_port": 9200,
           "tls": true
         }
       ],
       "source": "homelab_template"
     }
-  ]
+  ],
+  "version": 2
 }
