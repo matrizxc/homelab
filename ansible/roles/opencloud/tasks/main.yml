@@ -5,6 +5,9 @@
 - name: Resolve OpenCloud storage paths from infrastructure_config
   set_fact:
     _opencloud_root: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/opencloud') }}"
+
+- name: Resolve OpenCloud subdirectory paths
+  set_fact:
     _opencloud_config_dir: "{{ _opencloud_root }}/config"
     _opencloud_data_dir: "{{ _opencloud_root }}/data"
     _opencloud_apps_dir: "{{ _opencloud_root }}/apps"

@@ -217,3 +217,25 @@ def homepage_hosts(config: Mapping[str, Any]) -> list[str]:
         ):
             hosts.append(str(hostname))
     return sorted(set(hosts))
+
+
+def zfs_datasets_from_mounts(dataset_names: Any) -> list[dict[str, Any]]:
+    """Convert a list of ZFS dataset names (e.g. 'tank-nvme/gitea') to dataset dicts."""
+    if not isinstance(dataset_names, (list, tuple)):
+        return []
+    return [
+        {"name": str(name), "mountpoint": f"/mnt/{name}", "compression": "lz4"}
+        for name in dataset_names
+        if isinstance(name, str) and name.strip()
+    ]
+
+
+def bind_mount_ownership(paths: Any) -> list[dict[str, Any]]:
+    """Convert a list of host paths to bind-mount ownership dicts for unprivileged LXCs."""
+    if not isinstance(paths, (list, tuple)):
+        return []
+    return [
+        {"path": str(path), "uid": 101000, "gid": 101000}
+        for path in paths
+        if isinstance(path, str) and path.strip()
+    ]

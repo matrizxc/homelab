@@ -1,4 +1,3 @@
----
 # Proxmox host configuration — runs on the PVE node itself
 # ZFS datasets, bind mount ownership, and shared media paths are derived
 # from infrastructure_config (injected by the inventory plugin).
@@ -22,11 +21,10 @@
           | flatten
           | map(attribute='host')
           | map('regex_replace', '^/mnt/', '')
+          | select('match', '^(tank-nvme/[^/]+)$')
           | unique
-          | map('regex_replace', '^(.+)$', '\\1')
-          | map('regex_replace', '^(tank-nvme/[^/]+)$', '{"name": "\\1", "mountpoint": "/mnt/\\1", "compression": "lz4"}')
-          | map('from_json')
           | list
+          | homelab_zfs_datasets
         )
       }}
 
@@ -42,9 +40,8 @@
         | flatten
         | map(attribute='host')
         | unique
-        | map('regex_replace', '^(.+)$', '{"path": "\\1", "uid": 101000, "gid": 101000}')
-        | map('from_json')
         | list
+        | homelab_bind_mount_ownership
       }}
 
 - name: Resolve shared media path from infrastructure mounts
@@ -104,10 +101,12 @@
 - name: Ensure ZFS datasets exist
   command: >
     zfs create
-    -o compression={{ item.compression }}
-    -o mountpoint={{ item.mountpoint }}
-    {{ item.name }}
+    -o compression={{ dataset.compression }}
+    -o mountpoint={{ dataset.mountpoint }}
+    {{ dataset.name }}
   loop: "{{ _zfs_datasets }}"
+  loop_control:
+    loop_var: dataset
   register: zfs_create
   failed_when: zfs_create.rc != 0 and 'dataset already exists' not in zfs_create.stderr
   changed_when: zfs_create.rc == 0

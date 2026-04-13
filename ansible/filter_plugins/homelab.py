@@ -8,6 +8,7 @@ if PLUGIN_ANSIBLE_ROOT not in sys.path:
     sys.path.insert(0, PLUGIN_ANSIBLE_ROOT)
 
 from infrastructure_helpers import (  # noqa: E402
+    bind_mount_ownership,
     homepage_bookmarks,
     homepage_hosts,
     host_config,
@@ -23,6 +24,7 @@ from infrastructure_helpers import (  # noqa: E402
     service_hostname,
     service_hostnames,
     service_urls,
+    zfs_datasets_from_mounts,
 )
 from docker_app_routes import (  # noqa: E402
     app_lock_entry,
@@ -56,4 +58,6 @@ class FilterModule:
             "homelab_service_hostnames": service_hostnames,
             "homelab_service_url": primary_service_url,
             "homelab_service_urls": service_urls,
+            "homelab_zfs_datasets": zfs_datasets_from_mounts,
+            "homelab_bind_mount_ownership": bind_mount_ownership,
         }
