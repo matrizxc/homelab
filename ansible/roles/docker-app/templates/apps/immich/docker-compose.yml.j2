@@ -10,6 +10,9 @@ services:
       - traefik.http.routers.immich.entrypoints=websecure
       - traefik.http.routers.immich.tls=true
       - traefik.http.services.immich.loadbalancer.server.port=2283
+    environment:
+      DB_URL: postgres://postgres:{{ vault_immich_db_password }}@database:5432/immich
+      REDIS_HOSTNAME: redis
     volumes:
       - {{ upload_path }}/upload:/usr/src/app/upload
       - {{ external_path }}:/usr/src/app/external
@@ -23,6 +26,9 @@ services:
   immich-machine-learning:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:{{ immich_version }}
+    environment:
+      DB_URL: postgres://postgres:{{ vault_immich_db_password }}@database:5432/immich
+      REDIS_HOSTNAME: redis
     volumes:
       - model-cache:/cache
     restart: unless-stopped
