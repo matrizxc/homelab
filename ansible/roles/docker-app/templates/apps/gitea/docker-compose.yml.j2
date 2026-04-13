@@ -2,7 +2,7 @@
 services:
   gitea:
     container_name: gitea
-    image: docker.gitea.com/gitea:{{ gitea_version }}
+    image: gitea/gitea:{{ gitea_version }}
     labels:
       - traefik.enable=true
       - traefik.http.routers.gitea.rule=Host(`git.${PUBLIC_DOMAIN}`)

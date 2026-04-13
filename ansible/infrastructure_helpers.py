@@ -230,6 +230,21 @@ def zfs_datasets_from_mounts(dataset_names: Any) -> list[dict[str, Any]]:
     ]
 
 
+def unprivileged_mount_hosts(config: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Return list of host items (from dict2items) that have mounts and are unprivileged."""
+    hosts = config.get("hosts", {})
+    result = []
+    for name, host_data in hosts.items():
+        if not isinstance(host_data, dict):
+            continue
+        if "mounts" not in host_data:
+            continue
+        if host_data.get("privileged", False):
+            continue
+        result.append({"key": name, "value": host_data})
+    return result
+
+
 def bind_mount_ownership(paths: Any) -> list[dict[str, Any]]:
     """Convert a list of host paths to bind-mount ownership dicts for unprivileged LXCs."""
     if not isinstance(paths, (list, tuple)):

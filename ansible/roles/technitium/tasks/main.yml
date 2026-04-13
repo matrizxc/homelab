@@ -3,14 +3,18 @@
 # Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
 # This role manages DNS records via the Technitium HTTP API.
 
-- name: Set dynamic port facts from infrastructure_config
+- name: Set lock entry fact for technitium
   set_fact:
     _technitium_lock_entry: >-
       {{
         docker_app_route_lock
         | homelab_app_lock_entry(inventory_hostname, 'technitium')
       }}
+
+- name: Set dynamic port facts from lock entry
+  set_fact:
     _technitium_web_port: "{{ _technitium_lock_entry.routes[0].published_port }}"
+  when: _technitium_lock_entry is defined and _technitium_lock_entry.routes is defined
 
 - name: Wait for Technitium API to be ready
   uri:

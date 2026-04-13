@@ -1,3 +1,5 @@
+{% set t_config = '/opt/traefik/config' %}
+{% set t_data = '/opt/traefik/data' %}
 services:
   traefik:
     container_name: traefik
@@ -10,6 +12,6 @@ services:
     environment:
       - CF_DNS_API_TOKEN={{ cloudflare_api_token }}
     volumes:
-      - {{ traefik_config_dir }}:/etc/traefik:ro
-      - {{ traefik_data_dir }}:/var/lib/traefik
+      - {{ t_config }}:/etc/traefik:ro
+      - {{ t_data }}:/var/lib/traefik
     restart: unless-stopped

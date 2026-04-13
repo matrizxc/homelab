@@ -24,6 +24,7 @@ from infrastructure_helpers import (  # noqa: E402
     service_hostname,
     service_hostnames,
     service_urls,
+    unprivileged_mount_hosts,
     zfs_datasets_from_mounts,
 )
 from docker_app_routes import (  # noqa: E402
@@ -58,6 +59,7 @@ class FilterModule:
             "homelab_service_hostnames": service_hostnames,
             "homelab_service_url": primary_service_url,
             "homelab_service_urls": service_urls,
+            "homelab_unprivileged_mount_hosts": unprivileged_mount_hosts,
             "homelab_zfs_datasets": zfs_datasets_from_mounts,
             "homelab_bind_mount_ownership": bind_mount_ownership,
         }

@@ -32,10 +32,8 @@
   set_fact:
     _bind_mount_ownership: >-
       {{
-        infrastructure_config.hosts
-        | dict2items
-        | rejectattr('value.privileged', 'defined')
-        | selectattr('value.mounts', 'defined')
+        infrastructure_config
+        | homelab_unprivileged_mount_hosts
         | map(attribute='value.mounts')
         | flatten
         | map(attribute='host')

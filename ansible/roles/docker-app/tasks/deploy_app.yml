@@ -20,8 +20,8 @@
   set_fact:
     _docker_app_resolved_compose_path: >-
       {{
-        _app.compose_path
-        | default((_docker_app_lock_entry.compose_path if _docker_app_lock_entry else None), true)
+        _app.get('compose_path')
+        | default((_docker_app_lock_entry.get('compose_path', None) if _docker_app_lock_entry else None), true)
       }}
     _docker_app_root_dir: >-
       {{
@@ -37,7 +37,7 @@
       }}
     _docker_app_discovery_service: >-
       {{
-        _app.discovery_service
+        _app.get('discovery_service')
         | default(
             (
               _docker_app_lock_entry
@@ -81,7 +81,7 @@
     _docker_app_env_file: "{{ (_docker_app_compose_file | dirname) ~ '/.env' }}"
 
 - name: "Deploy .env for {{ _app.name }}"
-  template:
+  copy:
     content: |
       PUBLIC_DOMAIN={{ public_domain }}
       INTERNAL_DOMAIN={{ infrastructure_config.domain }}
