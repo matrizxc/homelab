@@ -1,3 +1,11 @@
 ---
-# Docker discovery disabled — each LXC runs its own Docker daemon.
-# Proxmox integration (proxmox.yaml) provides LXC/container status instead.
+# Docker discovery — connects to each LXC's Docker socket proxy.
+# Containers with homepage.* labels appear as services automatically.
+# Proxmox integration (proxmox.yaml) provides LXC power state alongside this.
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% if host.docker_app is defined and host.docker_app | length > 0 %}
+{{ hostname }}:
+  host: {{ host.ip }}
+  port: 2375
+{% endif %}
+{% endfor %}
