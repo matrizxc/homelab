@@ -65,9 +65,9 @@
     "proxy": true,
     "proxy_hostname": "pve",
     "service": "proxmox-ui",
-    "tls": null,
+    "tls": "dns",
     "urls": [
-      "http://pve.internal"
+      "https://pve.<public-domain-from-vault>"
     ]
   },
   {

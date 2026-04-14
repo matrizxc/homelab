@@ -2,6 +2,10 @@ http:
   serversTransports:
     insecure-backend:
       insecureSkipVerify: true
+      forwardingTimeouts:
+        dialTimeout: 30s
+        responseHeaderTimeout: 3600s
+        idleConnTimeout: 3600s
   routers:
 {% for hostname, host in infrastructure_config.hosts.items() %}
 {% for service_name, service in (host.services | default({})).items() %}
