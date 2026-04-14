@@ -7,8 +7,8 @@ opencloud_admin_password: "{{ vault_opencloud_admin_password | default(vault_ope
 technitium_admin_password: "{{ vault_technitium_admin_password }}"
 public_domain: "{{ vault_public_domain }}"
 cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
-homepage_proxmox_token: "{{ vault_homepage_proxmox_token | default('') }}"
-homepage_proxmox_secret: "{{ vault_homepage_proxmox_secret | default('') }}"
+homepage_proxmox_token: "{{ vault_homepage_proxmox_token }}"
+homepage_proxmox_secret: "{{ vault_homepage_proxmox_secret }}"
 
 # Docker app lifecycle
 docker_app_post_roles:
@@ -16,7 +16,7 @@ docker_app_post_roles:
 
 # Pinned service versions
 gitea_version: "1.25.5-rootless"
-immich_version: "v2.4.1"
+immich_version: "v2.7.5"
 immich_redis_version: "6.2.14-alpine"
 opencloud_version: "4.0.5"
 technitium_version: "14.0.0"

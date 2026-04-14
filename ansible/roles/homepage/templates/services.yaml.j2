@@ -36,7 +36,7 @@
 {% if svc.name == 'pve - Proxmox Web UI' %}
         widgets:
           - type: proxmox
-            url: https://pve.{{ infrastructure_config.domain }}:8006
+            url: https://{{ infrastructure_config.hosts.pve.ip }}:8006
             username: {{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN}}' }}
             password: {{ '{{HOMEPAGE_VAR_PROXMOX_SECRET}}' }}
             node: pve
