@@ -256,6 +256,17 @@ hosts:
           - /opt/traefik/config
           - /opt/traefik/config/dynamic
           - /opt/traefik/data
+      - name: pocket-id
+        source: homelab_template
+        repo_url: https://github.com/pocket-id/pocket-id
+        compose_template: apps/pocket-id/docker-compose.yml.j2
+        homepage:
+          name: Pocket ID
+          group: Infra
+          icon: pocket-id.png
+          description: SSO authentication
+        volumes:
+          - /opt/pocket-id/data
     services:
       dns:
         port: 53

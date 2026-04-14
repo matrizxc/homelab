@@ -139,6 +139,24 @@
     ]
   },
   {
+    "backend_port": 1411,
+    "compose_service": "pocket-id",
+    "description": "Docker route for pocket-id",
+    "group": "infra",
+    "host": "infra",
+    "port": 1411,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "auth.${PUBLIC_DOMAIN}",
+    "route_source": "docker_app",
+    "router": "pocket-id",
+    "service": "pocket-id",
+    "tls": "dns",
+    "urls": [
+      "https://auth.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 5380,
     "compose_service": "dns-server",
     "description": "Docker route for technitium",

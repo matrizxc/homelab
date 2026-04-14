@@ -92,7 +92,8 @@
     "docker_apps": [
       "technitium",
       "homepage",
-      "traefik"
+      "traefik",
+      "pocket-id"
     ],
     "group": "infra",
     "hostname": "infra",

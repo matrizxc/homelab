@@ -6,7 +6,7 @@
 
 - Managed hosts: 8
 - Declared services: 6
-- Docker routes: 5
+- Docker routes: 6
 - Homepage bookmarks: 1
 - Docker app hosts: gitea, immich, infra, opencloud
 

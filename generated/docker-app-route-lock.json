@@ -79,6 +79,31 @@
       "source": "homelab_template"
     },
     {
+      "app": "pocket-id",
+      "compose_services": [
+        "pocket-id"
+      ],
+      "compose_template": "apps/pocket-id/docker-compose.yml.j2",
+      "host": "infra",
+      "routes": [
+        {
+          "compose_service": "pocket-id",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "auth.${PUBLIC_DOMAIN}"
+          ],
+          "published_port": 1411,
+          "router": "pocket-id",
+          "service": "pocket-id",
+          "service_port": 1411,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
       "app": "technitium",
       "compose_services": [
         "dns-server"
