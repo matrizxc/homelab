@@ -1,7 +1,7 @@
 ---
 - name: Ensure Traefik directories exist
   file:
-    path: "{{ item }}"
+    path: "{{ _dir }}"
     state: directory
     mode: "0755"
   loop:
@@ -9,6 +9,8 @@
     - "{{ traefik_config_dir }}"
     - "{{ traefik_dynamic_dir }}"
     - "{{ traefik_data_dir }}"
+  loop_control:
+    loop_var: _dir
 
 - name: Ensure Traefik ACME storage exists
   copy:
