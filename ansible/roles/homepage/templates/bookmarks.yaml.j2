@@ -12,9 +12,9 @@
 - {{ group_name }}:
 {% for bookmark in bookmarks %}
     - {{ bookmark.name }}:
-        icon: {{ bookmark.icon }}
+        - icon: {{ bookmark.icon }}
 {% if bookmark.url %}
-        href: {{ bookmark.url }}
+          href: {{ bookmark.url }}
 {% endif %}
 {% endfor %}
 {% endfor %}
