@@ -386,3 +386,9 @@ class TestHomepageBookmarks:
         del full_config["homepage"]
         result = homepage_bookmarks(full_config, "example.com")
         assert result == []
+
+    def test_url_override_takes_precedence(self, full_config):
+        full_config["homepage"]["bookmarks"][0]["url"] = "https://192.168.1.100:8006"
+        result = homepage_bookmarks(full_config, "example.com")
+        proxmox_bookmark = next(b for b in result if b["name"] == "Proxmox")
+        assert proxmox_bookmark["url"] == "https://192.168.1.100:8006"

@@ -187,12 +187,14 @@ def homepage_bookmarks(
         host_name = bookmark["host"]
         service_name = bookmark["service"]
         service = host_service(config, host_name, service_name)
+        url_override = bookmark.get("url")
         bookmarks.append(
             {
                 "group": bookmark.get("group", "Management"),
                 "name": bookmark.get("name", service["description"]),
                 "icon": bookmark.get("icon", service.get("icon", "mdi-server")),
-                "url": primary_service_url(
+                "url": url_override
+                or primary_service_url(
                     config,
                     host_name,
                     service,

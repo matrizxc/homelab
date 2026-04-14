@@ -33,6 +33,7 @@ ALLOWED_HOMEPAGE_BOOKMARK_KEYS = {
     "icon",
     "name",
     "service",
+    "url",
 }
 REQUIRED_HOMEPAGE_BOOKMARK_KEYS = {"host", "service"}
 ALLOWED_HOST_KEYS = {
@@ -565,7 +566,7 @@ def validate_infrastructure_config(
                         "or a proxied service"
                     )
 
-                for field in ("group", "icon", "name"):
+                for field in ("group", "icon", "name", "url"):
                     if field in bookmark:
                         _require_non_empty_string(
                             bookmark[field], f"{bookmark_path}.{field}"

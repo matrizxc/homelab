@@ -1,0 +1,26 @@
+services:
+  pocket-id:
+    container_name: pocket-id
+    image: ghcr.io/pocket-id/pocket-id:{{ pocket_id_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pocket-id.rule=Host(`auth.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.pocket-id.entrypoints=websecure
+      - traefik.http.routers.pocket-id.tls=true
+      - traefik.http.services.pocket-id.loadbalancer.server.port=1411
+    environment:
+      - APP_URL=https://auth.${PUBLIC_DOMAIN}
+      - ENCRYPTION_KEY={{ pocket_id_encryption_key }}
+      - TRUST_PROXY=true
+      - ANALYTICS_DISABLED=true
+    ports:
+      - "1411:1411"
+    volumes:
+      - /opt/pocket-id/data:/app/data
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+    restart: unless-stopped
