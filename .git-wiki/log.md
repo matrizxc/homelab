@@ -33,7 +33,7 @@ updated_at: "2026-04-17"
 - **Lint outcome**: links valid, frontmatter valid, coverage raised from 54% to 100%, orphans reduced from 3 to 0
 - **Notes**: Updated index catalog and expanded source attribution for role handlers/meta/defaults, generated docs artifacts, tests, and Terraform validation scaffolding. Coverage scripts now ignore tracked files deleted in the current working tree to avoid false gaps during delete/refactor passes.
 
-## [2026-04-17] ingest | expand coverage and finalize wiki for OIDC + infra delta (commit: pending)
+## [2026-04-17] ingest | expand coverage and finalize wiki for OIDC + infra delta (commit: f2493ee)
 - Diff: 10 source file(s) changed since last_commit (f3d7d12)
   - D AGENTS.md
   - D PASS_PLAN.md
