@@ -24,7 +24,7 @@ services:
     image: ghcr.io/gethomepage/homepage:{{ homepage_version }}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.homepage.rule=Host(`home.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.homepage.rule=Host(`home.${PUBLIC_DOMAIN}`,`home.${INTERNAL_DOMAIN}`)
       - traefik.http.routers.homepage.entrypoints=websecure
       - traefik.http.routers.homepage.tls=true
       - traefik.http.services.homepage.loadbalancer.server.port=3000

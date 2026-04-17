@@ -42,9 +42,14 @@ jobs:
           cat > ansible/group_vars/all/vault.yml <<'EOF'
           vault_samba_password: ci-placeholder
           vault_immich_db_password: ci-placeholder
+          vault_gitea_db_password: ci-placeholder
+          vault_gitea_oidc_client_id: ci-placeholder
+          vault_gitea_oidc_client_secret: ci-placeholder
           vault_opencloud_admin_password: ci-placeholder
           vault_opencloud_jwt_secret: ci-placeholder
+          vault_opencloud_oidc_client_id: ci-placeholder
           vault_technitium_admin_password: ci-placeholder
+          vault_pocket_id_encryption_key: ci-placeholder
           vault_public_domain: ci.example.invalid
           vault_cloudflare_api_token: ci-placeholder
           vault_homepage_proxmox_token: ci-placeholder

@@ -49,6 +49,54 @@
     "via_proxy": false
   },
   {
+    "kind": "alias",
+    "record": "git.internal",
+    "service": "gitea:gitea",
+    "source_host": "gitea",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "immich.internal",
+    "service": "immich:immich",
+    "source_host": "immich",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "home.internal",
+    "service": "homepage:homepage",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "auth.internal",
+    "service": "pocket-id:pocket-id",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "dns.internal",
+    "service": "technitium:technitium",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "opencloud.internal",
+    "service": "opencloud:opencloud",
+    "source_host": "opencloud",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
     "kind": "wildcard_public",
     "record": "*.<public-domain-from-vault>",
     "source_host": "infra",

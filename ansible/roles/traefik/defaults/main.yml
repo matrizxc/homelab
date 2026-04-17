@@ -2,6 +2,22 @@
 traefik_base_dir: /opt/traefik
 traefik_config_dir: "{{ traefik_base_dir }}/config"
 traefik_dynamic_dir: "{{ traefik_config_dir }}/dynamic"
+traefik_certs_dir: "{{ traefik_config_dir }}/certs"
 traefik_data_dir: "{{ traefik_base_dir }}/data"
 traefik_static_config_path: "{{ traefik_config_dir }}/traefik.yml"
 traefik_dynamic_config_path: "{{ traefik_dynamic_dir }}/dynamic.yml"
+
+traefik_internal_ca_common_name: homelab-internal-ca
+traefik_internal_ca_days: 3650
+traefik_internal_ca_key_path: "{{ traefik_certs_dir }}/homelab-internal-ca.key"
+traefik_internal_ca_cert_path: "{{ traefik_certs_dir }}/homelab-internal-ca.crt"
+
+traefik_internal_cert_common_name: "*.{{ infrastructure_config.domain }}"
+traefik_internal_cert_days: 825
+traefik_internal_cert_key_path: "{{ traefik_certs_dir }}/internal-wildcard.key"
+traefik_internal_cert_csr_path: "{{ traefik_certs_dir }}/internal-wildcard.csr"
+traefik_internal_cert_ext_path: "{{ traefik_certs_dir }}/internal-wildcard.ext"
+traefik_internal_cert_path: "{{ traefik_certs_dir }}/internal-wildcard.crt"
+
+traefik_internal_cert_container_path: /etc/traefik/certs/internal-wildcard.crt
+traefik_internal_key_container_path: /etc/traefik/certs/internal-wildcard.key

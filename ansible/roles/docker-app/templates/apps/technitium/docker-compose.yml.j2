@@ -6,7 +6,7 @@ services:
     image: technitium/dns-server:{{ technitium_version }}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.technitium.rule=Host(`dns.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.technitium.rule=Host(`dns.${PUBLIC_DOMAIN}`,`dns.${INTERNAL_DOMAIN}`)
       - traefik.http.routers.technitium.entrypoints=websecure
       - traefik.http.routers.technitium.tls=true
       - traefik.http.services.technitium.loadbalancer.server.port=5380

@@ -1,0 +1,158 @@
+# Homelab SSO with Pocket ID
+
+## Overview
+
+Pocket ID is the central OIDC provider for all homelab services. It provides passkey-only authentication (no passwords) and runs as a lightweight single container (~100MB RAM).
+
+- **URL**: `https://auth.1110836.xyz`
+- **Host**: infra (192.168.1.120)
+- **Image**: `ghcr.io/pocket-id/pocket-id:v2`
+- **Database**: SQLite at `/opt/pocket-id/data/pocket-id.db`
+- **Compose template**: `ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2`
+
+## Architecture
+
+```
+User → Service (e.g. opencloud.1110836.xyz)
+         ↓ redirect
+      Pocket ID (auth.1110836.xyz) → Passkey prompt
+         ↓ callback with auth code
+      Service validates token → Login complete
+```
+
+Traefik routes `auth.1110836.xyz` to Pocket ID on port 1411. The route is defined in the route lock system and rendered into `dynamic.yml` via the Traefik role.
+
+## OIDC Clients
+
+| Service | Client ID | Callback URL | Public? | PKCE? |
+|---------|-----------|--------------|---------|-------|
+| OpenCloud | `e881cd2b-f2f9-4595-83e7-c7bcb3b28c56` | `https://opencloud.1110836.xyz/oidc-callback.html` | Yes | Yes |
+| Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | No | Yes |
+| Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | No | No |
+| Proxmox VE | *(pending)* | `https://pve.1110836.xyz` | No | No |
+
+## Service Configuration
+
+### OpenCloud
+
+Compose template: `ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2`
+
+Key env vars:
+```yaml
+- IDP_DOMAIN=auth.${PUBLIC_DOMAIN}
+- OCIS_OIDC_ISSUER=https://auth.${PUBLIC_DOMAIN}
+- PROXY_OIDC_ISSUER=https://auth.${PUBLIC_DOMAIN}
+- PROXY_OIDC_REWRITE_WELLKNOWN=true
+- PROXY_AUTOPROVISION_ACCOUNTS=true
+- WEB_OIDC_CLIENT_ID={{ opencloud_oidc_client_id }}
+```
+
+**Gotcha**: OpenCloud uses `/oidc-callback.html` as its redirect URI (hardcoded in the web frontend), NOT `/signin-oidc`. The callback URL in Pocket ID must match exactly.
+
+**CSP Fix**: OpenCloud's Content-Security-Policy defaults to `keycloak.opencloud.test` for the IDP domain. Setting `IDP_DOMAIN=auth.${PUBLIC_DOMAIN}` overrides this to allow connections to Pocket ID.
+
+### Immich
+
+Compose template: `ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2`
+
+Key env vars:
+```yaml
+- IMMICH_AUTH_URL: https://auth.${PUBLIC_DOMAIN}
+- IMMICH_AUTH_CLIENT_ID: {{ immich_oidc_client_id }}
+- IMMICH_AUTH_CLIENT_SECRET: {{ immich_oidc_client_secret }}
+- IMMICH_AUTH_SCOPE: openid profile email
+- IMMICH_AUTH_BUTTON_TEXT: Login with SSO
+- IMMICH_AUTH_AUTO_REGISTER: true
+- IMMICH_AUTH_AUTO_LAUNCH: false
+```
+
+### Gitea
+
+Compose template: `ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2`
+
+Key env vars:
+```yaml
+- GITEA__oauth2__ENABLED=true
+- GITEA__oauth2__DEFAULT_PROVIDER=pocket-id
+- GITEA__oauth2__PROVIDERS=[{"name":"pocket-id","provider":"openidConnect","clientId":"{{ gitea_oidc_client_id }}","clientSecret":"{{ gitea_oidc_client_secret }}","autoDiscoverUrl":"https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration"}]
+```
+
+Gitea also needs a `custom/conf/app.ini` with the OAuth2 provider config. The env vars above handle this automatically.
+
+### Proxmox VE
+
+See [proxmox-sso-pocket-id.md](proxmox-sso-pocket-id.md) for detailed setup. Key points:
+- Callback URL is just the base URL (`https://pve.1110836.xyz`), no path
+- PVE must resolve `auth.1110836.xyz` via Technitium DNS (192.168.1.120)
+- Set PVE hostname to FQDN: `hostnamectl set-hostname pve.1110836.xyz`
+
+## Vault Variables
+
+All OIDC secrets are stored in `ansible/group_vars/all/vault.yml`:
+
+```yaml
+vault_opencloud_oidc_client_id: "e881cd2b-f2f9-4595-83e7-c7bcb3b28c56"
+vault_immich_oidc_client_id: "98901e95-95f3-473c-bf0b-52d7ad320832"
+vault_immich_oidc_client_secret: "<encrypted>"
+vault_gitea_oidc_client_id: "ad022846-a0fb-4b65-a891-ce2cd101aa1d"
+vault_gitea_oidc_client_secret: "<encrypted>"
+```
+
+Mapped in `ansible/group_vars/all/vars.yml`:
+```yaml
+opencloud_oidc_client_id: "{{ vault_opencloud_oidc_client_id }}"
+immich_oidc_client_id: "{{ vault_immich_oidc_client_id }}"
+immich_oidc_client_secret: "{{ vault_immich_oidc_client_secret }}"
+gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id }}"
+gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret }}"
+```
+
+## Troubleshooting
+
+### "Invalid callback URL"
+
+The callback URL in Pocket ID must exactly match what the service sends. Check Pocket ID logs:
+
+```bash
+ssh root@192.168.1.120 'docker logs pocket-id 2>&1 | grep -i "redirect_uri" | tail -5'
+```
+
+Look for the `redirect_uri=` parameter in the query string — that's what the service is actually requesting.
+
+### "record not found" in Pocket ID logs
+
+The OIDC client doesn't exist in the database. Verify:
+
+```bash
+ssh root@192.168.1.120 "sqlite3 /opt/pocket-id/data/pocket-id.db \"SELECT id, name, callback_urls FROM oidc_clients;\""
+```
+
+If clients are missing, re-create them in the Pocket ID admin UI.
+
+### CSP errors (blocked connections to auth domain)
+
+Services like OpenCloud have Content-Security-Policy headers that restrict which domains they can connect to. Set the IDP domain env var to override:
+
+```yaml
+- IDP_DOMAIN=auth.${PUBLIC_DOMAIN}
+```
+
+### Pocket ID admin access
+
+Generate a one-time access token:
+
+```bash
+ssh root@192.168.1.120 'docker exec pocket-id /app/pocket-id one-time-access-token kelvin'
+```
+
+Open the returned URL in a browser to log in.
+
+## Adding a New Service
+
+1. Create OIDC client in Pocket ID admin UI (`https://auth.1110836.xyz/settings/admin/oidc-clients`)
+2. Note the Client ID and Client Secret
+3. Add vault variables to `ansible/group_vars/all/vault.yml`
+4. Add var mappings to `ansible/group_vars/all/vars.yml`
+5. Update the service's compose template with OIDC env vars
+6. Deploy: `cd ansible && ansible-playbook -i inventory.yml site.yml --tags docker-app --limit <host>`
+7. Test the login flow

@@ -3,7 +3,9 @@
     {
       "app": "gitea",
       "compose_services": [
-        "gitea"
+        "db",
+        "gitea",
+        "gitea-init"
       ],
       "compose_template": "apps/gitea/docker-compose.yml.j2",
       "host": "gitea",
@@ -14,7 +16,8 @@
             "websecure"
           ],
           "hostnames": [
-            "git.${PUBLIC_DOMAIN}"
+            "git.${PUBLIC_DOMAIN}",
+            "git.${INTERNAL_DOMAIN}"
           ],
           "published_port": 3000,
           "router": "gitea",
@@ -42,7 +45,8 @@
             "websecure"
           ],
           "hostnames": [
-            "immich.${PUBLIC_DOMAIN}"
+            "immich.${PUBLIC_DOMAIN}",
+            "immich.${INTERNAL_DOMAIN}"
           ],
           "published_port": 2283,
           "router": "immich",
@@ -67,7 +71,8 @@
             "websecure"
           ],
           "hostnames": [
-            "home.${PUBLIC_DOMAIN}"
+            "home.${PUBLIC_DOMAIN}",
+            "home.${INTERNAL_DOMAIN}"
           ],
           "published_port": 3000,
           "router": "homepage",
@@ -92,7 +97,8 @@
             "websecure"
           ],
           "hostnames": [
-            "auth.${PUBLIC_DOMAIN}"
+            "auth.${PUBLIC_DOMAIN}",
+            "auth.${INTERNAL_DOMAIN}"
           ],
           "published_port": 1411,
           "router": "pocket-id",
@@ -117,7 +123,8 @@
             "websecure"
           ],
           "hostnames": [
-            "dns.${PUBLIC_DOMAIN}"
+            "dns.${PUBLIC_DOMAIN}",
+            "dns.${INTERNAL_DOMAIN}"
           ],
           "published_port": 5380,
           "router": "technitium",
@@ -152,7 +159,8 @@
             "websecure"
           ],
           "hostnames": [
-            "opencloud.${PUBLIC_DOMAIN}"
+            "opencloud.${PUBLIC_DOMAIN}",
+            "opencloud.${INTERNAL_DOMAIN}"
           ],
           "published_port": 9200,
           "router": "opencloud",

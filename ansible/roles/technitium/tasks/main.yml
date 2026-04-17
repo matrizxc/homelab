@@ -52,19 +52,20 @@
 - name: Add DNS A records from infrastructure.yml
   uri:
     url: >-
-      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value, docker_app_route_lock, public_domain) }}&overwrite=true
+      http://127.0.0.1:{{ _technitium_web_port }}/api/zones/records/add?token={{ technitium_token }}&domain={{ host_item.key }}.{{ infrastructure_config.domain }}&zone={{ infrastructure_config.domain }}&type=A&ttl=300&ipAddress={{ infrastructure_config | homelab_host_dns_target_ip(host_item.key, host_item.value, docker_app_route_lock, public_domain) }}&overwrite=true
     method: GET
     return_content: yes
   loop: "{{ infrastructure_config.hosts | dict2items }}"
   loop_control:
-    label: "{{ item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(item.key, item.value, docker_app_route_lock, public_domain) }}"
+    loop_var: host_item
+    label: "{{ host_item.key }}.{{ infrastructure_config.domain }} → {{ infrastructure_config | homelab_host_dns_target_ip(host_item.key, host_item.value, docker_app_route_lock, public_domain) }}"
   # Technitium overwrite=true always returns ok; cannot distinguish new vs unchanged
   changed_when: false
   no_log: true
   when:
     - not ansible_check_mode
-    - item.value.ip is defined
-    - item.value.ip != "dhcp"
+    - host_item.value.ip is defined
+    - host_item.value.ip != "dhcp"
   register: dns_records
 
 # --- Add alias A records for services with proxy_hostname ---

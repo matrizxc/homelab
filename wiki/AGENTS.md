@@ -22,7 +22,7 @@ Run `make validate` before `tofu plan`, `tofu apply`, or `ansible-playbook`.
 - Ansible inventory rendering
 - Ansible playbook syntax validation
 
-GitHub Actions enforces the same contract via [.github/workflows/validate.yml](/Users/kelvin/Documents/ai/homelab/.github/workflows/validate.yml). The workflow prepares CI-safe placeholder vault inputs, runs `tofu init -backend=false`, and then executes `make validate`.
+GitHub Actions enforces the same contract via [.github/workflows/validate.yml](../.github/workflows/validate.yml). The workflow prepares CI-safe placeholder vault inputs, runs `tofu init -backend=false`, and then executes `make validate`.
 
 If only docs changed, run `make docs` to regenerate `generated/`.
 

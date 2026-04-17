@@ -1,3 +1,15 @@
+{% macro host_rule(hosts) -%}
+{%- for host in hosts -%}
+Host(`{{ host }}`){% if not loop.last %} || {% endif %}
+{%- endfor -%}
+{%- endmacro %}
+
+{% macro host_regexp_rule(hosts) -%}
+{%- for host in hosts -%}
+HostRegexp(`(?i)^{{ host | replace('.', '\\.') }}(:[0-9]+)?$`){% if not loop.last %} || {% endif %}
+{%- endfor -%}
+{%- endmacro %}
+
 http:
   serversTransports:
     insecure-backend:
@@ -12,14 +24,20 @@ http:
 {% if service.proxy | default(false) %}
 {% set fqdn = (infrastructure_config | homelab_service_hostnames(hostname, service, public_domain))[0] %}
     svc-{{ hostname }}-{{ service_name }}:
-      rule: "Host(`{{ fqdn }}`)"
+{% if fqdn.endswith('.' ~ infrastructure_config.domain) %}
+      rule: '{{ host_regexp_rule([fqdn]) }}'
+{% else %}
+      rule: "{{ host_rule([fqdn]) }}"
+{% endif %}
       entryPoints:
         - {{ 'websecure' if service.tls is defined else 'web' }}
       service: svc-{{ hostname }}-{{ service_name }}
 {% if service.tls is defined %}
-      tls:
 {% if service.tls == 'dns' %}
+      tls:
         certResolver: cloudflare
+{% else %}
+      tls: {}
 {% endif %}
 {% endif %}
 {% endif %}
@@ -27,16 +45,18 @@ http:
 {% endfor %}
 {% for route in (docker_app_route_lock | homelab_docker_route_entries) %}
 {% set route_name = 'docker-' ~ route.host ~ '-' ~ route.app ~ '-' ~ route.router %}
-{% set resolved_hosts = namespace(values=[], public_tls=false) %}
+{% set resolved_hosts = namespace(public_values=[], internal_values=[]) %}
 {% for hostname_template in route.hostnames %}
 {% set resolved = hostname_template | homelab_resolve_route_hostname(infrastructure_config.domain, public_domain) %}
-{% set _ = resolved_hosts.values.append(resolved) %}
 {% if resolved.endswith('.' ~ public_domain) %}
-{% set resolved_hosts.public_tls = true %}
+{% set _ = resolved_hosts.public_values.append(resolved) %}
+{% else %}
+{% set _ = resolved_hosts.internal_values.append(resolved) %}
 {% endif %}
 {% endfor %}
+{% if resolved_hosts.public_values %}
     {{ route_name }}:
-      rule: "Host(`{{ resolved_hosts.values | join('`,`') }}`)"
+      rule: "{{ host_rule(resolved_hosts.public_values) }}"
       entryPoints:
 {% for entrypoint in route.entrypoints %}
         - {{ entrypoint }}
@@ -44,8 +64,19 @@ http:
       service: {{ route_name }}
 {% if route.tls %}
       tls:
-{% if resolved_hosts.public_tls %}
         certResolver: cloudflare
+{% endif %}
+{% endif %}
+{% if resolved_hosts.internal_values %}
+    {{ route_name }}-internal:
+      rule: '{{ host_regexp_rule(resolved_hosts.internal_values) }}'
+      entryPoints:
+{% for entrypoint in route.entrypoints %}
+        - {{ entrypoint }}
+{% endfor %}
+      service: {{ route_name }}
+{% if route.tls %}
+      tls: {}
 {% endif %}
 {% endif %}
 {% endfor %}
@@ -72,3 +103,13 @@ http:
         servers:
           - url: "http://{{ infrastructure_config.hosts[route.host].ip }}:{{ route.published_port }}"
 {% endfor %}
+
+tls:
+  certificates:
+    - certFile: "{{ traefik_internal_cert_container_path }}"
+      keyFile: "{{ traefik_internal_key_container_path }}"
+  stores:
+    default:
+      defaultCertificate:
+        certFile: "{{ traefik_internal_cert_container_path }}"
+        keyFile: "{{ traefik_internal_key_container_path }}"

@@ -8,9 +8,15 @@
     - "{{ traefik_base_dir }}"
     - "{{ traefik_config_dir }}"
     - "{{ traefik_dynamic_dir }}"
+    - "{{ traefik_certs_dir }}"
     - "{{ traefik_data_dir }}"
   loop_control:
     loop_var: _dir
+
+- name: Ensure OpenSSL is installed
+  package:
+    name: openssl
+    state: present
 
 - name: Ensure Traefik ACME storage exists
   copy:
@@ -18,6 +24,120 @@
     dest: "{{ traefik_data_dir }}/acme.json"
     force: false
     mode: "0600"
+
+- name: Generate internal CA private key
+  command:
+    argv:
+      - openssl
+      - genrsa
+      - -out
+      - "{{ traefik_internal_ca_key_path }}"
+      - "4096"
+    creates: "{{ traefik_internal_ca_key_path }}"
+  notify: restart traefik
+
+- name: Generate internal CA certificate
+  command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -new
+      - -nodes
+      - -key
+      - "{{ traefik_internal_ca_key_path }}"
+      - -sha256
+      - -days
+      - "{{ traefik_internal_ca_days | string }}"
+      - -out
+      - "{{ traefik_internal_ca_cert_path }}"
+      - -subj
+      - "/CN={{ traefik_internal_ca_common_name }}"
+    creates: "{{ traefik_internal_ca_cert_path }}"
+  notify: restart traefik
+
+- name: Generate internal wildcard private key
+  command:
+    argv:
+      - openssl
+      - genrsa
+      - -out
+      - "{{ traefik_internal_cert_key_path }}"
+      - "2048"
+    creates: "{{ traefik_internal_cert_key_path }}"
+  notify: restart traefik
+
+- name: Render internal wildcard certificate extension file
+  copy:
+    dest: "{{ traefik_internal_cert_ext_path }}"
+    mode: "0644"
+    content: |
+      authorityKeyIdentifier=keyid,issuer
+      basicConstraints=CA:FALSE
+      keyUsage = digitalSignature, keyEncipherment
+      extendedKeyUsage = serverAuth
+      subjectAltName = @alt_names
+
+      [alt_names]
+      DNS.1 = {{ infrastructure_config.domain }}
+      DNS.2 = *.{{ infrastructure_config.domain }}
+
+- name: Generate internal wildcard CSR
+  command:
+    argv:
+      - openssl
+      - req
+      - -new
+      - -key
+      - "{{ traefik_internal_cert_key_path }}"
+      - -out
+      - "{{ traefik_internal_cert_csr_path }}"
+      - -subj
+      - "/CN={{ traefik_internal_cert_common_name }}"
+    creates: "{{ traefik_internal_cert_csr_path }}"
+
+- name: Generate internal wildcard certificate
+  command:
+    argv:
+      - openssl
+      - x509
+      - -req
+      - -in
+      - "{{ traefik_internal_cert_csr_path }}"
+      - -CA
+      - "{{ traefik_internal_ca_cert_path }}"
+      - -CAkey
+      - "{{ traefik_internal_ca_key_path }}"
+      - -CAcreateserial
+      - -out
+      - "{{ traefik_internal_cert_path }}"
+      - -days
+      - "{{ traefik_internal_cert_days | string }}"
+      - -sha256
+      - -extfile
+      - "{{ traefik_internal_cert_ext_path }}"
+    creates: "{{ traefik_internal_cert_path }}"
+  notify: restart traefik
+
+- name: Ensure internal TLS private key permissions
+  file:
+    path: "{{ _private_key }}"
+    mode: "0600"
+  loop:
+    - "{{ traefik_internal_ca_key_path }}"
+    - "{{ traefik_internal_cert_key_path }}"
+  loop_control:
+    loop_var: _private_key
+
+- name: Ensure internal TLS certificate permissions
+  file:
+    path: "{{ _public_cert }}"
+    mode: "0644"
+  loop:
+    - "{{ traefik_internal_ca_cert_path }}"
+    - "{{ traefik_internal_cert_path }}"
+  loop_control:
+    loop_var: _public_cert
 
 - name: Deploy Traefik static config
   template:

@@ -45,6 +45,7 @@ homepage:
       name: Proxmox
       host: pve
       service: proxmox-ui
+      url: https://192.168.1.100:8006
 
 hosts:
   pve:
@@ -59,7 +60,7 @@ hosts:
         description: Proxmox Web UI
         icon: proxmox.png
         proxy: true
-        tls: dns
+        tls: internal
 
   tailscale:
     ip: dhcp
@@ -181,6 +182,7 @@ hosts:
         volumes:
           - /data/gitea/data
           - /data/gitea/config
+          - /data/gitea/postgres
     services: {}
 
   garage:
@@ -264,7 +266,7 @@ hosts:
           name: Pocket ID
           group: Infra
           icon: pocket-id.png
-          description: SSO authentication
+          description: SSO / OIDC provider
         volumes:
           - /opt/pocket-id/data
     services:

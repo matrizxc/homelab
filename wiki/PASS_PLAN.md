@@ -41,15 +41,15 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 
 ### Pass 4
 
-- Added [.github/workflows/validate.yml](/Users/kelvin/Documents/ai/homelab/.github/workflows/validate.yml) to enforce the repo validation contract on pushes and pull requests.
+- Added [.github/workflows/validate.yml](../.github/workflows/validate.yml) to enforce the repo validation contract on pushes and pull requests.
 - Bootstrapped CI-safe placeholder vault inputs so Ansible inventory rendering and playbook syntax checks can run without production secrets.
 - Added `tofu init -backend=false` to CI bootstrap so `make validate` can run `tofu validate` with provider schemas available.
 - Synced repo docs and operator memory to the new CI-enforced validation contract.
 
 ### Pass 5
 
-- Added generic current-host helpers in [ansible/infrastructure_helpers.py](/Users/kelvin/Documents/ai/homelab/ansible/infrastructure_helpers.py) for host, service, mount list, and mount path access.
-- Exposed those helpers to Ansible/Jinja via [ansible/filter_plugins/homelab.py](/Users/kelvin/Documents/ai/homelab/ansible/filter_plugins/homelab.py).
+- Added generic current-host helpers in [ansible/infrastructure_helpers.py](../ansible/infrastructure_helpers.py) for host, service, mount list, and mount path access.
+- Exposed those helpers to Ansible/Jinja via [ansible/filter_plugins/homelab.py](../ansible/filter_plugins/homelab.py).
 - Replaced the repetitive current-host lookup chains in OpenCloud, Garage, Samba, Technitium, and Docker app templates where the helper layer made the role intent clearer.
 - Kept service-specific behavior explicit rather than introducing broader generic role abstraction.
 - Synced repo docs and operator memory to the helper-expanded contract.
@@ -201,4 +201,3 @@ Goal: close the remaining gaps between the current declarative repo and the desi
 - When a user asks to continue from a given pass, use this file as the source of truth.
 - Start from the first `Pending` pass unless the user explicitly asks for a different one.
 - Update this file whenever a pass is completed or re-scoped.
-

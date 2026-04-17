@@ -12,7 +12,7 @@ services:
       - opencloud init || true; opencloud server
     labels:
       - traefik.enable=true
-      - traefik.http.routers.opencloud.rule=Host(`opencloud.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.opencloud.rule=Host(`opencloud.${PUBLIC_DOMAIN}`,`opencloud.${INTERNAL_DOMAIN}`)
       - traefik.http.routers.opencloud.entrypoints=websecure
       - traefik.http.routers.opencloud.tls=true
       - traefik.http.services.opencloud.loadbalancer.server.port=9200
@@ -30,6 +30,18 @@ services:
       - PROXY_ENABLE_APP_AUTH=true
       - PROXY_CSP_CONFIG_FILE_LOCATION=/etc/opencloud/csp.yaml
       - OC_PASSWORD_POLICY_BANNED_PASSWORDS_LIST=banned-password-list.txt
+      # OIDC / Pocket ID integration
+      - IDP_DOMAIN=auth.${PUBLIC_DOMAIN}
+      - OCIS_OIDC_ISSUER=https://auth.${PUBLIC_DOMAIN}
+      - PROXY_OIDC_ISSUER=https://auth.${PUBLIC_DOMAIN}
+      - PROXY_OIDC_REWRITE_WELLKNOWN=true
+      - PROXY_AUTOPROVISION_ACCOUNTS=true
+      - PROXY_AUTOPROVISION_CLAIM_USERNAME=preferred_username
+      - PROXY_AUTOPROVISION_CLAIM_EMAIL=email
+      - PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME=name
+      - PROXY_USER_OIDC_CLAIM=email
+      - WEB_OIDC_CLIENT_ID={{ opencloud_oidc_client_id }}
+      - WEB_OIDC_METADATA_URL=https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration
     ports:
       - "9200:9200"
     volumes:

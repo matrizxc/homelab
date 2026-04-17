@@ -4,7 +4,7 @@ services:
     image: ghcr.io/pocket-id/pocket-id:{{ pocket_id_version }}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.pocket-id.rule=Host(`auth.${PUBLIC_DOMAIN}`)
+      - traefik.http.routers.pocket-id.rule=Host(`auth.${PUBLIC_DOMAIN}`,`auth.${INTERNAL_DOMAIN}`)
       - traefik.http.routers.pocket-id.entrypoints=websecure
       - traefik.http.routers.pocket-id.tls=true
       - traefik.http.services.pocket-id.loadbalancer.server.port=1411
