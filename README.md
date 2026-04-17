@@ -235,7 +235,7 @@ Phone → Syncthing/S3Drive → tank-nvme/media → Immich external library (RW,
 - **Static ARP**: `lxc-static-arp.service` on Proxmox host sets permanent ARP entries. **Restarts on every Ansible run** to pick up new LXC MAC addresses after `tofu apply` recreates containers.
 - **Garage IP note**: VMID 113 uses IP `.114` (`.113` conflicted with another device on the LAN)
 
-To remove browser warnings for `.internal`, install the generated CA cert (`/opt/traefik/config/certs/homelab-internal-ca.crt` on host `infra`) into each client device trust store.
+To remove browser warnings for `.internal`, install the generated CA cert (`/opt/traefik/config/certs/homelab-internal-ca.crt` on host `infra`) into each client device trust store. See `wiki/internal-ca-trust.md` for client-specific steps.
 
 > **Fully automated redeploy**: `tofu apply` → `ansible-playbook site.yml` — no manual SSH key cleanup or package installs needed. Common role includes `sudo` + `openssh-server` in base packages.
 
