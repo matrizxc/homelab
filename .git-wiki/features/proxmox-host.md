@@ -1,0 +1,54 @@
+---
+title: Proxmox Host Configuration
+type: feature
+status: active
+updated_at: "2026-04-17"
+page_id: feature-proxmox-host
+source_paths:
+  - ansible/roles/proxmox-host/tasks/main.yml
+  - ansible/roles/proxmox-host/handlers/main.yml
+  - ansible/roles/proxmox-host/defaults/main.yml
+  - ansible/roles/proxmox-host/templates/lxc-static-arp.sh.j2
+  - ansible/roles/proxmox-host/templates/lxc-static-arp.service.j2
+related:
+  - page: concepts/single-source-of-truth.md
+    relation: reads
+  - page: concepts/infrastructure-helpers.md
+    relation: uses-filters
+  - page: features/sanoid.md
+    relation: co-located
+tags: [proxmox, zfs, host, arp]
+---
+
+# Proxmox Host Configuration
+
+The `proxmox-host` role configures the Proxmox VE hypervisor itself — ZFS datasets, UID mapping for bind mounts, POSIX ACLs for shared media, datastores, boot optimizations, static ARP, and SSH key injection into LXCs. All data derives from `infrastructure_config`.
+
+## Key Details
+
+**ZFS datasets** (`proxmox-host/tasks/main.yml:7`): Built from all hosts' `mounts[*].host` paths that match `tank-nvme/<name>`, plus `tank-nvme/backups`. Each gets `compression: lz4` and a mountpoint under `/mnt/`. The `homelab_zfs_datasets` filter converts the list.
+
+**Bind mount ownership**: For unprivileged LXCs, the `homelab_unprivileged_mount_hosts` and `homelab_bind_mount_ownership` filters identify which mount paths need UID 101000 ownership (unprivileged LXC UID mapping). The role sets `owner: 101000, group: 101000` on these paths.
+
+**Shared media ACLs** (`proxmox-host/tasks/main.yml:157`): `tank-nvme/media` gets `acltype=posixacl` on the ZFS dataset, plus `setfacl` rules granting rwx to UIDs 0, 1000, and 101000. Default ACLs ensure new files inherit permissions. This handles the mix of privileged (Docker UID 0/1000) and unprivileged (UID 101000) access.
+
+**Subuid/subgid mapping**: Ensures `root:100000:65536` entries in `/etc/subuid` and `/etc/subgid` for unprivileged LXC user namespace mapping.
+
+**Static ARP** (`lxc-static-arp.sh.j2`): A systemd service sets permanent ARP entries for all LXC MACs. Restarts on every Ansible run to pick up new MACs after `tofu apply` recreates containers.
+
+**Boot optimizations**: `noatime` on root mount, `vm.swappiness=1` via sysctl.
+
+**Proxmox datastores**: Registers ZFS pool and directory datastores via `pvesm add`.
+
+**SSH key injection**: Pushes `~/.ssh/id_ed25519.pub` into each LXC's `authorized_keys` via `pct exec`.
+
+## Source References
+
+- [proxmox-host/tasks/main.yml](../../ansible/roles/proxmox-host/tasks/main.yml) — role tasks
+
+## See Also
+
+- [Single Source of Truth](../concepts/single-source-of-truth.md) — mount data source
+- [Sanoid](../features/sanoid.md) — ZFS snapshot service, also runs on proxmox host
+- [Infrastructure Helpers](../concepts/infrastructure-helpers.md) — ZFS/ACL filters
+- [Garage](../features/garage.md) — consumes host-managed ZFS dataset and ACL behavior
