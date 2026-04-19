@@ -2,7 +2,7 @@
 title: Proxmox Host Configuration
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-proxmox-host
 source_paths:
   - ansible/roles/proxmox-host/tasks/main.yml

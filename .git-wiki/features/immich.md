@@ -2,7 +2,7 @@
 title: Immich Photo Management
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-immich
 source_paths:
   - ansible/roles/immich/tasks/main.yml

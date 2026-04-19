@@ -2,7 +2,7 @@
 title: Operator Documentation Artifacts
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-operator-documentation-artifacts
 source_paths:
   - README.md

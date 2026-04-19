@@ -2,7 +2,7 @@
 title: OpenCloud File Sync
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-opencloud
 source_paths:
   - infrastructure.yml

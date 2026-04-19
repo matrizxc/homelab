@@ -2,7 +2,7 @@
 title: Spec Validation
 type: concept
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: concept-spec-validation
 source_paths:
   - ansible/infrastructure_spec.py

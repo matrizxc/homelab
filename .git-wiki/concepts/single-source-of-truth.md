@@ -2,7 +2,7 @@
 title: Single Source of Truth
 type: concept
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: concept-single-source-of-truth
 source_paths:
   - infrastructure.yml

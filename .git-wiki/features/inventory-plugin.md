@@ -2,7 +2,7 @@
 title: Inventory Plugin
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-inventory-plugin
 source_paths:
   - ansible/plugins/inventory/homelab_infrastructure.py

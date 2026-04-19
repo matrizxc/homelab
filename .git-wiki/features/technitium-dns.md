@@ -2,7 +2,7 @@
 title: Technitium DNS
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: feature-technitium-dns
 source_paths:
   - ansible/roles/technitium/tasks/main.yml

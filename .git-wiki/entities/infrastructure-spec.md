@@ -2,7 +2,7 @@
 title: Infrastructure Spec Entity
 type: entity
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: entity-infrastructure-spec
 source_paths:
   - infrastructure.yml

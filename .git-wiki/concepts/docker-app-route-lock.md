@@ -2,7 +2,7 @@
 title: Docker App Route Lock
 type: concept
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: concept-docker-app-route-lock
 source_paths:
   - ansible/docker_app_routes.py

@@ -2,10 +2,10 @@
 title: "Project Wiki"
 type: "index"
 status: "active"
-last_commit: "f2493eef7ef348ff5502bc891fb54ba28956792c"
-updated_at: "2026-04-17"
+last_commit: "90276285fffe9f167b3cef2d970e6e45f63cd36e"
+updated_at: "2026-04-19"
 page_count: 25
-coverage_percent: 100
+coverage_percent: 81
 ---
 
 # Project Wiki — git-llm-wiki
@@ -56,3 +56,30 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | Page | Status | Source |
 |---|---|---|
 | [Infrastructure Spec Entity](entities/infrastructure-spec.md) | active | infrastructure.yml, ansible/infrastructure_spec.py |
+
+## Not Yet Covered
+
+- `nixos/flake.lock` (227 lines)
+- `nixos/flake.nix` (50 lines)
+- `nixos/home/coder.nix` (27 lines)
+- `nixos/hosts/nixos/default.nix` (56 lines)
+- `nixos/modules/dev/apps.nix` (11 lines)
+- `nixos/modules/dev/base.nix` (42 lines)
+- `nixos/modules/dev/gui.nix` (15 lines)
+- `nixos/modules/dev/playwright.nix` (15 lines)
+- `nixos/modules/proxmox-image.nix` (26 lines)
+- `scripts/import_nixos_proxmox_template.sh` (122 lines)
+- `temp/proxmox-nixos-vm/checklist.md` (202 lines)
+- `temp/proxmox-nixos-vm/commands.md` (76 lines)
+- `temp/proxmox-nixos-vm/README.md` (38 lines)
+- `terraform/vm.tf` (113 lines)
+- `tests/test_inventory_contract.py` (69 lines)
+- `wiki/AGENTS.md` (56 lines)
+- `wiki/context.md` (122 lines)
+- `wiki/gitea-setup.md` (119 lines)
+- `wiki/hardware.md` (43 lines)
+- `wiki/internal-ca-trust.md` (96 lines)
+- `wiki/nas-setup.md` (211 lines)
+- `wiki/PASS_PLAN.md` (203 lines)
+- `wiki/pocket-id-sso-setup.md` (158 lines)
+- `wiki/proxmox-sso-pocket-id.md` (117 lines)

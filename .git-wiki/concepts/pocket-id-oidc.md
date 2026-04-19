@@ -2,7 +2,7 @@
 title: Pocket ID SSO / OIDC
 type: concept
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: concept-pocket-id-oidc
 source_paths:
   - ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2

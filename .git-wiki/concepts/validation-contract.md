@@ -2,7 +2,7 @@
 title: Validation and CI Contract
 type: concept
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 page_id: concept-validation-contract
 source_paths:
   - Makefile
