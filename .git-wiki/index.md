@@ -2,9 +2,9 @@
 title: "Project Wiki"
 type: "index"
 status: "active"
-last_commit: "90276285fffe9f167b3cef2d970e6e45f63cd36e"
+last_commit: "f9796233f7f9337fe90f6c27c6785f463c2eb238"
 updated_at: "2026-04-19"
-page_count: 25
+page_count: 26
 coverage_percent: 81
 ---
 
@@ -56,6 +56,12 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | Page | Status | Source |
 |---|---|---|
 | [Infrastructure Spec Entity](entities/infrastructure-spec.md) | active | infrastructure.yml, ansible/infrastructure_spec.py |
+
+## notes/ (1 pages)
+
+| Page | Status | Source |
+|---|---|---|
+| [Gitea + Repo Operational State (2026-04-19)](notes/gitea-repo-operational-state-2026-04-19.md) | active | ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2, ansible/group_vars/all/vars.yml, ansible/group_vars/all/vault.yml |
 
 ## Not Yet Covered
 

@@ -36,6 +36,8 @@ Pocket ID is a lightweight OIDC provider running on the `infra` host, serving as
 **Integration pattern — Gitea**:
 The `gitea-init` sidecar container registers Pocket ID as an OAuth2 auth source via `gitea admin auth add-oauth --provider openidConnect`. It uses the auto-discovery URL at `https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration` and requests `openid profile email` scopes. On subsequent runs, it updates the existing auth source instead of creating a duplicate.
 
+Operational note (as of 2026-04-19): the Pocket ID client secret and `vault_gitea_oidc_client_secret` must remain synchronized; a mismatch causes token exchange failures with `invalid client secret` during `/api/oidc/token`.
+
 **Integration pattern — OpenCloud**:
 Environment variables configure OIDC at the proxy level:
 - `OCIS_OIDC_ISSUER=https://auth.${PUBLIC_DOMAIN}`
@@ -65,3 +67,4 @@ Environment variables configure OIDC at the proxy level:
 - [Gitea](../features/gitea.md) — OIDC consumer with init-container setup
 - [OpenCloud](../features/opencloud.md) — OIDC consumer with auto-provisioning
 - [Traefik Proxy](../features/traefik-proxy.md) — routes `auth.${PUBLIC_DOMAIN}` with TLS
+- [Gitea + Repo Operational State (2026-04-19)](../notes/gitea-repo-operational-state-2026-04-19.md) — recent client-secret sync and git SSH notes

@@ -26,7 +26,7 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.1.115), providing a self-
 
 **Compose stack** (`apps/gitea/docker-compose.yml.j2`):
 - `db` — PostgreSQL 16 Alpine, credentials from vault (`vault_gitea_db_password`)
-- `gitea` — Gitea rootless image, depends on `db`, exposes port 3000
+- `gitea` — Gitea rootless image, depends on `db`, publishes ports 3000 (web UI) and 2222 (Git SSH)
 - `gitea-init` — init container that runs once after Gitea starts to configure Pocket ID OIDC auth source
 
 **Database**: Migrated from SQLite to PostgreSQL. The `gitea` service connects to `db:5432` with vault-sourced credentials. Data stored at `/data/gitea/postgres`.
@@ -39,6 +39,8 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.1.115), providing a self-
 
 **Version**: Pinned in `group_vars/all/vars.yml` (`gitea_version: "1.25.5-rootless"` as of 2026-04-17).
 
+**Operational state (2026-04-19)**: Git SSH is intentionally exposed on container/host port 2222 to support domain-based repository access once DNS and SSH routing align.
+
 ## Source References
 
 - [docker-compose.yml.j2](../../ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2) — compose template
@@ -49,3 +51,4 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.1.115), providing a self-
 - [Docker App Role](../features/docker-app-role.md) — handles compose deployment
 - [Pocket ID / OIDC](../concepts/pocket-id-oidc.md) — the SSO provider Gitea authenticates against
 - [OpenCloud](../features/opencloud.md) — also integrates with Pocket ID
+- [Gitea + Repo Operational State (2026-04-19)](../notes/gitea-repo-operational-state-2026-04-19.md) — runbook note for SSO/SSH state

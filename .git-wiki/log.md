@@ -2,7 +2,7 @@
 title: Wiki Operation Log
 type: log
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-19"
 ---
 
 # Wiki Operation Log
@@ -111,3 +111,10 @@ updated_at: "2026-04-17"
 - Affected: .git-wiki/.txn/txn-1776582212-18707/concepts/docker-app-route-lock.md,.git-wiki/.txn/txn-1776582212-18707/concepts/pocket-id-oidc.md .git-wiki/.txn/txn-1776582212-18707/concepts/single-source-of-truth.md,.git-wiki/.txn/txn-1776582212-18707/concepts/spec-validation.md .git-wiki/.txn/txn-1776582212-18707/concepts/validation-contract.md,.git-wiki/.txn/txn-1776582212-18707/entities/infrastructure-spec.md .git-wiki/.txn/txn-1776582212-18707/features/ansible-playbook-orchestration.md,.git-wiki/.txn/txn-1776582212-18707/features/gitea.md .git-wiki/.txn/txn-1776582212-18707/features/homepage-dashboard.md,.git-wiki/.txn/txn-1776582212-18707/features/immich.md .git-wiki/.txn/txn-1776582212-18707/features/inventory-plugin.md,.git-wiki/.txn/txn-1776582212-18707/features/opencloud.md .git-wiki/.txn/txn-1776582212-18707/features/opentofu-provisioning.md,.git-wiki/.txn/txn-1776582212-18707/features/operator-documentation-artifacts.md .git-wiki/.txn/txn-1776582212-18707/features/proxmox-host.md,.git-wiki/.txn/txn-1776582212-18707/features/technitium-dns.md .git-wiki/.txn/txn-1776582212-18707/features/traefik-proxy.md,.git-wiki/.txn/txn-1776582212-18707/flows/deploy-flow.md .git-wiki/.txn/txn-1776582212-18707/flows/docker-app-onboarding.md
 - Auto-ingest via --commit
 - Lint: ⚠ lint issues found — review output above
+
+## [2026-04-19] crystallize | gitea + repo operational state after SSO/SSH remediation (commit: c97541d)
+
+- Scope: targeted crystallization
+- Pages created: 1 (`notes/gitea-repo-operational-state-2026-04-19.md`)
+- Pages updated: 1 (`index.md` regenerated)
+- Notes: Captures working runtime state after Pocket ID client-secret sync, Gitea SSH port publication, and repository bootstrap to `coder/homelab` so future agents can reuse known-good assumptions.
