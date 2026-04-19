@@ -3,17 +3,29 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    opencode = {
+      url = "github:anomalyco/opencode/dev";
+      inputs.nixpkgs.follows = "nixpkgs";
+    }
     home-manager = {
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
-    zen-browser.url = "github:0xc000022070/zen-browser-flake";
-  };
+    zen-browser = {
+        url = "github:0xc000022070/zen-browser-flake";
+        inputs = {
+          # IMPORTANT: To ensure compatibility with the latest Firefox version, use nixpkgs-unstable.
+          nixpkgs.follows = "nixpkgs";
+          home-manager.follows = "home-manager";
+        };
+      };
+    };
 
   outputs = inputs@{
     self,
     nixpkgs,
+    nixpkgs-opencode,
     home-manager,
     nix-cachyos-kernel,
     zen-browser,
@@ -36,6 +48,7 @@
             nixpkgs.overlays = [
               nix-cachyos-kernel.overlays.pinned
               (final: prev: {
+                opencode = nixpkgs-opencode.legacyPackages.${prev.system}.opencode;
                 zen-browser = zen-browser.packages.${prev.system}.default;
               })
             ];
