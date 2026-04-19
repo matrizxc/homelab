@@ -35,6 +35,7 @@ services:
       - GITEA__oauth2__ENABLED=true
     ports:
       - "3000:3000"
+      - "2222:2222"
     volumes:
       - {{ gitea_root }}/data:/var/lib/gitea
       - {{ gitea_root }}/config:/etc/gitea
