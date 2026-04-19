@@ -29,7 +29,9 @@
     description = "Remote development user";
     extraGroups = [ "wheel" ];
     shell = pkgs.zsh;
-    openssh.authorizedKeys.keys = [];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGWyhIijVt8r7zGipLh9P6ZUjmGFmlfuzrQtG25L00IW homelab-ansible"
+    ];
   };
 
   security.sudo.wheelNeedsPassword = false;

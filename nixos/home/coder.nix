@@ -6,6 +6,9 @@
   programs.git = {
     enable = true;
     lfs.enable = true;
+    extraConfig = {
+      url."git@git.1110836.xyz:".insteadOf = "https://git.1110836.xyz/";
+    };
   };
 
   programs.direnv.enable = true;
@@ -23,5 +26,16 @@
     terminal = "screen-256color";
   };
 
-  programs.ssh.enable = true;
+  programs.ssh = {
+    enable = true;
+    matchBlocks = {
+      "git.1110836.xyz" = {
+        hostname = "192.168.1.115";
+        port = 2222;
+        user = "git";
+        identityFile = "~/.ssh/id_ed25519";
+        identitiesOnly = true;
+      };
+    };
+  };
 }
