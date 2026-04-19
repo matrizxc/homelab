@@ -41,6 +41,7 @@ ALLOWED_HOST_KEYS = {
     "ansible_roles",
     "bridge",
     "cloud_init_user",
+    "cpu_type",
     "cores",
     "datastore",
     "description",
@@ -291,6 +292,13 @@ def validate_infrastructure_config(
             if guest_type != "vm":
                 raise InfrastructureValidationError(
                     f"{host_path}.cloud_init_user is only valid for VM hosts"
+                )
+
+        if "cpu_type" in host:
+            _require_non_empty_string(host["cpu_type"], f"{host_path}.cpu_type")
+            if guest_type != "vm":
+                raise InfrastructureValidationError(
+                    f"{host_path}.cpu_type is only valid for VM hosts"
                 )
 
         if "mounts" in host:

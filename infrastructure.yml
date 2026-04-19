@@ -15,6 +15,7 @@
 #   ansible_common: true|false     # Whether to apply the common role (LXC only)
 #   template_vmid: 9000            # Required for guest_type: vm
 #   cloud_init_user: coder          # Optional cloud-init username for VM hosts
+#   cpu_type: host                  # Optional Proxmox VM CPU model (VM hosts only)
 #
 # Docker Compose deployment (docker_app):
 #   docker_app:                    # List of Docker Compose projects for this host
@@ -77,6 +78,7 @@ hosts:
     guest_type: vm
     template_vmid: 9000
     cloud_init_user: coder
+    cpu_type: host
     ip: 192.168.1.130
     vmid: 130
     description: NixOS VM with CachyOS kernel

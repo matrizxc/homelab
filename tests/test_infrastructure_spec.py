@@ -841,11 +841,29 @@ class TestGuestTypeValidation:
         result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
         assert result["hosts"]["testhost"]["cloud_init_user"] == "coder"
 
+    def test_accepts_cpu_type_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["cpu_type"] = "host"
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["cpu_type"] == "host"
+
     def test_rejects_cloud_init_user_on_lxc(self, minimal_config):
         minimal_config["hosts"]["testhost"]["cloud_init_user"] = "coder"
         with pytest.raises(
             InfrastructureValidationError,
             match="cloud_init_user is only valid for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_cpu_type_on_lxc(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["cpu_type"] = "host"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="cpu_type is only valid for VM hosts",
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 

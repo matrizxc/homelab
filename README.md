@@ -43,6 +43,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 Host-level Ansible behavior can be declared in `infrastructure.yml`:
 - `ansible_roles: [role1, role2]` — explicit role stack for that host (service-specific config like DNS records, Traefik config, etc.)
 - `ansible_common: true|false` — whether to run the `common` role for that host
+- `cpu_type: host|x86-64-v3|...` — optional Proxmox CPU model override for VM hosts (useful when software requires AVX/AVX2 in nested virtualization)
 - `docker_app: [...]` — list of Docker Compose projects to deploy (`source: git|compose_url|homelab_template`, env generation, optional volume creation, Homepage discovery metadata)
 
 Top-level spec behavior can also be declared in `infrastructure.yml`:
