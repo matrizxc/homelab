@@ -47,11 +47,13 @@ bind_mount_ownership:
     uid: 101000
     gid: 101000
 
-# LXC VMIDs managed by this host (used for SSH key injection)
+# Managed LXC VMIDs (used for SSH key injection and static ARP)
 lxc_vmids: >-
   {{
     infrastructure_config.hosts
     | dict2items
+    | rejectattr('value.group', 'equalto', 'proxmox_host')
+    | rejectattr('value.guest_type', 'equalto', 'vm')
     | selectattr('value.vmid', 'defined')
     | rejectattr('value.ip', 'equalto', 'dhcp')
     | map(attribute='value.vmid')

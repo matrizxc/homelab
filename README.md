@@ -1,17 +1,17 @@
 # Homelab Infrastructure as Code
 
 Proxmox VE homelab managed with **OpenTofu** (provisioning) + **Ansible** (configuration).
-All services deployed on **Debian 13 (Trixie)** LXCs.
+Services run on a mixed guest estate: **Debian 13 (Trixie) LXCs** + **NixOS VMs**.
 
 ## Architecture
 
 ```
-OpenTofu (creates LXCs)  →  Ansible (configures services)
-         ↓                            ↓
-   Proxmox API               SSH via ProxyJump (Proxmox bastion)
+OpenTofu (creates guests)  →  Ansible (configures LXC services)
+         ↓                               ↓
+   Proxmox API                  SSH via ProxyJump (Proxmox bastion)
 ```
 
-| LXC | IP | Service | Storage |
+| Guest | IP | Service | Storage |
 |---|---|---|---|
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
 | opencloud (111) | 192.168.1.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
@@ -55,12 +55,34 @@ Pull requests are gated by [.github/workflows/validate.yml](.github/workflows/va
 ## Prerequisites
 
 - [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6
+- [Nix](https://nixos.org/download/) with flakes enabled (`nix-command flakes`)
 - [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/) >= 9.0 (ansible-core >= 2.16)
 - SSH key access to Proxmox host (`ssh-copy-id root@192.168.1.100`)
+
+If Nix is not installed yet on macOS, install with the official installer:
+
+```bash
+curl -L https://install.determinate.systems/nix | sh -s -- install
+```
+
+Then open a new shell and verify:
+
+```bash
+nix --version
+```
 
 ## Quick Start
 
 ### 1. Provision LXCs
+
+Build and import NixOS VM template (only needed for VM hosts):
+
+```bash
+make nixos-template-build
+./scripts/import_nixos_proxmox_template.sh --node pve --template-vmid 9000 --artifact "result/vzdump-qemu-*.vma.zst"
+```
+
+Then provision guests with OpenTofu:
 
 ```bash
 make validate
@@ -244,10 +266,11 @@ To remove browser warnings for `.internal`, install the generated CA cert (`/opt
 ```
 homelab/
 ├── infrastructure.yml  # Declarative infrastructure spec — hosts, services, and role metadata
-├── terraform/          # OpenTofu — LXC provisioning
+├── terraform/          # OpenTofu — guest provisioning (LXC + VM)
 │   ├── main.tf         # Provider config + Debian template + locals (reads infrastructure.yml)
 │   ├── variables.tf    # Input variables
 │   ├── lxc.tf          # LXC definitions generated from infrastructure.yml
+│   ├── vm.tf           # VM definitions generated from infrastructure.yml
 │   ├── validation.tf   # Notes on canonical validation ownership
 │   └── outputs.tf      # Output IPs and VMIDs
 ├── ansible/            # Ansible — service configuration
@@ -290,7 +313,7 @@ homelab/
 │   ├── hardware.md      # Hardware inventory
 │   └── nas-setup.md     # Manual Samba setup guide (reference)
 ├── storage.md          # ZFS pool layout
-└── services.md         # Service + LXC inventory
+└── services.md         # Service + guest inventory
 ```
 
 ## Documentation
@@ -302,5 +325,5 @@ homelab/
 - `generated/` — Machine-readable service/host/DNS/mount maps plus generated runbooks
 - `wiki/hardware.md` — Physical hardware inventory
 - `storage.md` — ZFS pools, datasets, Proxmox datastores
-- `services.md` — LXC inventory, service roadmap, backup strategy
+- `services.md` — Guest inventory, service roadmap, backup strategy
 - `wiki/nas-setup.md` — Step-by-step manual Samba setup guide (reference)

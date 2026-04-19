@@ -29,18 +29,26 @@ class TestTopLevelValidation:
 
     def test_rejects_unknown_top_level_key(self, minimal_config):
         minimal_config["unknown_key"] = "oops"
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown_key"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown_key"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    @pytest.mark.parametrize("missing_key", ["domain", "gateway", "subnet", "dns_server", "hosts"])
+    @pytest.mark.parametrize(
+        "missing_key", ["domain", "gateway", "subnet", "dns_server", "hosts"]
+    )
     def test_rejects_missing_required_top_level_key(self, minimal_config, missing_key):
         del minimal_config[missing_key]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys"):
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_empty_domain(self, minimal_config):
         minimal_config["domain"] = "  "
-        with pytest.raises(InfrastructureValidationError, match="domain.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="domain.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_invalid_gateway(self, minimal_config):
@@ -73,28 +81,38 @@ class TestTopLevelValidation:
 class TestHostValidation:
     def test_rejects_non_mapping_hosts(self, minimal_config):
         minimal_config["hosts"] = "not a mapping"
-        with pytest.raises(InfrastructureValidationError, match="hosts.*must be a mapping"):
+        with pytest.raises(
+            InfrastructureValidationError, match="hosts.*must be a mapping"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_unknown_host_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["unknown_field"] = True
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown_field"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown_field"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     @pytest.mark.parametrize("missing_key", ["description", "group", "ip", "services"])
     def test_rejects_missing_required_host_key(self, minimal_config, missing_key):
         del minimal_config["hosts"]["testhost"][missing_key]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys"):
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_empty_description(self, minimal_config):
         minimal_config["hosts"]["testhost"]["description"] = ""
-        with pytest.raises(InfrastructureValidationError, match="description.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="description.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_group(self, minimal_config):
         minimal_config["hosts"]["testhost"]["group"] = "  "
-        with pytest.raises(InfrastructureValidationError, match="group.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="group.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_ip(self, minimal_config):
@@ -116,14 +134,19 @@ class TestHostValidation:
         minimal_config["hosts"]["testhost"]["ip"] = "dhcp"
         del minimal_config["hosts"]["testhost"]["vmid"]
         del minimal_config["hosts"]["testhost"]["ansible_roles"]
-        with pytest.raises(InfrastructureValidationError, match="services must be empty when ip is dhcp"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="services must be empty when ip is dhcp",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_dhcp_with_roles(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ip"] = "dhcp"
         del minimal_config["hosts"]["testhost"]["vmid"]
         minimal_config["hosts"]["testhost"]["services"] = {}
-        with pytest.raises(InfrastructureValidationError, match="ansible_roles requires a static ip"):
+        with pytest.raises(
+            InfrastructureValidationError, match="ansible_roles requires a static ip"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_duplicate_ips(self, minimal_config):
@@ -155,12 +178,16 @@ class TestHostValidation:
         del minimal_config["hosts"]["testhost"]["vmid"]
         # proxmox_host needs ansible_roles
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["proxmox-host"]
-        result = validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
+        result = validate_infrastructure_config(
+            minimal_config, "spec.yml", {"proxmox-host"}
+        )
         assert result is not None
 
         # Now add vmid — should fail
         minimal_config["hosts"]["testhost"]["vmid"] = 999
-        with pytest.raises(InfrastructureValidationError, match="vmid is not valid for proxmox_host"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid is not valid for proxmox_host"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
 
     def test_rejects_ansible_common_on_proxmox_host(self, minimal_config):
@@ -168,51 +195,70 @@ class TestHostValidation:
         del minimal_config["hosts"]["testhost"]["vmid"]
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["proxmox-host"]
         minimal_config["hosts"]["testhost"]["ansible_common"] = True
-        with pytest.raises(InfrastructureValidationError, match="ansible_common can only be true for LXC"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="ansible_common can only be true for LXC",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
 
     def test_rejects_missing_vmid_for_lxc(self, minimal_config):
         del minimal_config["hosts"]["testhost"]["vmid"]
-        with pytest.raises(InfrastructureValidationError, match="vmid is required for managed LXC"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid is required for managed guest"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_proxmox_host_without_roles(self, minimal_config):
         minimal_config["hosts"]["testhost"]["group"] = "proxmox_host"
         del minimal_config["hosts"]["testhost"]["vmid"]
         del minimal_config["hosts"]["testhost"]["ansible_roles"]
-        with pytest.raises(InfrastructureValidationError, match="must declare ansible_roles"):
+        with pytest.raises(
+            InfrastructureValidationError, match="must declare ansible_roles"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_lxc_with_no_work(self, minimal_config):
         """LXC host with no roles and ansible_common: false should fail."""
         minimal_config["hosts"]["testhost"]["ansible_roles"] = []
         minimal_config["hosts"]["testhost"]["ansible_common"] = False
-        with pytest.raises(InfrastructureValidationError, match="resolves to no Ansible work"):
+        with pytest.raises(
+            InfrastructureValidationError, match="resolves to no Ansible work"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_negative_vmid(self, minimal_config):
         minimal_config["hosts"]["testhost"]["vmid"] = -1
-        with pytest.raises(InfrastructureValidationError, match="vmid.*positive integer"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid.*positive integer"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_zero_vmid(self, minimal_config):
         minimal_config["hosts"]["testhost"]["vmid"] = 0
-        with pytest.raises(InfrastructureValidationError, match="vmid.*positive integer"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid.*positive integer"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_bool_vmid(self, minimal_config):
         minimal_config["hosts"]["testhost"]["vmid"] = True
-        with pytest.raises(InfrastructureValidationError, match="vmid.*positive integer"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid.*positive integer"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_negative_ram(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ram"] = -1
-        with pytest.raises(InfrastructureValidationError, match="ram.*positive integer"):
+        with pytest.raises(
+            InfrastructureValidationError, match="ram.*positive integer"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_bool_for_privileged(self, minimal_config):
         minimal_config["hosts"]["testhost"]["privileged"] = "yes"
-        with pytest.raises(InfrastructureValidationError, match="privileged.*true or false"):
+        with pytest.raises(
+            InfrastructureValidationError, match="privileged.*true or false"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
 
@@ -224,13 +270,17 @@ class TestHostValidation:
 class TestServiceValidation:
     def test_rejects_unknown_service_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"]["unknown"] = True
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     @pytest.mark.parametrize("missing_key", ["description", "port", "proto"])
     def test_rejects_missing_required_service_key(self, minimal_config, missing_key):
         del minimal_config["hosts"]["testhost"]["services"]["web"][missing_key]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys"):
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_proto(self, minimal_config):
@@ -245,17 +295,24 @@ class TestServiceValidation:
             "proto": "dns",
             "proxy": True,
         }
-        with pytest.raises(InfrastructureValidationError, match="proxy is only supported for http/https"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="proxy is only supported for http/https",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_proxy_hostname_without_proxy(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"]["proxy_hostname"] = "app"
-        with pytest.raises(InfrastructureValidationError, match="proxy_hostname requires proxy: true"):
+        with pytest.raises(
+            InfrastructureValidationError, match="proxy_hostname requires proxy: true"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_tls_without_proxy(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"]["tls"] = "dns"
-        with pytest.raises(InfrastructureValidationError, match="tls requires proxy: true"):
+        with pytest.raises(
+            InfrastructureValidationError, match="tls requires proxy: true"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_tls_mode(self, minimal_config):
@@ -266,17 +323,23 @@ class TestServiceValidation:
 
     def test_rejects_empty_icon(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"]["icon"] = "  "
-        with pytest.raises(InfrastructureValidationError, match="icon.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="icon.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_zero_port(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"]["port"] = 0
-        with pytest.raises(InfrastructureValidationError, match="port.*positive integer"):
+        with pytest.raises(
+            InfrastructureValidationError, match="port.*positive integer"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_mapping_services(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"] = "not a mapping"
-        with pytest.raises(InfrastructureValidationError, match="services must be a mapping"):
+        with pytest.raises(
+            InfrastructureValidationError, match="services must be a mapping"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
 
@@ -292,33 +355,41 @@ class TestMountValidation:
             {"host": "/mnt/data", "lxc": "/data"}
         ]
         # Validator checks vmid-required before mounts, so that error fires first
-        with pytest.raises(InfrastructureValidationError, match="vmid is required for managed LXC"):
+        with pytest.raises(
+            InfrastructureValidationError, match="vmid is required for managed guest"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_list_mounts(self, minimal_config):
         minimal_config["hosts"]["testhost"]["mounts"] = "not a list"
-        with pytest.raises(InfrastructureValidationError, match="mounts must be a list"):
+        with pytest.raises(
+            InfrastructureValidationError, match="mounts must be a list"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_unknown_mount_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["mounts"] = [
             {"host": "/mnt/data", "lxc": "/data", "extra": True}
         ]
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*extra"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*extra"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_missing_mount_key(self, minimal_config):
         minimal_config["hosts"]["testhost"]["mounts"] = [
             {"host": "/mnt/data"}  # missing lxc
         ]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys"):
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_host_path(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["mounts"] = [
-            {"host": "", "lxc": "/data"}
-        ]
-        with pytest.raises(InfrastructureValidationError, match="host.*non-empty string"):
+        minimal_config["hosts"]["testhost"]["mounts"] = [{"host": "", "lxc": "/data"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="host.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
 
@@ -333,7 +404,10 @@ class TestDockerAppValidation:
         del minimal_config["hosts"]["testhost"]["vmid"]
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["proxmox-host"]
         minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
-        with pytest.raises(InfrastructureValidationError, match="docker_app is not valid for proxmox_host"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="docker_app is not valid for proxmox_host",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
 
     def test_rejects_docker_app_with_dhcp(self, minimal_config):
@@ -343,24 +417,36 @@ class TestDockerAppValidation:
         minimal_config["hosts"]["testhost"]["services"] = {}
         minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
         minimal_config["hosts"]["testhost"]["ansible_common"] = True
-        with pytest.raises(InfrastructureValidationError, match="docker_app requires a static ip"):
+        with pytest.raises(
+            InfrastructureValidationError, match="docker_app requires a static ip"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_rejects_empty_docker_app_list(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = []
-        with pytest.raises(InfrastructureValidationError, match="docker_app must not be empty"):
+        with pytest.raises(
+            InfrastructureValidationError, match="docker_app must not be empty"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_list_docker_app(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = "not a list"
-        with pytest.raises(InfrastructureValidationError, match="docker_app must be a list"):
+        with pytest.raises(
+            InfrastructureValidationError, match="docker_app must be a list"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_docker_app_without_name(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"source": "compose_url", "compose_url": "https://example.com/compose.yml", "sha256": "a" * 64}
+            {
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+            }
         ]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys.*name"):
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys.*name"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_unknown_source(self, minimal_config):
@@ -370,14 +456,16 @@ class TestDockerAppValidation:
                 "source": "invalid",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="source must be one of"):
+        with pytest.raises(
+            InfrastructureValidationError, match="source must be one of"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_docker_app_without_source(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {"name": "app"}
-        ]
-        with pytest.raises(InfrastructureValidationError, match="missing required keys.*source"):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="missing required keys.*source"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_git_repo_url(self, minimal_config):
@@ -390,7 +478,10 @@ class TestDockerAppValidation:
                 "compose_path": "deploy/docker-compose.yml",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="repo_url must be an https://, ssh://, or git@ URL"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="repo_url must be an https://, ssh://, or git@ URL",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_https_compose_url(self, minimal_config):
@@ -402,7 +493,9 @@ class TestDockerAppValidation:
                 "sha256": "a" * 64,
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_url must be a full HTTPS URL"):
+        with pytest.raises(
+            InfrastructureValidationError, match="compose_url must be a full HTTPS URL"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_sha256(self, minimal_config):
@@ -414,7 +507,10 @@ class TestDockerAppValidation:
                 "sha256": "not-a-digest",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="sha256 must be a 64-character lowercase sha256 digest"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="sha256 must be a 64-character lowercase sha256 digest",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_duplicate_app_names(self, minimal_config):
@@ -432,7 +528,9 @@ class TestDockerAppValidation:
                 "sha256": "b" * 64,
             },
         ]
-        with pytest.raises(InfrastructureValidationError, match="name 'app' duplicates"):
+        with pytest.raises(
+            InfrastructureValidationError, match="name 'app' duplicates"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_unknown_docker_app_key(self, minimal_config):
@@ -445,7 +543,9 @@ class TestDockerAppValidation:
                 "unknown": True,
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_mapping_env(self, minimal_config):
@@ -458,7 +558,9 @@ class TestDockerAppValidation:
                 "env": "not a mapping",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="env must be a mapping"):
+        with pytest.raises(
+            InfrastructureValidationError, match="env must be a mapping"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_env_key(self, minimal_config):
@@ -471,7 +573,9 @@ class TestDockerAppValidation:
                 "env": {"": "value"},
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="env keys must be non-empty strings"):
+        with pytest.raises(
+            InfrastructureValidationError, match="env keys must be non-empty strings"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_scalar_env_value(self, minimal_config):
@@ -484,7 +588,9 @@ class TestDockerAppValidation:
                 "env": {"KEY": {"nested": True}},
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="env.KEY must be a scalar value"):
+        with pytest.raises(
+            InfrastructureValidationError, match="env.KEY must be a scalar value"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_string_in_volumes(self, minimal_config):
@@ -497,7 +603,9 @@ class TestDockerAppValidation:
                 "volumes": [123],
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="volumes.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="volumes.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_compose_flags(self, minimal_config):
@@ -510,7 +618,9 @@ class TestDockerAppValidation:
                 "compose_flags": "  ",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_flags.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="compose_flags.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_invalid_compose_path(self, minimal_config):
@@ -523,7 +633,10 @@ class TestDockerAppValidation:
                 "compose_path": "../docker-compose.yml",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="compose_path must stay within the checked-out repository"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="compose_path must stay within the checked-out repository",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_source_specific_conflicts(self, minimal_config):
@@ -537,7 +650,10 @@ class TestDockerAppValidation:
                 "compose_url": "https://example.com/compose.yml",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="source-specific settings conflict with"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="source-specific settings conflict with",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_accepts_valid_compose_url_app(self, minimal_config):
@@ -671,10 +787,157 @@ class TestDockerAppValidation:
                 "compose_template": "apps/nonexistent/docker-compose.yml.j2",
             }
         ]
-        with pytest.raises(InfrastructureValidationError, match="references missing template"):
+        with pytest.raises(
+            InfrastructureValidationError, match="references missing template"
+        ):
             validate_infrastructure_config(
                 minimal_config, "spec.yml", SAMBA_ROLES, templates_dir
             )
+
+
+class TestGuestTypeValidation:
+    def test_accepts_vm_guest_with_template_vmid(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["guest_type"] == "vm"
+
+    def test_rejects_invalid_guest_type(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["guest_type"] = "invalid"
+        with pytest.raises(
+            InfrastructureValidationError, match="guest_type must be one of"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_vm_missing_template_vmid(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="template_vmid is required for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_template_vmid_on_lxc(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["template_vmid"] = 9000
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="template_vmid is only valid for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_accepts_cloud_init_user_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["cloud_init_user"] = "coder"
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["cloud_init_user"] == "coder"
+
+    def test_rejects_cloud_init_user_on_lxc(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["cloud_init_user"] = "coder"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="cloud_init_user is only valid for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_mounts_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["mounts"] = [{"host": "/mnt/data", "lxc": "/data"}]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="mounts is only valid for managed LXC hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_docker_app_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["docker_app"] = [
+            {
+                "name": "app",
+                "source": "git",
+                "repo_url": "https://example.com/repo.git",
+                "ref": "main",
+            }
+        ]
+        with pytest.raises(
+            InfrastructureValidationError, match="docker_app is not valid for VM hosts"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_ansible_common_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = True
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="ansible_common can only be true for LXC",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_privileged_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["privileged"] = False
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="privileged is only valid for LXC hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_nesting_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["nesting"] = True
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="nesting is only valid for LXC hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_template_vmid_for_proxmox_host(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["group"] = "proxmox_host"
+        host["ansible_roles"] = ["proxmox-host"]
+        host["template_vmid"] = 9000
+        del host["vmid"]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="template_vmid is not valid for proxmox_host entries",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
+
+    def test_vm_can_have_no_ansible_work(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["guest_type"] == "vm"
 
     def test_rejects_path_traversal_in_compose_template(self, minimal_config, tmp_path):
         templates_dir = tmp_path / "templates"
@@ -701,26 +964,34 @@ class TestDockerAppValidation:
 class TestBookmarkValidation:
     def test_rejects_unknown_homepage_key(self, minimal_config):
         minimal_config["homepage"] = {"unknown": True}
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_non_list_bookmarks(self, minimal_config):
         minimal_config["homepage"] = {"bookmarks": "not a list"}
-        with pytest.raises(InfrastructureValidationError, match="bookmarks must be a list"):
+        with pytest.raises(
+            InfrastructureValidationError, match="bookmarks must be a list"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_bookmark_referencing_unknown_host(self, minimal_config):
         minimal_config["homepage"] = {
             "bookmarks": [{"host": "nonexistent", "service": "web"}]
         }
-        with pytest.raises(InfrastructureValidationError, match="references unknown host"):
+        with pytest.raises(
+            InfrastructureValidationError, match="references unknown host"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_bookmark_referencing_unknown_service(self, minimal_config):
         minimal_config["homepage"] = {
             "bookmarks": [{"host": "testhost", "service": "nonexistent"}]
         }
-        with pytest.raises(InfrastructureValidationError, match="references unknown service"):
+        with pytest.raises(
+            InfrastructureValidationError, match="references unknown service"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_bookmark_for_non_http_non_proxied_service(self, minimal_config):
@@ -732,7 +1003,10 @@ class TestBookmarkValidation:
         minimal_config["homepage"] = {
             "bookmarks": [{"host": "testhost", "service": "smb"}]
         }
-        with pytest.raises(InfrastructureValidationError, match="must reference an http/https service or a proxied service"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="must reference an http/https service or a proxied service",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_accepts_bookmark_for_proxied_service(self, minimal_config):
@@ -748,7 +1022,9 @@ class TestBookmarkValidation:
         minimal_config["homepage"] = {
             "bookmarks": [{"host": "testhost", "service": "web", "unknown": True}]
         }
-        with pytest.raises(InfrastructureValidationError, match="unsupported keys.*unknown"):
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_rejects_empty_bookmark_name(self, minimal_config):
@@ -756,7 +1032,9 @@ class TestBookmarkValidation:
         minimal_config["homepage"] = {
             "bookmarks": [{"host": "testhost", "service": "web", "name": "  "}]
         }
-        with pytest.raises(InfrastructureValidationError, match="name.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="name.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
 
@@ -768,7 +1046,10 @@ class TestBookmarkValidation:
 class TestRoleValidation:
     def test_rejects_missing_role_reference(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["nonexistent-role"]
-        with pytest.raises(InfrastructureValidationError, match="references missing roles.*nonexistent-role"):
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="references missing roles.*nonexistent-role",
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
     def test_accepts_valid_role_reference(self, minimal_config):
@@ -778,7 +1059,9 @@ class TestRoleValidation:
 
     def test_rejects_duplicate_roles(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["samba", "samba"]
-        with pytest.raises(InfrastructureValidationError, match="duplicate role 'samba'"):
+        with pytest.raises(
+            InfrastructureValidationError, match="duplicate role 'samba'"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", {"samba"})
 
     def test_rejects_empty_role_string(self, minimal_config):
@@ -805,7 +1088,9 @@ class TestRoleValidation:
 class TestDnsServersValidation:
     def test_rejects_invalid_dns_server_entry(self, minimal_config):
         minimal_config["hosts"]["testhost"]["dns_servers"] = ["not-an-ip"]
-        with pytest.raises(InfrastructureValidationError, match="dns_servers.*valid IP"):
+        with pytest.raises(
+            InfrastructureValidationError, match="dns_servers.*valid IP"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
     def test_accepts_valid_dns_servers(self, minimal_config):
@@ -827,5 +1112,7 @@ class TestTagsValidation:
 
     def test_rejects_empty_tag_string(self, minimal_config):
         minimal_config["hosts"]["testhost"]["tags"] = ["valid", ""]
-        with pytest.raises(InfrastructureValidationError, match="tags.*non-empty string"):
+        with pytest.raises(
+            InfrastructureValidationError, match="tags.*non-empty string"
+        ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)

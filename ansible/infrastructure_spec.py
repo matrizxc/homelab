@@ -40,12 +40,14 @@ ALLOWED_HOST_KEYS = {
     "ansible_common",
     "ansible_roles",
     "bridge",
+    "cloud_init_user",
     "cores",
     "datastore",
     "description",
     "disk",
     "dns_servers",
     "docker_app",
+    "guest_type",
     "group",
     "interface_name",
     "ip",
@@ -57,6 +59,7 @@ ALLOWED_HOST_KEYS = {
     "start_on_boot",
     "swap",
     "tags",
+    "template_vmid",
     "vmid",
 }
 REQUIRED_HOST_KEYS = {
@@ -96,6 +99,7 @@ ALLOWED_DOCKER_APP_KEYS = {
 REQUIRED_DOCKER_APP_KEYS = {"name", "source"}
 ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
 ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
+ALLOWED_GUEST_TYPES = {"lxc", "vm"}
 
 
 def load_infrastructure_config(
@@ -107,9 +111,7 @@ def load_infrastructure_config(
     try:
         raw = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
-        raise InfrastructureValidationError(
-            f"{spec_path} does not exist"
-        ) from exc
+        raise InfrastructureValidationError(f"{spec_path} does not exist") from exc
     except yaml.YAMLError as exc:
         raise InfrastructureValidationError(
             f"{spec_path} is not valid YAML: {exc}"
@@ -161,6 +163,13 @@ def validate_infrastructure_config(
         _require_non_empty_string(host["description"], f"{host_path}.description")
         group = _require_non_empty_string(host["group"], f"{host_path}.group")
         ip_value = _validate_ip_or_dhcp(host["ip"], f"{host_path}.ip")
+        guest_type = str(host.get("guest_type", "lxc")).strip().lower()
+        if guest_type not in ALLOWED_GUEST_TYPES:
+            raise InfrastructureValidationError(
+                f"{host_path}.guest_type must be one of "
+                f"{', '.join(sorted(ALLOWED_GUEST_TYPES))}"
+            )
+        host["guest_type"] = guest_type
 
         if ip_value != "dhcp":
             if ip_value in static_ips:
@@ -177,11 +186,14 @@ def validate_infrastructure_config(
                 )
             vmids[vmid] = host_path
 
+        if "template_vmid" in host:
+            _validate_positive_int(host["template_vmid"], f"{host_path}.template_vmid")
+
         if "ansible_common" in host:
             ansible_common = _validate_bool(
                 host["ansible_common"], f"{host_path}.ansible_common"
             )
-            if group == "proxmox_host" and ansible_common:
+            if (guest_type != "lxc" or group == "proxmox_host") and ansible_common:
                 raise InfrastructureValidationError(
                     f"{host_path}.ansible_common can only be true for LXC hosts"
                 )
@@ -210,13 +222,34 @@ def validate_infrastructure_config(
                 )
         elif group != "proxmox_host" and "vmid" not in host:
             raise InfrastructureValidationError(
-                f"{host_path}.vmid is required for managed LXC hosts"
+                f"{host_path}.vmid is required for managed guest hosts"
             )
 
         if group == "proxmox_host" and "vmid" in host:
             raise InfrastructureValidationError(
                 f"{host_path}.vmid is not valid for proxmox_host entries"
             )
+
+        if group == "proxmox_host" and guest_type != "lxc":
+            raise InfrastructureValidationError(
+                f"{host_path}.guest_type must be lxc for proxmox_host entries"
+            )
+
+        if group == "proxmox_host" and "template_vmid" in host:
+            raise InfrastructureValidationError(
+                f"{host_path}.template_vmid is not valid for proxmox_host entries"
+            )
+
+        if guest_type != "vm" and "template_vmid" in host:
+            raise InfrastructureValidationError(
+                f"{host_path}.template_vmid is only valid for VM hosts"
+            )
+
+        if group != "proxmox_host" and guest_type == "vm" and "vmid" in host:
+            if "template_vmid" not in host:
+                raise InfrastructureValidationError(
+                    f"{host_path}.template_vmid is required for VM hosts"
+                )
 
         if "tags" in host:
             _validate_string_list(host["tags"], f"{host_path}.tags")
@@ -232,22 +265,44 @@ def validate_infrastructure_config(
             if field in host:
                 _validate_positive_int(host[field], f"{host_path}.{field}")
 
-        for field in ("privileged", "start_on_boot", "nesting"):
+        for field in ("start_on_boot",):
             if field in host:
                 _validate_bool(host[field], f"{host_path}.{field}")
+
+        if guest_type == "lxc":
+            for field in ("privileged", "nesting"):
+                if field in host:
+                    _validate_bool(host[field], f"{host_path}.{field}")
+        else:
+            for field in ("privileged", "nesting"):
+                if field in host:
+                    raise InfrastructureValidationError(
+                        f"{host_path}.{field} is only valid for LXC hosts"
+                    )
 
         for field in ("bridge", "datastore", "interface_name"):
             if field in host:
                 _require_non_empty_string(host[field], f"{host_path}.{field}")
 
+        if "cloud_init_user" in host:
+            _require_non_empty_string(
+                host["cloud_init_user"], f"{host_path}.cloud_init_user"
+            )
+            if guest_type != "vm":
+                raise InfrastructureValidationError(
+                    f"{host_path}.cloud_init_user is only valid for VM hosts"
+                )
+
         if "mounts" in host:
-            if "vmid" not in host:
+            if guest_type != "lxc":
                 raise InfrastructureValidationError(
                     f"{host_path}.mounts is only valid for managed LXC hosts"
                 )
             mounts = host["mounts"]
             if not isinstance(mounts, list):
-                raise InfrastructureValidationError(f"{host_path}.mounts must be a list")
+                raise InfrastructureValidationError(
+                    f"{host_path}.mounts must be a list"
+                )
             for index, mount in enumerate(mounts):
                 mount_path = f"{host_path}.mounts[{index}]"
                 mount_spec = _expect_mapping(mount, mount_path)
@@ -260,6 +315,10 @@ def validate_infrastructure_config(
             if group == "proxmox_host":
                 raise InfrastructureValidationError(
                     f"{host_path}.docker_app is not valid for proxmox_host entries"
+                )
+            if guest_type == "vm":
+                raise InfrastructureValidationError(
+                    f"{host_path}.docker_app is not valid for VM hosts"
                 )
             if ip_value == "dhcp":
                 raise InfrastructureValidationError(
@@ -383,9 +442,7 @@ def validate_infrastructure_config(
                         )
 
                 if "volumes" in app_spec:
-                    _validate_string_list(
-                        app_spec["volumes"], f"{app_path}.volumes"
-                    )
+                    _validate_string_list(app_spec["volumes"], f"{app_path}.volumes")
 
                 if "compose_flags" in app_spec:
                     _require_non_empty_string(
@@ -414,7 +471,9 @@ def validate_infrastructure_config(
 
         services = host["services"]
         if not isinstance(services, dict):
-            raise InfrastructureValidationError(f"{host_path}.services must be a mapping")
+            raise InfrastructureValidationError(
+                f"{host_path}.services must be a mapping"
+            )
         for service_name, raw_service in services.items():
             service_path = f"{host_path}.services.{service_name}"
             service = _expect_mapping(raw_service, service_path)
@@ -449,7 +508,9 @@ def validate_infrastructure_config(
                     )
 
             if "tls" in service:
-                tls_mode = _require_non_empty_string(service["tls"], f"{service_path}.tls")
+                tls_mode = _require_non_empty_string(
+                    service["tls"], f"{service_path}.tls"
+                )
                 if tls_mode not in ALLOWED_TLS_MODES:
                     raise InfrastructureValidationError(
                         f"{service_path}.tls must be one of "
@@ -476,7 +537,8 @@ def validate_infrastructure_config(
                 )
 
             if (
-                group != "proxmox_host"
+                guest_type == "lxc"
+                and group != "proxmox_host"
                 and not resolved_roles
                 and not bool(host.get("ansible_common", True))
             ):
@@ -487,9 +549,7 @@ def validate_infrastructure_config(
             resolved_roles_by_host[hostname] = resolved_roles
 
     docker_hosts = [
-        hostname
-        for hostname, host in hosts.items()
-        if bool(host.get("docker_app"))
+        hostname for hostname, host in hosts.items() if bool(host.get("docker_app"))
     ]
     if docker_hosts:
         homepage_hosts = sorted(
@@ -557,10 +617,9 @@ def validate_infrastructure_config(
                     host_services[bookmark_service],
                     f"{source_path}.hosts.{bookmark_host}.services.{bookmark_service}",
                 )
-                if (
-                    not bool(selected_service.get("proxy"))
-                    and selected_service["proto"] not in {"http", "https"}
-                ):
+                if not bool(selected_service.get("proxy")) and selected_service[
+                    "proto"
+                ] not in {"http", "https"}:
                     raise InfrastructureValidationError(
                         f"{bookmark_path}.service must reference an http/https service "
                         "or a proxied service"
@@ -591,7 +650,9 @@ def _reject_unknown_keys(
         )
 
 
-def _require_keys(mapping: dict[str, Any], required_keys: set[str], context: str) -> None:
+def _require_keys(
+    mapping: dict[str, Any], required_keys: set[str], context: str
+) -> None:
     missing_keys = sorted(key for key in required_keys if key not in mapping)
     if missing_keys:
         raise InfrastructureValidationError(
@@ -622,7 +683,9 @@ def _validate_ip_address(value: Any, context: str) -> str:
     try:
         ipaddress.ip_address(ip_text)
     except ValueError as exc:
-        raise InfrastructureValidationError(f"{context} must be a valid IP address") from exc
+        raise InfrastructureValidationError(
+            f"{context} must be a valid IP address"
+        ) from exc
     return ip_text
 
 
@@ -647,7 +710,10 @@ def _validate_subnet(value: Any, context: str) -> str:
 def _validate_string_list(value: Any, context: str) -> list[str]:
     if not isinstance(value, list):
         raise InfrastructureValidationError(f"{context} must be a list")
-    return [_require_non_empty_string(item, f"{context}[{index}]") for index, item in enumerate(value)]
+    return [
+        _require_non_empty_string(item, f"{context}[{index}]")
+        for index, item in enumerate(value)
+    ]
 
 
 def _validate_env_value(value: Any, context: str) -> Any:

@@ -15,3 +15,9 @@ variable "node_name" {
   type        = string
   default     = "pve"
 }
+
+variable "ssh_public_key_path" {
+  description = "Path to SSH public key for VM cloud-init user"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}

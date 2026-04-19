@@ -4,3 +4,4 @@
 proxmox_endpoint = "https://192.168.1.100:8006"
 proxmox_password = "YOUR_PROXMOX_ROOT_PASSWORD"
 node_name        = "pve"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"

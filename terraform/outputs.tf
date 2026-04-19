@@ -8,6 +8,16 @@ locals {
     for hostname, container in proxmox_virtual_environment_container.lxc :
     hostname => container.vm_id
   }
+
+  vm_ips = {
+    for hostname, vm in proxmox_virtual_environment_vm.vm :
+    hostname => split("/", vm.initialization[0].ip_config[0].ipv4[0].address)[0]
+  }
+
+  vm_vmids = {
+    for hostname, vm in proxmox_virtual_environment_vm.vm :
+    hostname => vm.vm_id
+  }
 }
 
 output "lxc_ips" {
@@ -18,6 +28,16 @@ output "lxc_ips" {
 output "lxc_vmids" {
   description = "LXC VMIDs keyed by hostname"
   value       = local.lxc_vmids
+}
+
+output "vm_ips" {
+  description = "VM IP addresses keyed by hostname"
+  value       = local.vm_ips
+}
+
+output "vm_vmids" {
+  description = "VM VMIDs keyed by hostname"
+  value       = local.vm_vmids
 }
 
 # Backward-compatible outputs
@@ -70,4 +90,3 @@ output "infra_vmid" {
   description = "Infrastructure LXC VMID"
   value       = try(local.lxc_vmids.infra, null)
 }
-

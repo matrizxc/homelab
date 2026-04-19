@@ -29,6 +29,8 @@
 - name: Configure LXC role stacks
   hosts: lxc
   tasks:
+    # VM guests are provisioned via OpenTofu and configured via NixOS modules/flake.
+    # This play intentionally targets only LXC guests.
     - name: Apply common role for managed LXC
       include_role:
         name: common

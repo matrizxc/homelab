@@ -1,8 +1,8 @@
-# Services & LXC Inventory
+# Services & Guest Inventory
 
 *Last updated: 2026-04-12*
 
-## Active LXCs
+## Active Guests
 
 | VMID | Name | OS | Storage | RAM | Cores | IP | Purpose |
 |---|---|---|---|---|---|---|---|

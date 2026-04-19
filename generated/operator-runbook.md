@@ -4,7 +4,7 @@
 
 ## Current Scope
 
-- Managed hosts: 8
+- Managed hosts: 9
 - Declared services: 6
 - Docker routes: 6
 - Homepage bookmarks: 1

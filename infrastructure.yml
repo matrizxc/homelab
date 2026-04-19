@@ -2,7 +2,7 @@
 # infrastructure.yml — Declarative homelab infrastructure spec
 # =============================================================================
 # Everything reads from this file:
-#   - OpenTofu                   → provisions LXCs with the declared IPs/VMIDs
+#   - OpenTofu                   → provisions guests with the declared IPs/VMIDs
 #   - Ansible inventory plugin   → derives hosts/groups and validates role stacks
 #   - docker-app role            → deploys Docker Compose projects from git, pinned compose URLs, or homelab templates
 #   - Technitium role            → creates DNS A records via HTTP API
@@ -10,8 +10,11 @@
 #   - Traefik role               → generates reverse proxy routes
 #
 # Host-level Ansible controls:
+#   guest_type: lxc|vm             # Optional, defaults to lxc
 #   ansible_roles: [role1, role2]  # Explicit role stack for this host
 #   ansible_common: true|false     # Whether to apply the common role (LXC only)
+#   template_vmid: 9000            # Required for guest_type: vm
+#   cloud_init_user: coder          # Optional cloud-init username for VM hosts
 #
 # Docker Compose deployment (docker_app):
 #   docker_app:                    # List of Docker Compose projects for this host
@@ -67,6 +70,23 @@ hosts:
     vmid: 100
     description: Tailscale subnet router
     group: network
+    ansible_roles: []
+    services: {}
+
+  nixos:
+    guest_type: vm
+    template_vmid: 9000
+    cloud_init_user: coder
+    ip: 192.168.1.130
+    vmid: 130
+    description: NixOS VM with CachyOS kernel
+    group: apps
+    ram: 8192
+    cores: 4
+    disk: 128
+    datastore: tank-fast
+    tags: [nixos, vm]
+    ansible_common: false
     ansible_roles: []
     services: {}
 

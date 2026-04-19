@@ -90,6 +90,7 @@ class InventoryModule(BaseInventoryPlugin):
 
         self.inventory.add_group("proxmox_host")
         self.inventory.add_group("lxc")
+        self.inventory.add_group("vm")
 
         hostnames_set = {str(name) for name in hosts.keys()}
         proxmox_bastion_ip = None
@@ -98,6 +99,7 @@ class InventoryModule(BaseInventoryPlugin):
             host = hosts[hostname]
             ip_str = str(host["ip"])
             group = str(host["group"])
+            guest_type = str(host.get("guest_type", "lxc")).strip().lower()
 
             if group == "proxmox_host":
                 if ip_str.lower() == "dhcp":
@@ -123,12 +125,15 @@ class InventoryModule(BaseInventoryPlugin):
 
             canonical_group = self._canonical_group_name(group, hostnames_set)
             self.inventory.add_group(canonical_group)
-            self.inventory.add_child("lxc", canonical_group)
+            self.inventory.add_host(
+                hostname,
+                group="vm" if guest_type == "vm" else "lxc",
+            )
             self.inventory.add_host(hostname, group=canonical_group)
 
             homelab_roles = self._resolve_roles(hostname, host, available_roles)
-            homelab_common = bool(host.get("ansible_common", True))
-            if not homelab_roles and not homelab_common:
+            homelab_common = bool(host.get("ansible_common", guest_type == "lxc"))
+            if guest_type == "lxc" and not homelab_roles and not homelab_common:
                 raise AnsibleError(
                     f"{infrastructure_file} host '{hostname}' resolves to no Ansible work"
                 )
@@ -138,6 +143,7 @@ class InventoryModule(BaseInventoryPlugin):
             self.inventory.set_variable(hostname, "homelab_common", homelab_common)
             self.inventory.set_variable(hostname, "homelab_group", group)
             self.inventory.set_variable(hostname, "homelab_host_tag", hostname)
+            self.inventory.set_variable(hostname, "homelab_guest_type", guest_type)
             self.inventory.set_variable(
                 hostname,
                 "homelab_docker_app",
@@ -149,6 +155,18 @@ class InventoryModule(BaseInventoryPlugin):
 
         self.inventory.set_variable(
             "lxc",
+            "ansible_ssh_common_args",
+            (
+                f"-o ProxyJump=root@{proxmox_bastion_ip} "
+                "-o StrictHostKeyChecking=accept-new "
+                "-o ControlMaster=no "
+                "-o ControlPersist=no "
+                "-o ConnectTimeout=15 "
+                "-o ConnectionAttempts=3"
+            ),
+        )
+        self.inventory.set_variable(
+            "vm",
             "ansible_ssh_common_args",
             (
                 f"-o ProxyJump=root@{proxmox_bastion_ip} "

@@ -6,7 +6,10 @@ locals {
   lxc_hosts = {
     for hostname, host in local.infrastructure.hosts :
     hostname => host
-    if try(host.vmid, null) != null && try(lower(tostring(host.ip)), "") != "dhcp"
+    if try(host.vmid, null) != null
+    && try(lower(tostring(host.ip)), "") != "dhcp"
+    && try(lower(tostring(host.group)), "") != "proxmox_host"
+    && try(lower(tostring(try(host.guest_type, "lxc"))), "lxc") != "vm"
   }
 
   subnet_prefix       = split("/", local.infrastructure.subnet)[1]

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set static ARP entries for LXC IPs on vmbr0 to prevent IP conflicts
+# Set static ARP entries for managed LXC IPs on vmbr0 to prevent IP conflicts
 # Managed by Ansible — do not edit manually
 
 VMIDS="{{ lxc_vmids | join(' ') }}"

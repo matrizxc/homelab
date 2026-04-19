@@ -24,7 +24,7 @@ provider "proxmox" {
 # =============================================================================
 # Single source of truth — infrastructure.yml
 # =============================================================================
-# LXC resources in lxc.tf are generated directly from this data.
+# Guest resources in lxc.tf and vm.tf are generated directly from this data.
 # Add/update host VMIDs, IPs, resources, mounts, tags, and service metadata here.
 locals {
   infrastructure = yamldecode(file("${path.module}/../infrastructure.yml"))

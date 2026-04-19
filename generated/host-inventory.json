@@ -110,6 +110,18 @@
     "vmid": 120
   },
   {
+    "ansible_common": false,
+    "ansible_roles": [],
+    "description": "NixOS VM with CachyOS kernel",
+    "docker_apps": [],
+    "group": "apps",
+    "hostname": "nixos",
+    "ip": "192.168.1.130",
+    "mounts": [],
+    "services": [],
+    "vmid": 130
+  },
+  {
     "ansible_common": true,
     "ansible_roles": [
       "opencloud"

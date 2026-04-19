@@ -10,6 +10,9 @@ PYTEST := $(shell command -v uv >/dev/null 2>&1 && echo uv run --with pytest --w
 
 .PHONY: docs docs-check route-lock test validate
 
+nixos-template-build:
+	nix build ./nixos#proxmox-image
+
 docs:
 	$(PYTHON_RUN) scripts/render_homelab_docs.py
 
