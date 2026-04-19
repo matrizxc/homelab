@@ -93,7 +93,133 @@ ssh root@192.168.1.115 "cd /data/gitea && docker compose up -d"
 - The first registered user becomes administrator
 - SSH server listens on port **2222** (avoids conflict with host SSH on port 22)
 
+## Git Usage Guide (Current Setup)
+
+- **Gitea URL**: `https://git.1110836.xyz`
+- **SSH remote format**: `git@git.1110836.xyz:coder/<repo>.git`
+
+If your network path does not resolve `git.1110836.xyz` directly to the Gitea host, keep this in `~/.ssh/config`:
+
+```sshconfig
+Host git.1110836.xyz
+  HostName 192.168.1.115
+  Port 2222
+  User git
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+```
+
+### 1) One-time local setup
+
+```bash
+git config --global user.name "coder"
+git config --global user.email "your-email@example.com"
+ssh-add ~/.ssh/id_ed25519
+ssh -T git@git.1110836.xyz
+```
+
+If Gitea prompts with "You must provide a signature for the below token", sign the provided token:
+
+```bash
+echo -n '<token-from-gitea>' | ssh-keygen -Y sign -n gitea -f ~/.ssh/id_ed25519
+```
+
+Paste the full `-----BEGIN SSH SIGNATURE-----` block back into Gitea.
+
+### 2) Create repo + clone
+
+- In Gitea UI: **+ → New Repository**
+- Clone:
+
+```bash
+git clone git@git.1110836.xyz:coder/<repo>.git
+cd <repo>
+```
+
+### 3) Create a new branch (recommended)
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c feat/my-new-feature
+git push -u origin feat/my-new-feature
+```
+
+### 4) Daily workflow
+
+```bash
+git add .
+git commit -m "feat: add <what/why>"
+git push
+```
+
+Then open PR in Gitea: **repo → Pull Requests → New Pull Request**.
+
+### 5) Keep your branch updated
+
+Rebase path:
+
+```bash
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
+
+Merge path:
+
+```bash
+git fetch origin
+git merge origin/main
+git push
+```
+
+### 6) Useful branch commands
+
+```bash
+git branch
+git branch -r
+git switch <branch>
+git branch -d <branch>
+git push origin --delete <branch>
+```
+
+### 7) Useful Gitea repo settings
+
+- Enable branch protection on `main`
+- Require PRs before merge
+- Add labels/milestones
+- Add deploy keys or access tokens for CI/CD
+- Create releases with tags:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## Troubleshooting
+
+### `The requested URL returned error: 521`
+
+From certain internal paths (for example, the NixOS dev VM), HTTPS to `git.1110836.xyz` can route through Cloudflare and return `521`. Use SSH remotes and the host override shown above.
+
+### `You must provide a signature for the below token`
+
+Use the token-signing command from the prompt:
+
+```bash
+echo -n '<token-from-gitea>' | ssh-keygen -Y sign -n gitea -f ~/.ssh/id_ed25519
+```
+
+Paste the full SSH signature block into the Gitea verification dialog.
+
+### `Permission denied (publickey)`
+
+The key is missing in Gitea, not loaded, or wrong key path. Check:
+
+```bash
+ssh-add ~/.ssh/id_ed25519
+ssh -T git@git.1110836.xyz
+```
 
 ### "dial tcp: lookup db: no such host"
 
