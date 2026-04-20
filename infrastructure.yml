@@ -16,6 +16,9 @@
 #   template_vmid: 9000            # Required for guest_type: vm
 #   cloud_init_user: coder          # Optional cloud-init username for VM hosts
 #   cpu_type: host                  # Optional Proxmox VM CPU model (VM hosts only)
+#   bridge: vmbr1                   # Optional Proxmox bridge override (default vmbr0)
+#   subnet: 192.168.2.0/24          # Optional per-host routed subnet (requires gateway)
+#   gateway: 192.168.2.1            # Optional per-host gateway (requires subnet)
 #
 # Docker Compose deployment (docker_app):
 #   docker_app:                    # List of Docker Compose projects for this host
@@ -79,7 +82,11 @@ hosts:
     template_vmid: 9000
     cloud_init_user: coder
     cpu_type: host
-    ip: 192.168.1.130
+    ip: 192.168.2.130
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 130
     description: NixOS VM with CachyOS kernel
     group: apps
@@ -116,7 +123,11 @@ hosts:
         icon: samba.png
 
   opencloud:
-    ip: 192.168.1.111
+    ip: 192.168.2.111
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 111
     description: OpenCloud file sync (oCIS fork)
     group: apps
@@ -148,7 +159,11 @@ hosts:
     services: {}
 
   immich:
-    ip: 192.168.1.112
+    ip: 192.168.2.112
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 112
     description: Immich photo management (Google Photos replacement)
     group: media
@@ -180,7 +195,11 @@ hosts:
     services: {}
 
   gitea:
-    ip: 192.168.1.115
+    ip: 192.168.2.115
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 115
     description: Gitea self-hosted Git forge
     group: apps
@@ -208,7 +227,11 @@ hosts:
     services: {}
 
   garage:
-    ip: 192.168.1.114
+    ip: 192.168.2.114
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 113
     description: Garage S3-compatible object storage
     group: nas

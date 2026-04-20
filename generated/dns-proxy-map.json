@@ -3,21 +3,21 @@
     "kind": "host",
     "record": "garage.internal",
     "source_host": "garage",
-    "target_ip": "192.168.1.114",
+    "target_ip": "192.168.2.114",
     "via_proxy": false
   },
   {
     "kind": "host",
     "record": "gitea.internal",
     "source_host": "gitea",
-    "target_ip": "192.168.1.115",
+    "target_ip": "192.168.2.115",
     "via_proxy": false
   },
   {
     "kind": "host",
     "record": "immich.internal",
     "source_host": "immich",
-    "target_ip": "192.168.1.112",
+    "target_ip": "192.168.2.112",
     "via_proxy": false
   },
   {
@@ -31,14 +31,14 @@
     "kind": "host",
     "record": "nixos.internal",
     "source_host": "nixos",
-    "target_ip": "192.168.1.130",
+    "target_ip": "192.168.2.130",
     "via_proxy": false
   },
   {
     "kind": "host",
     "record": "opencloud.internal",
     "source_host": "opencloud",
-    "target_ip": "192.168.1.111",
+    "target_ip": "192.168.2.111",
     "via_proxy": false
   },
   {

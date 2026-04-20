@@ -72,6 +72,13 @@ class TestTopLevelValidation:
         with pytest.raises(InfrastructureValidationError, match="subnet.*valid CIDR"):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
+    def test_rejects_gateway_outside_subnet(self, minimal_config):
+        minimal_config["gateway"] = "10.0.0.1"
+        with pytest.raises(
+            InfrastructureValidationError, match="gateway must be within"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", set())
+
 
 # ---------------------------------------------------------------------------
 # Host validation
@@ -260,6 +267,77 @@ class TestHostValidation:
             InfrastructureValidationError, match="privileged.*true or false"
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+
+class TestHostNetworkValidation:
+    def test_accepts_host_subnet_gateway_override(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["ip"] = "192.168.2.50"
+        host["subnet"] = "192.168.2.0/24"
+        host["gateway"] = "192.168.2.1"
+        host["bridge"] = "vmbr1"
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["subnet"] == "192.168.2.0/24"
+        assert result["hosts"]["testhost"]["gateway"] == "192.168.2.1"
+
+    def test_rejects_subnet_without_gateway(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["subnet"] = "192.168.2.0/24"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="must define subnet and gateway together",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_gateway_without_subnet(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["gateway"] = "192.168.1.1"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="must define subnet and gateway together",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_host_ip_outside_host_subnet(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["subnet"] = "192.168.2.0/24"
+        host["gateway"] = "192.168.2.1"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match=r"ip must be within subnet 192\.168\.2\.0/24",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_host_gateway_outside_host_subnet(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["subnet"] = "192.168.1.0/24"
+        host["gateway"] = "192.168.2.1"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match=r"gateway must be within subnet 192\.168\.1\.0/24",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_bridge_override_without_subnet_gateway(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["bridge"] = "vmbr1"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match=r"on bridge vmbr1 must declare subnet and gateway",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_dhcp_host_subnet_gateway_override(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["ip"] = "dhcp"
+        host["services"] = {}
+        host["ansible_common"] = True
+        del host["vmid"]
+        del host["ansible_roles"]
+        host["subnet"] = "192.168.2.0/24"
+        host["gateway"] = "192.168.2.1"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match=r"subnet and .*gateway require a static ip",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", set())
 
 
 # ---------------------------------------------------------------------------

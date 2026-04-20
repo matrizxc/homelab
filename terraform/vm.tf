@@ -91,15 +91,15 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
     ip_config {
       ipv4 {
-        address = "${each.value.ip}/${local.subnet_prefix}"
-        gateway = local.infrastructure.gateway
+        address = "${each.value.ip}/${split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1]}"
+        gateway = tostring(try(each.value.gateway, local.infrastructure.gateway))
       }
     }
 
     dns {
       servers = try(
         each.value.dns_servers,
-        local.default_dns_servers
+        [local.infrastructure.dns_server, "1.1.1.1"]
       )
     }
 

@@ -12,7 +12,6 @@ locals {
     && try(lower(tostring(try(host.guest_type, "lxc"))), "lxc") != "vm"
   }
 
-  subnet_prefix       = split("/", local.infrastructure.subnet)[1]
   default_dns_servers = [local.infrastructure.dns_server, "1.1.1.1"]
   infra_dns_servers   = ["1.1.1.1", "8.8.8.8"]
 }
@@ -86,8 +85,8 @@ resource "proxmox_virtual_environment_container" "lxc" {
 
     ip_config {
       ipv4 {
-        address = "${each.value.ip}/${local.subnet_prefix}"
-        gateway = local.infrastructure.gateway
+        address = "${each.value.ip}/${split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1]}"
+        gateway = tostring(try(each.value.gateway, local.infrastructure.gateway))
       }
     }
 

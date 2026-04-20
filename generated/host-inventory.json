@@ -8,7 +8,7 @@
     "docker_apps": [],
     "group": "nas",
     "hostname": "garage",
-    "ip": "192.168.1.114",
+    "ip": "192.168.2.114",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/garage",
@@ -46,7 +46,7 @@
     ],
     "group": "apps",
     "hostname": "gitea",
-    "ip": "192.168.1.115",
+    "ip": "192.168.2.115",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/gitea",
@@ -67,7 +67,7 @@
     ],
     "group": "media",
     "hostname": "immich",
-    "ip": "192.168.1.112",
+    "ip": "192.168.2.112",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/immich",
@@ -116,7 +116,7 @@
     "docker_apps": [],
     "group": "apps",
     "hostname": "nixos",
-    "ip": "192.168.1.130",
+    "ip": "192.168.2.130",
     "mounts": [],
     "services": [],
     "vmid": 130
@@ -132,7 +132,7 @@
     ],
     "group": "apps",
     "hostname": "opencloud",
-    "ip": "192.168.1.111",
+    "ip": "192.168.2.111",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/opencloud",

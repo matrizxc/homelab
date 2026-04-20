@@ -57,6 +57,42 @@
         | default('/mnt/tank-nvme/media')
       }}
 
+- name: Resolve routed guest network settings
+  set_fact:
+    _routed_guest_hosts: >-
+      {{
+        infrastructure_config.hosts
+        | dict2items
+        | rejectattr('value.group', 'equalto', 'proxmox_host')
+        | selectattr('value.bridge', 'defined')
+        | selectattr('value.bridge', 'equalto', proxmox_guest_bridge)
+        | rejectattr('value.ip', 'equalto', 'dhcp')
+        | list
+      }}
+
+- name: Resolve unique routed guest subnets and gateways
+  set_fact:
+    _routed_guest_subnets: "{{ _routed_guest_hosts | map(attribute='value.subnet') | unique | list }}"
+    _routed_guest_gateways: "{{ _routed_guest_hosts | map(attribute='value.gateway') | unique | list }}"
+
+- name: Ensure routed guest bridge hosts use one subnet and one gateway
+  assert:
+    that:
+      - _routed_guest_subnets | length == 1
+      - _routed_guest_gateways | length == 1
+    fail_msg: >-
+      Hosts on {{ proxmox_guest_bridge }} must share one subnet and one gateway;
+      found subnets={{ _routed_guest_subnets | join(', ') }} gateways={{ _routed_guest_gateways | join(', ') }}
+  when: _routed_guest_hosts | length > 0
+
+- name: Set effective routed guest network facts
+  set_fact:
+    _guest_subnet: "{{ _routed_guest_subnets[0] }}"
+    _guest_gateway: "{{ _routed_guest_gateways[0] }}"
+    _guest_subnet_prefix: "{{ _routed_guest_subnets[0].split('/')[-1] }}"
+    _guest_bridge_cidr: "{{ _routed_guest_gateways[0] }}/{{ _routed_guest_subnets[0].split('/')[-1] }}"
+  when: _routed_guest_hosts | length > 0
+
 # === System Basics ===
 
 - name: Set timezone
@@ -69,6 +105,44 @@
     state: present
     update_cache: yes
     cache_valid_time: 3600
+
+# === Routed Guest Network ===
+
+- name: Ensure IPv4 forwarding for routed guest network
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.d/99-homelab-routing.conf
+    regexp: '^net\.ipv4\.ip_forward'
+    line: 'net.ipv4.ip_forward = 1'
+    create: yes
+    mode: "0644"
+  register: routing_sysctl_result
+  when: _routed_guest_hosts | length > 0
+
+- name: Apply routed guest network sysctl immediately
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/99-homelab-routing.conf
+  when: routing_sysctl_result.changed
+  changed_when: true
+
+- name: Ensure internal routed bridge exists on Proxmox
+  ansible.builtin.blockinfile:
+    path: /etc/network/interfaces
+    marker: "# {mark} ANSIBLE MANAGED HOMELAB GUEST NETWORK"
+    backup: yes
+    block: |
+      auto {{ proxmox_guest_bridge }}
+      iface {{ proxmox_guest_bridge }} inet static
+          address {{ _guest_bridge_cidr }}
+          bridge-ports none
+          bridge-stp off
+          bridge-fd 0
+          post-up iptables -C FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT || iptables -A FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT
+          post-up iptables -C FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT || iptables -A FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT
+          post-up iptables -t nat -C POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE || iptables -t nat -A POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE
+          post-down iptables -D FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT || true
+          post-down iptables -D FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT || true
+          post-down iptables -t nat -D POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE || true
+  notify: reload networking
+  when: _routed_guest_hosts | length > 0
 
 # === Boot Drive Optimizations ===
 

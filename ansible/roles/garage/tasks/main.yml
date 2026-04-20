@@ -20,7 +20,8 @@
 - name: Create garage system user
   user:
     name: garage
-    system: yes
+    uid: 1000
+    system: no
     shell: /usr/sbin/nologin
     create_home: no
 
@@ -35,6 +36,20 @@
     - /etc/garage
     - "{{ garage_meta_path }}"
     - "{{ _garage_data_path }}"
+
+- name: Ensure Garage metadata ownership is consistent
+  file:
+    path: "{{ garage_meta_path }}"
+    owner: garage
+    group: garage
+    recurse: yes
+
+- name: Ensure Garage data ownership is consistent
+  file:
+    path: "{{ _garage_data_path }}"
+    owner: garage
+    group: garage
+    recurse: yes
 
 - name: Download Garage binary
   get_url:

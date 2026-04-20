@@ -8,3 +8,7 @@
       - -d
   args:
     chdir: "{{ traefik_base_dir }}"
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes

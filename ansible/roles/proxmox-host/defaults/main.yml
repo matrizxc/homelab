@@ -5,6 +5,8 @@
 
 proxmox_node: pve
 proxmox_timezone: Asia/Singapore
+proxmox_uplink_bridge: vmbr0
+proxmox_guest_bridge: vmbr1
 
 # Boot drive optimizations
 boot_swappiness: 1
@@ -67,6 +69,7 @@ host_packages:
   - iotop
   - lm-sensors
   - acl
+  - iptables
 
 # POSIX ACLs for shared media directory (accessed by both unprivileged + privileged LXCs)
 # The shared_media_path is derived from infrastructure_config at runtime.

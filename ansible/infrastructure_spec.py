@@ -49,6 +49,7 @@ ALLOWED_HOST_KEYS = {
     "dns_servers",
     "docker_app",
     "guest_type",
+    "gateway",
     "group",
     "interface_name",
     "ip",
@@ -58,6 +59,7 @@ ALLOWED_HOST_KEYS = {
     "ram",
     "services",
     "start_on_boot",
+    "subnet",
     "swap",
     "tags",
     "template_vmid",
@@ -137,9 +139,14 @@ def validate_infrastructure_config(
     _require_keys(data, REQUIRED_TOP_LEVEL_KEYS, source_path)
 
     _require_non_empty_string(data["domain"], f"{source_path}.domain")
-    _validate_ip_address(data["gateway"], f"{source_path}.gateway")
+    global_gateway = _validate_ip_address(data["gateway"], f"{source_path}.gateway")
     _validate_ip_address(data["dns_server"], f"{source_path}.dns_server")
-    _validate_subnet(data["subnet"], f"{source_path}.subnet")
+    global_subnet = _validate_subnet(data["subnet"], f"{source_path}.subnet")
+    global_network = ipaddress.ip_network(global_subnet, strict=True)
+    if ipaddress.ip_address(global_gateway) not in global_network:
+        raise InfrastructureValidationError(
+            f"{source_path}.gateway must be within {global_subnet}"
+        )
 
     templates_dir = None
     if docker_app_templates_dir is not None:
@@ -164,6 +171,47 @@ def validate_infrastructure_config(
         _require_non_empty_string(host["description"], f"{host_path}.description")
         group = _require_non_empty_string(host["group"], f"{host_path}.group")
         ip_value = _validate_ip_or_dhcp(host["ip"], f"{host_path}.ip")
+
+        bridge_name = "vmbr0"
+        if "bridge" in host:
+            bridge_name = _require_non_empty_string(host["bridge"], f"{host_path}.bridge")
+
+        has_host_subnet = "subnet" in host
+        has_host_gateway = "gateway" in host
+        if has_host_subnet != has_host_gateway:
+            raise InfrastructureValidationError(
+                f"{host_path} must define subnet and gateway together"
+            )
+
+        host_subnet = global_subnet
+        host_gateway = global_gateway
+        if has_host_subnet:
+            host_subnet = _validate_subnet(host["subnet"], f"{host_path}.subnet")
+            host_gateway = _validate_ip_address(host["gateway"], f"{host_path}.gateway")
+
+        if ip_value == "dhcp" and has_host_subnet:
+            raise InfrastructureValidationError(
+                f"{host_path}.subnet and {host_path}.gateway require a static ip"
+            )
+
+        if ip_value != "dhcp":
+            host_network = ipaddress.ip_network(host_subnet, strict=True)
+            host_ip = ipaddress.ip_address(ip_value)
+            host_gateway_ip = ipaddress.ip_address(host_gateway)
+
+            if host_ip not in host_network:
+                raise InfrastructureValidationError(
+                    f"{host_path}.ip must be within subnet {host_subnet}"
+                )
+            if host_gateway_ip not in host_network:
+                raise InfrastructureValidationError(
+                    f"{host_path}.gateway must be within subnet {host_subnet}"
+                )
+            if bridge_name != "vmbr0" and not has_host_subnet:
+                raise InfrastructureValidationError(
+                    f"{host_path} on bridge {bridge_name} must declare subnet and gateway"
+                )
+
         guest_type = str(host.get("guest_type", "lxc")).strip().lower()
         if guest_type not in ALLOWED_GUEST_TYPES:
             raise InfrastructureValidationError(
@@ -281,7 +329,7 @@ def validate_infrastructure_config(
                         f"{host_path}.{field} is only valid for LXC hosts"
                     )
 
-        for field in ("bridge", "datastore", "interface_name"):
+        for field in ("datastore", "interface_name"):
             if field in host:
                 _require_non_empty_string(host[field], f"{host_path}.{field}")
 
