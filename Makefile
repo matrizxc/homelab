@@ -8,7 +8,7 @@ ANSIBLE_LOCAL_TEMP := $(TMP_DIR)/ansible-local
 PYTHON_RUN := $(shell command -v uv >/dev/null 2>&1 && echo uv run --with PyYAML --with jinja2 python || echo python3)
 PYTEST := $(shell command -v uv >/dev/null 2>&1 && echo uv run --with pytest --with PyYAML --with jinja2 pytest || echo python3 -m pytest)
 
-.PHONY: docs docs-check route-lock test validate
+.PHONY: docs docs-check route-lock opencode-update opencode-update-latest test validate
 
 nixos-template-build:
 	nix build ./nixos#proxmox-image
@@ -21,6 +21,16 @@ docs-check:
 
 route-lock:
 	$(PYTHON_RUN) scripts/update_docker_app_route_lock.py
+
+opencode-update:
+	@if [ -z "$(VERSION)" ]; then \
+		echo "Usage: make opencode-update VERSION=1.14.19|latest" >&2; \
+		exit 1; \
+	fi
+	bash scripts/update_opencode_release.sh "$(VERSION)"
+
+opencode-update-latest:
+	bash scripts/update_opencode_release.sh latest
 
 test:
 	$(PYTEST) tests/ -v
