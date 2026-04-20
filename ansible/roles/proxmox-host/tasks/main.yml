@@ -106,6 +106,37 @@
     update_cache: yes
     cache_valid_time: 3600
 
+- name: Ensure Proxmox resolver prefers local split-horizon DNS
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible.
+      # Prefer internal DNS for split-horizon OIDC domains, with public fallback.
+      nameserver {{ infrastructure_config.dns_server }}
+      nameserver 1.1.1.1
+  register: proxmox_resolvconf_result
+
+- name: Remove unsupported datacenter webui option
+  ansible.builtin.lineinfile:
+    path: /etc/pve/datacenter.cfg
+    regexp: '^webui:'
+    state: absent
+  register: proxmox_datacenter_webui_result
+
+- name: Ensure Pocket ID issuer hostname resolves to local ingress IP
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED HOMELAB OIDC"
+    block: |
+      {{ infrastructure_config.dns_server }} auth.{{ public_domain }}
+
+- name: Restart pveproxy after resolver or datacenter auth config changes
+  ansible.builtin.systemd:
+    name: pveproxy
+    state: restarted
+  when: proxmox_resolvconf_result.changed or proxmox_datacenter_webui_result.changed
+
 # === Routed Guest Network ===
 
 - name: Ensure IPv4 forwarding for routed guest network
