@@ -39,7 +39,9 @@
   },
   {
     "ansible_common": true,
-    "ansible_roles": [],
+    "ansible_roles": [
+      "gitea"
+    ],
     "description": "Gitea self-hosted Git forge",
     "docker_apps": [
       "gitea"

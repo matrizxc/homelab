@@ -100,6 +100,17 @@
   no_log: true
   when: not ansible_check_mode
 
+- name: Configure DNS recursion ACL policy
+  uri:
+    url: >-
+      http://127.0.0.1:{{ _technitium_web_port }}/api/settings/set?token={{ technitium_token }}&recursion={{ technitium_recursion_mode | urlencode }}&recursionNetworkACL={{ technitium_recursion_network_acl | urlencode }}
+    method: GET
+    return_content: yes
+  register: recursion_config
+  failed_when: recursion_config.json.status != "ok"
+  no_log: true
+  when: not ansible_check_mode
+
 # --- Create override zone for public domain (split-horizon DNS) ---
 # This allows internal clients to resolve public domain to the internal ingress IP
 - name: Create public domain override zone

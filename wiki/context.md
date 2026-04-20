@@ -1,6 +1,6 @@
 # Homelab Master Context
 
-*Last updated: 2026-04-15*
+*Last updated: 2026-04-21*
 
 ## Current State
 
@@ -33,11 +33,11 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 |---|---|---|---|---|
 | 100 | ubuntu | DHCP | tank-fast (2GB) | Tailscale subnet router |
 | 110 | samba | 192.168.1.110 | tank-fast (4GB) | Samba + shadow_copy2 |
-| 111 | opencloud | 192.168.1.111 | tank-fast (8GB) | OpenCloud file sync (oCIS fork) |
-| 112 | immich | 192.168.1.112 | tank-fast (16GB) | Immich photo management |
+| 111 | opencloud | 192.168.2.111 | tank-fast (8GB) | OpenCloud file sync (oCIS fork) |
+| 112 | immich | 192.168.2.112 | tank-fast (16GB) | Immich photo management |
 | 113 | garage | 192.168.1.114 | tank-fast (4GB) | Garage S3-compatible storage |
-| 115 | gitea | 192.168.1.115 | tank-fast (8GB) | Gitea self-hosted Git forge |
-| 120 | infra | 192.168.1.120 | tank-fast (4GB) | Technitium DNS + Homepage + Caddy reverse proxy |
+| 115 | gitea | 192.168.2.115 | tank-fast (8GB) | Gitea self-hosted Git forge |
+| 120 | infra | 192.168.1.120 | tank-fast (4GB) | Technitium DNS + Homepage + Traefik reverse proxy |
 
 ### Remote Access
 
@@ -52,7 +52,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - **Static ARP**: `lxc-static-arp.service` on Proxmox sets permanent ARP entries for LXC IPs on vmbr0. **Restarts on every Ansible run** to pick up new LXC MAC addresses after recreation (`tofu apply` generates new MACs).
 - IP `.113` was conflicting with another device — Garage moved to `.114`
 - **Local DNS**: Technitium DNS on LXC 120 (192.168.1.120) — authoritative for `.internal` zone. All LXCs use Technitium as primary DNS, `1.1.1.1` as fallback.
-- **Caddy reverse proxy**: On LXC 120. Proxied hostnames resolve to Caddy IP via DNS; Caddy forwards to backend. Clean URLs: `http://immich.internal`, `http://home.internal`, `http://dns.internal`, `http://pve.internal`. Public domain services use Let's Encrypt certs via Cloudflare DNS-01: `https://opencloud.1110836.xyz`, `https://immich.1110836.xyz`, `https://home.1110836.xyz`, `https://dns.1110836.xyz`.
+- **Traefik reverse proxy**: On LXC 120. Proxied hostnames resolve to Traefik ingress IP via DNS split-horizon. Public routes use Cloudflare DNS-01 certs and internal routes use a private CA wildcard cert (`*.internal`).
 - **Tailscale split DNS**: Nameserver `192.168.1.120`, domains `internal` and `1110836.xyz` — enables `.internal` and public domain resolution on client devices via Tailscale.
 - **Single source of truth**: `infrastructure.yml` at repo root defines all IPs, VMIDs, ports, services, and host-level Ansible metadata (`ansible_roles`, `ansible_common`, `docker_app`). It is the authoritative source for:
   - OpenTofu (LXC provisioning)
@@ -61,14 +61,14 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
   - **All Ansible roles** (ports, mount paths, service metadata, and management bookmarks derived at runtime via `infrastructure_config`)
   - Technitium DNS records (via API)
   - Homepage dashboard tiles and management bookmarks (via templates and `homepage.bookmarks`)
-  - Caddy reverse proxy routes (via Caddyfile.j2)
+  - Traefik reverse proxy routes (dynamic file provider + Docker labels)
   - ZFS dataset creation, bind mount ownership, and sanoid snapshot targets
   - Docker Engine is installed via a shared `docker` role (no per-role boilerplate duplication)
   `ansible/infrastructure_helpers.py` is the shared interpreter for service URLs, proxy hostnames, DNS alias targets, bookmark URLs, and current-host service/mount lookups across templates and generated docs.
   Service-specific roles and Docker app templates resolve their local host contract from `inventory_hostname`, so host renames or role moves do not require patching old host-name lookups in templates.
   `homepage.bookmarks` must reference an `http`/`https` service or a proxied service so the dashboard never renders a dead management bookmark entry.
   Role defaults no longer duplicate values that live in the spec.
-- **Let's Encrypt via DNS-01**: Caddy uses Cloudflare DNS API to obtain wildcard certs for public domain. Internal clients resolve public domain to Caddy IP via Technitium override zone. No public exposure needed.
+- **Let's Encrypt via DNS-01**: Traefik uses Cloudflare DNS API to obtain public certificates. Internal clients resolve public hostnames to the ingress IP via Technitium override records.
 
 ### Shared Media Architecture
 
@@ -89,7 +89,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 
 - **OpenTofu**: `terraform/` — provisions guests (LXC + VM) via bpg/proxmox provider. `main.tf` loads `infrastructure.yml` into `local.infrastructure`. Canonical spec validation lives in `ansible/validate_infrastructure.py` and is enforced by `make validate`; `terraform/validation.tf` is only a pointer to that ownership boundary.
 - **CI enforcement**: GitHub Actions runs [.github/workflows/validate.yml](../.github/workflows/validate.yml) on pushes and pull requests. It bootstraps CI-safe placeholder vault inputs, initializes OpenTofu providers with `tofu init -backend=false`, and enforces the same `make validate` contract used locally.
-- **Ansible**: `ansible/` — inventory is generated by custom plugin (`plugins/inventory/homelab_infrastructure.py`) from `infrastructure.yml`; the same spec validator powers `validate_infrastructure.py`; services configured via roles (`common`, `docker`, `docker-app`, `samba`, `opencloud`, `immich`, `garage`, `technitium`, `homepage`, `caddy`, `sanoid`, `proxmox-host`). All role ports, paths, mounts, and route/bookmark URLs are derived from `infrastructure_config` at runtime — no duplicated values in role defaults. The `docker-app` role provides generic Docker Compose deployment (download upstream compose or render repo-managed templates, generate `.env`, create volumes, `docker compose up -d`).
+- **Ansible**: `ansible/` — inventory is generated by custom plugin (`plugins/inventory/homelab_infrastructure.py`) from `infrastructure.yml`; the same spec validator powers `validate_infrastructure.py`; services configured via roles (`common`, `docker`, `docker-app`, `samba`, `opencloud`, `immich`, `garage`, `technitium`, `homepage`, `traefik`, `sanoid`, `proxmox-host`, `gitea`). All role ports, paths, mounts, and route/bookmark URLs are derived from `infrastructure_config` at runtime — no duplicated values in role defaults. The `docker-app` role provides generic Docker Compose deployment (download upstream compose or render repo-managed templates, generate `.env`, create volumes, `docker compose up -d`).
 - **Pass tracking**: `PASS_PLAN.md` records the completed and pending cleanup/refactor passes so future work can resume from the right checkpoint.
 - **Common role**: Base packages include `sudo`, `openssh-server`, `curl`, `wget`, `htop`, `nano`, `unattended-upgrades`
 - **Ansible Vault**: secrets in `ansible/group_vars/all/vault.yml` (samba password, immich DB password, opencloud JWT secret, technitium admin password)
@@ -107,7 +107,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - ✅ Shared media directory (`tank-nvme/media`) with POSIX ACLs — Samba + OpenCloud + Immich
 - ✅ Technitium DNS (LXC 120) — `.internal` zone with A records for all hosts
 - ✅ Homepage dashboard (LXC 120) — service tiles and management bookmarks auto-generated from `infrastructure.yml`
-- ✅ Caddy reverse proxy (LXC 120) — clean URLs, Caddyfile auto-generated from `infrastructure.yml`. Public domain services use Let's Encrypt via Cloudflare DNS-01 (`tls: dns` in infrastructure.yml). Internal services use HTTP. Not proxied: Garage (S3 API), Samba (SMB).
+- ✅ Traefik reverse proxy (LXC 120) — dynamic routing from `infrastructure.yml` plus Docker route lock. Public domain services use Cloudflare DNS-01 (`tls: dns`), and internal HTTPS uses the private homelab CA.
 - ✅ `infrastructure.yml` — single source of truth for IPs/ports/services
 - ✅ All LXCs use Technitium as primary DNS (192.168.1.120)
 - ✅ Let's Encrypt wildcard cert for `*.1110836.xyz` via Cloudflare DNS-01

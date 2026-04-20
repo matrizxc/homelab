@@ -1,0 +1,24 @@
+---
+# Gitea — ensure persistent app volumes are writable by rootless container user.
+
+- name: Resolve Gitea storage root from infrastructure mounts
+  set_fact:
+    _gitea_root: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/gitea') }}"
+
+- name: Ensure Gitea app volume directories are owned by UID/GID 1000
+  file:
+    path: "{{ _gitea_path }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0755"
+  loop:
+    - "{{ _gitea_root }}"
+    - "{{ _gitea_root }}/data"
+    - "{{ _gitea_root }}/config"
+  loop_control:
+    loop_var: _gitea_path
+
+- name: Gitea docker-compose is deployed by docker-app role
+  debug:
+    msg: "Gitea Docker Compose managed by docker-app — persistent app paths prepared"

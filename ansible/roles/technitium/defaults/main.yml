@@ -6,3 +6,8 @@
 # Local paths for the Docker Compose deployment
 technitium_base_dir: /opt/technitium
 technitium_data_dir: "{{ technitium_base_dir }}/data"
+
+# DNS recursion policy for LAN clients.
+# Technitium applies recursionNetworkACL only when recursion=UseSpecifiedNetworkACL.
+technitium_recursion_mode: UseSpecifiedNetworkACL
+technitium_recursion_network_acl: 192.168.1.0/24

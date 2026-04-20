@@ -33,6 +33,22 @@
     - "{{ _opencloud_data_dir }}"
     - "{{ _opencloud_apps_dir }}"
 
+- name: Check OpenCloud storage ownership drift
+  command: >-
+    find {{ _opencloud_root }} \( ! -uid 1000 -o ! -gid 1000 \) -print -quit
+  register: _opencloud_ownership_drift
+  changed_when: false
+  failed_when: false
+
+- name: Repair OpenCloud storage ownership recursively when needed
+  file:
+    path: "{{ _opencloud_root }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    recurse: true
+  when: (_opencloud_ownership_drift.stdout | default('') | trim | length) > 0
+
 - name: Seed OpenCloud CSP configuration
   template:
     src: csp.yaml.j2

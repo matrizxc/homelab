@@ -207,6 +207,7 @@ hosts:
     cores: 2
     disk: 8
     privileged: false
+    ansible_roles: [gitea]
     mounts:
       - host: /mnt/tank-nvme/gitea
         lxc: /data/gitea

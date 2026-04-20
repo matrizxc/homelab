@@ -158,21 +158,13 @@ All 7 hosts deployed successfully with zero failures:
 
 **Post-deploy operational gaps (require manual action or future pass):**
 
-1. **Technitium recursive DNS**: Technitium at `192.168.1.120` refuses recursive queries for external domains. Other LXCs using it as primary DNS can't resolve external hostnames. Fix: configure Technitium to allow recursion for `192.168.1.0/24`. Until then, each LXC needs a working secondary DNS in `/etc/resolv.conf`.
+1. **Homepage Proxmox integration**: `vault_homepage_proxmox_token` and `vault_homepage_proxmox_secret` are undefined. Add them to vault to enable Proxmox stats in the Homepage dashboard.
 
-2. **Docker daemon DNS not managed by Ansible**: Manually added `/etc/docker/daemon.json` with `{"dns": ["8.8.8.8", "1.1.1.1"]}` on the gitea LXC to work around Technitium refusing recursion. This should be codified in the `docker` role for all Docker hosts.
+2. **Caddy fully removed**: The old Caddy container was stopped/removed from infra (192.168.1.120). Traefik now owns ports 80/443. The Caddy role/tasks still exist in the repo but are no longer used by any host in infrastructure.yml. Consider removing or archiving in a future pass.
 
-3. **OpenCloud data ownership**: If existing data at `/data/opencloud` is owned by the old `opencloud` system user, it may need `chown -R 1000:1000 /data/opencloud` before the Docker container can write.
+3. **Immich migration history warning**: The database still contains `1768336661963-AddAssetWidthHeight` in `kysely_migrations`. Immich is currently healthy on v2.7.5, but this legacy migration marker should remain documented for future major-version upgrade planning.
 
-4. **Homepage Proxmox integration**: `vault_homepage_proxmox_token` and `vault_homepage_proxmox_secret` are undefined. Add them to vault to enable Proxmox stats in the Homepage dashboard.
-
-5. **Caddy fully removed**: The old Caddy container was stopped/removed from infra (192.168.1.120). Traefik now owns ports 80/443. The Caddy role/tasks still exist in the repo but are no longer used by any host in infrastructure.yml. Consider removing or archiving in a future pass.
-
-6. **Gitea volume ownership**: Gitea rootless container (UID 1000) can't create dirs in volume mounts owned by root. Fixed manually with `chown -R 1000:1000 /data/gitea`. Should be codified in the docker-app role (ensure volume dirs are owned by the container user).
-
-7. **Immich database migration corruption**: Pre-existing DB has `migration 1768336661963-AddAssetWidthHeight` recorded as executed but missing from the current v2.4.1 codebase. This causes immich_server to crash loop. Fix: either (a) delete the migration record from the DB, (b) start fresh, or (c) follow the official immich upgrade path from the version that created the migration.
-
-8. **No production `source: git` app**: All 7 apps use `homelab_template`. The git-source pipeline is untested in production.
+4. **No production `source: git` app**: All 7 apps use `homelab_template`. The git-source pipeline is untested in production.
 
 **Known gaps (documented for future passes):**
 
@@ -180,9 +172,9 @@ All 7 hosts deployed successfully with zero failures:
 
 2. **Override compose only injects Homepage labels**: For `source: git`/`compose_url` apps, the upstream compose must already contain Traefik labels.
 
-3. **OpenCloud existing data migration**: If the old OpenCloud instance had data at `/data/opencloud` owned by the `opencloud` system user, the Docker container runs as UID 1000. Existing files may need `chown -R 1000:1000 /data/opencloud` before the container can write to them. The `opencloud init || true` entrypoint will create a fresh config at the new path if one doesn't exist.
+3. **OpenCloud old config not auto-migrated**: The old config at `/home/opencloud/.opencloud/config/opencloud.yaml` is not automatically moved to the new path. The new compose will run `opencloud init` fresh. If preserving the old config is important, it must be manually copied to `/data/opencloud/config/` before deployment.
 
-4. **OpenCloud old config not auto-migrated**: The old config at `/home/opencloud/.opencloud/config/opencloud.yaml` is not automatically moved to the new path. The new compose will run `opencloud init` fresh. If preserving the old config is important, it must be manually copied to `/data/opencloud/config/` before deployment.
+4. **Historical context drift in wiki docs**: `wiki/context.md` contains stale Caddy-era architecture notes and old IP allocations. Keep it synchronized with `infrastructure.yml` and generated docs after infra changes.
 
 ## Next Pass Candidates
 

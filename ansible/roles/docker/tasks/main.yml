@@ -55,3 +55,33 @@
       - containerd.io
       - docker-compose-plugin
     state: present
+
+- name: Resolve Docker daemon DNS servers
+  set_fact:
+    _docker_daemon_dns_servers: >-
+      {{
+        infrastructure_config.hosts[inventory_hostname].dns_servers
+        | default(docker_daemon_dns_fallback)
+      }}
+
+- name: Ensure Docker daemon config directory exists
+  file:
+    path: "{{ docker_daemon_config_path | dirname }}"
+    state: directory
+    mode: "0755"
+
+- name: Configure Docker daemon DNS servers
+  copy:
+    dest: "{{ docker_daemon_config_path }}"
+    mode: "0644"
+    content: |
+      {
+        "dns": {{ _docker_daemon_dns_servers | to_json }}
+      }
+  register: docker_daemon_config_result
+
+- name: Restart Docker after daemon config changes
+  systemd:
+    name: docker
+    state: restarted
+  when: docker_daemon_config_result.changed
