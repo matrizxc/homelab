@@ -3,9 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    opencode = {
-      url = "github:anomalyco/opencode/dev";
-    };
     home-manager = {
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -24,7 +21,6 @@
   outputs = inputs@{
     self,
     nixpkgs,
-    opencode,
     home-manager,
     nix-cachyos-kernel,
     zen-browser,
@@ -33,6 +29,9 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
+      opencodeVersion = "1.14.18";
+      opencodeTarballUrl = "https://github.com/anomalyco/opencode/releases/download/v${opencodeVersion}/opencode-linux-x64.tar.gz";
+      opencodeTarballHash = "sha256-HxtnN3uJj0d2koeTGCMvrlbby5z/k1jLFqYPlYD0dac=";
     in {
       nixosConfigurations.nixos = lib.nixosSystem {
         inherit system;
@@ -47,7 +46,27 @@
             nixpkgs.overlays = [
               nix-cachyos-kernel.overlays.pinned
               (final: prev: {
-                opencode = opencode.packages.${prev.stdenv.hostPlatform.system}.default;
+                opencode = final.stdenvNoCC.mkDerivation {
+                  pname = "opencode";
+                  version = opencodeVersion;
+                  src = final.fetchurl {
+                    url = opencodeTarballUrl;
+                    sha256 = opencodeTarballHash;
+                  };
+                  dontUnpack = true;
+                  nativeBuildInputs = [ final.gnutar ];
+                  installPhase = ''
+                    ${final.gnutar}/bin/tar -xzf "$src" -C "$TMPDIR"
+                    install -Dm755 "$TMPDIR/opencode" "$out/bin/opencode"
+                  '';
+                  meta = with final.lib; {
+                    description = "The open source coding agent";
+                    homepage = "https://opencode.ai/";
+                    license = licenses.mit;
+                    mainProgram = "opencode";
+                    platforms = platforms.linux;
+                  };
+                };
                 zen-browser = zen-browser.packages.${prev.stdenv.hostPlatform.system}.default;
               })
             ];
