@@ -254,6 +254,100 @@ class TestHostDnsTargetIp:
         result = host_dns_target_ip(full_config, "orphan", host)
         assert result == "192.168.1.200"
 
+    def test_route_lock_internal_hostname_targets_proxy_ip(self):
+        config = {
+            "domain": "internal",
+            "dns_server": "192.168.1.120",
+            "hosts": {
+                "apps": {
+                    "ip": "192.168.1.50",
+                    "services": {},
+                }
+            },
+        }
+        lock_data = {
+            "version": 2,
+            "apps": [
+                {
+                    "host": "apps",
+                    "app": "chat",
+                    "source": "git",
+                    "repo_url": "https://example.com/chat.git",
+                    "ref": "main",
+                    "compose_services": ["chat"],
+                    "routes": [
+                        {
+                            "compose_service": "chat",
+                            "router": "chat",
+                            "service": "chat",
+                            "service_port": 3000,
+                            "published_port": 3000,
+                            "hostnames": ["apps.${INTERNAL_DOMAIN}"],
+                            "entrypoints": ["websecure"],
+                            "tls": True,
+                        }
+                    ],
+                }
+            ],
+        }
+
+        result = host_dns_target_ip(
+            config,
+            "apps",
+            config["hosts"]["apps"],
+            lock_data,
+            "example.com",
+        )
+
+        assert result == "192.168.1.120"
+
+    def test_route_lock_public_only_hostname_keeps_backend_ip(self):
+        config = {
+            "domain": "internal",
+            "dns_server": "192.168.1.120",
+            "hosts": {
+                "apps": {
+                    "ip": "192.168.1.50",
+                    "services": {},
+                }
+            },
+        }
+        lock_data = {
+            "version": 2,
+            "apps": [
+                {
+                    "host": "apps",
+                    "app": "chat",
+                    "source": "git",
+                    "repo_url": "https://example.com/chat.git",
+                    "ref": "main",
+                    "compose_services": ["chat"],
+                    "routes": [
+                        {
+                            "compose_service": "chat",
+                            "router": "chat",
+                            "service": "chat",
+                            "service_port": 3000,
+                            "published_port": 3000,
+                            "hostnames": ["apps.${PUBLIC_DOMAIN}"],
+                            "entrypoints": ["websecure"],
+                            "tls": True,
+                        }
+                    ],
+                }
+            ],
+        }
+
+        result = host_dns_target_ip(
+            config,
+            "apps",
+            config["hosts"]["apps"],
+            lock_data,
+            "example.com",
+        )
+
+        assert result == "192.168.1.50"
+
 
 # ---------------------------------------------------------------------------
 # service_alias_records

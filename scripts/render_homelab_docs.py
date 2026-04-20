@@ -191,7 +191,13 @@ def build_dns_proxy_map(config: dict, route_lock: dict) -> list[dict]:
         ip = host["ip"]
         if ip == "dhcp":
             continue
-        target_ip = host_dns_target_ip(config, hostname, host)
+        target_ip = host_dns_target_ip(
+            config,
+            hostname,
+            host,
+            route_lock,
+            PUBLIC_DOMAIN_PLACEHOLDER,
+        )
 
         records.append(
             {

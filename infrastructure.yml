@@ -67,7 +67,7 @@ hosts:
         description: Proxmox Web UI
         icon: proxmox.png
         proxy: true
-        tls: internal
+        tls: dns
 
   tailscale:
     ip: dhcp

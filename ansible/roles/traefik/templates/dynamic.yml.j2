@@ -22,6 +22,24 @@ http:
 {% for hostname, host in infrastructure_config.hosts.items() %}
 {% for service_name, service in (host.services | default({})).items() %}
 {% if service.proxy | default(false) %}
+{% set route_hostname = hostname | homelab_service_hostname(service) %}
+{% if service.tls == 'dns' %}
+{% set public_fqdn = route_hostname ~ '.' ~ public_domain %}
+{% set internal_fqdn = route_hostname ~ '.' ~ infrastructure_config.domain %}
+    svc-{{ hostname }}-{{ service_name }}:
+      rule: "{{ host_rule([public_fqdn]) }}"
+      entryPoints:
+        - websecure
+      service: svc-{{ hostname }}-{{ service_name }}
+      tls:
+        certResolver: cloudflare
+    svc-{{ hostname }}-{{ service_name }}-internal:
+      rule: '{{ host_regexp_rule([internal_fqdn]) }}'
+      entryPoints:
+        - websecure
+      service: svc-{{ hostname }}-{{ service_name }}
+      tls: {}
+{% else %}
 {% set fqdn = (infrastructure_config | homelab_service_hostnames(hostname, service, public_domain))[0] %}
     svc-{{ hostname }}-{{ service_name }}:
 {% if fqdn.endswith('.' ~ infrastructure_config.domain) %}
@@ -33,10 +51,6 @@ http:
         - {{ 'websecure' if service.tls is defined else 'web' }}
       service: svc-{{ hostname }}-{{ service_name }}
 {% if service.tls is defined %}
-{% if service.tls == 'dns' %}
-      tls:
-        certResolver: cloudflare
-{% else %}
       tls: {}
 {% endif %}
 {% endif %}
