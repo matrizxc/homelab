@@ -3,10 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    opencode = {
-      url = "github:anomalyco/opencode/dev";
-      inputs.nixpkgs.follows = "nixpkgs";
-    }
+    opencode.url = "github:anomalyco/opencode/v1.14.18";
     home-manager = {
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -25,7 +22,7 @@
   outputs = inputs@{
     self,
     nixpkgs,
-    nixpkgs-opencode,
+    opencode,
     home-manager,
     nix-cachyos-kernel,
     zen-browser,
@@ -48,8 +45,8 @@
             nixpkgs.overlays = [
               nix-cachyos-kernel.overlays.pinned
               (final: prev: {
-                opencode = nixpkgs-opencode.legacyPackages.${prev.system}.opencode;
-                zen-browser = zen-browser.packages.${prev.system}.default;
+                opencode = opencode.packages.${prev.stdenv.hostPlatform.system}.default;
+                zen-browser = zen-browser.packages.${prev.stdenv.hostPlatform.system}.default;
               })
             ];
             boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-lts;

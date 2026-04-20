@@ -6,8 +6,10 @@
   programs.git = {
     enable = true;
     lfs.enable = true;
-    extraConfig = {
-      url."git@git.1110836.xyz:".insteadOf = "https://git.1110836.xyz/";
+    settings = {
+      user.name = "Kelvin";
+      user.email = "kelvin@local";
+      url."git@git.1110836.xyz:".insteadOf = "gitea:";
     };
   };
 
@@ -28,6 +30,7 @@
 
   programs.ssh = {
     enable = true;
+    enableDefaultConfig = false;
     matchBlocks = {
       "git.1110836.xyz" = {
         hostname = "192.168.1.115";
