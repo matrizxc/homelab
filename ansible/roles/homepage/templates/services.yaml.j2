@@ -2,6 +2,8 @@
 # Auto-generated from infrastructure.yml — do not edit manually
 # Re-run ansible-playbook site.yml --tags homepage to update
 
+{% set proxmox_hostname = infrastructure_config | homelab_proxmox_hostname %}
+{% set proxmox_host = infrastructure_config | homelab_proxmox_host %}
 {% set groups = {} %}
 {% for hostname, host in infrastructure_config.hosts.items() %}
 {% if host.services is defined and host.services | length > 0 %}
@@ -11,9 +13,9 @@
 {% endif %}
 {% for svc_name, svc in host.services.items() %}
 {% set url = infrastructure_config | homelab_service_url(hostname, svc, public_domain) %}
-{% set entry = {'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description} %}
+{% set entry = {'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description, 'host': hostname, 'service_name': svc_name} %}
 {% if host.vmid is defined %}
-{% set _ = entry.update({'proxmoxNode': 'pve', 'proxmoxVMID': host.vmid, 'proxmoxType': 'lxc'}) %}
+{% set _ = entry.update({'proxmoxNode': proxmox_hostname, 'proxmoxVMID': host.vmid, 'proxmoxType': host.guest_type | default('lxc')}) %}
 {% endif %}
 {% set _ = groups[group_name].append(entry) %}
 {% endfor %}
@@ -33,13 +35,13 @@
         proxmoxVMID: {{ svc.proxmoxVMID }}
         proxmoxType: {{ svc.proxmoxType }}
 {% endif %}
-{% if svc.name == 'pve - Proxmox Web UI' %}
+{% if svc.host == proxmox_hostname and svc.service_name == 'proxmox-ui' %}
         widgets:
           - type: proxmox
-            url: https://{{ infrastructure_config.hosts.pve.ip }}:8006
+            url: https://{{ proxmox_host.ip }}:8006
             username: {{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN}}' }}
             password: {{ '{{HOMEPAGE_VAR_PROXMOX_SECRET}}' }}
-            node: pve
+            node: {{ proxmox_hostname }}
 {% endif %}
 {% endfor %}
 {% endfor %}

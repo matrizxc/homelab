@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/sbin/ip route replace {{ _routed_guest_subnets[0] }} via {{ infrastructure_config.hosts.pve.ip }}
+ExecStart=/sbin/ip route replace {{ _routed_guest_subnets[0] }} via {{ (infrastructure_config | homelab_proxmox_host).ip }}
 RemainAfterExit=yes
 
 [Install]

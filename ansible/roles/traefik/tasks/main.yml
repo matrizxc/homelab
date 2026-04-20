@@ -176,7 +176,7 @@
       - replace
       - "{{ _routed_guest_subnets[0] }}"
       - via
-      - "{{ infrastructure_config.hosts.pve.ip }}"
+      - "{{ (infrastructure_config | homelab_proxmox_host).ip }}"
   when: _routed_guest_hosts | length > 0
   changed_when: false
 

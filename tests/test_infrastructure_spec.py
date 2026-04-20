@@ -224,6 +224,19 @@ class TestHostValidation:
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", set())
 
+    def test_rejects_dhcp_for_proxmox_host(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["group"] = "proxmox_host"
+        host["ip"] = "dhcp"
+        host["services"] = {}
+        host["ansible_roles"] = ["proxmox-host"]
+        del host["vmid"]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="ip must be static for proxmox_host entries",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
+
     def test_rejects_lxc_with_no_work(self, minimal_config):
         """LXC host with no roles and ansible_common: false should fail."""
         minimal_config["hosts"]["testhost"]["ansible_roles"] = []
@@ -365,6 +378,11 @@ class TestServiceValidation:
         minimal_config["hosts"]["testhost"]["services"]["web"]["proto"] = "ftp"
         with pytest.raises(InfrastructureValidationError, match="proto must be one of"):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_normalizes_service_proto(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["services"]["web"]["proto"] = " http "
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        assert result["hosts"]["testhost"]["services"]["web"]["proto"] == "http"
 
     def test_rejects_proxy_on_non_http_service(self, minimal_config):
         minimal_config["hosts"]["testhost"]["services"]["web"] = {
@@ -751,6 +769,25 @@ class TestDockerAppValidation:
         )
         assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "app"
 
+    def test_normalizes_compose_url_sha256_to_lowercase(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "A" * 64,
+            }
+        ]
+
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+        )
+
+        assert result["hosts"]["testhost"]["docker_app"][0]["sha256"] == "a" * 64
+
     def test_accepts_valid_git_app(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
         minimal_config["hosts"]["testhost"]["docker_app"] = [
@@ -770,6 +807,31 @@ class TestDockerAppValidation:
             {"homepage", "samba"},
         )
         assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
+
+    def test_normalizes_git_app_string_fields(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "  app  ",
+                "source": " git ",
+                "repo_url": " https://example.com/repo.git ",
+                "ref": " main ",
+                "compose_path": " deploy/docker-compose.yml ",
+            }
+        ]
+
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+        )
+
+        app = result["hosts"]["testhost"]["docker_app"][0]
+        assert app["name"] == "app"
+        assert app["source"] == "git"
+        assert app["repo_url"] == "https://example.com/repo.git"
+        assert app["ref"] == "main"
+        assert app["compose_path"] == "deploy/docker-compose.yml"
 
     def test_accepts_valid_git_app_without_compose_path(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
@@ -1152,6 +1214,11 @@ class TestRoleValidation:
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["samba"]
         result = validate_infrastructure_config(minimal_config, "spec.yml", {"samba"})
         assert result["hosts"]["testhost"]["ansible_roles"] == ["samba"]
+
+    def test_accepts_string_role_reference_and_normalizes_to_list(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = " homepage "
+        result = validate_infrastructure_config(minimal_config, "spec.yml", {"homepage"})
+        assert result["hosts"]["testhost"]["ansible_roles"] == ["homepage"]
 
     def test_rejects_duplicate_roles(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["samba", "samba"]

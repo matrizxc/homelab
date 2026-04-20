@@ -2,7 +2,7 @@
 title: Homepage Dashboard
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: feature-homepage-dashboard
 source_paths:
   - infrastructure.yml
@@ -24,6 +24,8 @@ related:
     relation: reads
   - page: features/docker-app-role.md
     relation: discovers
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [dashboard, homepage, infra]
 ---
 
@@ -41,13 +43,15 @@ Homepage runs as a Docker Compose app on the `infra` host, providing a web dashb
 - `widgets.yaml` — system info widgets
 - `proxmox.yaml` — Proxmox API integration for VM/container stats (credentials from vault)
 
+**Proxmox host resolution**: The Proxmox node key and IP in `proxmox.yaml.j2` and `services.yaml.j2` are resolved dynamically via `homelab_proxmox_hostname` and `homelab_proxmox_host` filters — no hardcoded `pve` references. The `proxmoxType` field in services.yaml now reflects each host's `guest_type` (e.g., `vm` vs `lxc`) rather than always being `lxc`.
+
 **Compose deployment template** (`ansible/roles/docker-app/templates/apps/homepage/docker-compose.yml.j2`): Runs Homepage at port 3000 with Traefik routing for `home.${PUBLIC_DOMAIN}` and computes `HOMEPAGE_ALLOWED_HOSTS` from route-lock hostnames plus local host aliases.
 
 **Two discovery modes**:
 1. **Static tiles**: Non-Docker services with `proto: http/https` get direct service tiles via `services.yaml.j2`, using URLs constructed by `homelab_service_url`
 2. **Docker discovery**: Docker Compose apps are discovered via the Docker socket proxy. The `discovery_service` field (or auto-detected) tells Homepage which compose service to monitor. Traefik labels provide the URL.
 
-**Bookmark URL overrides**: `homepage.bookmarks` entries may specify explicit `url` values in `infrastructure.yml` (for example, the Proxmox management bookmark can pin `https://192.168.1.100:8006` rather than using a generated hostname).
+**Bookmark URL overrides**: `homepage.bookmarks` entries may specify explicit `url` values in `infrastructure.yml` (for example, the Proxmox management bookmark can pin a direct IP URL rather than using a generated hostname).
 
 **Socket proxy**: Homepage connects to the Docker socket proxy on its own host (firewalled to only the Homepage host's IP). This gives it read-only access to container status across Docker hosts.
 

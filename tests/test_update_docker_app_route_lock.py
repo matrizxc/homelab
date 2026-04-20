@@ -250,6 +250,53 @@ def test_validate_lock_data_accepts_single_route_without_discovery_service():
     validate_lock_data(config, lock_data)
 
 
+def test_validate_lock_data_accepts_homepage_role_as_string():
+    config = {
+        "hosts": {
+            "infra": {
+                "ansible_roles": "homepage",
+                "docker_app": [
+                    {
+                        "name": "stack",
+                        "source": "git",
+                        "repo_url": "https://example.com/stack.git",
+                        "ref": "main",
+                    }
+                ],
+                "services": {},
+            }
+        }
+    }
+    lock_data = {
+        "version": 2,
+        "apps": [
+            {
+                "host": "infra",
+                "app": "stack",
+                "source": "git",
+                "repo_url": "https://example.com/stack.git",
+                "ref": "main",
+                "compose_path": "compose.yml",
+                "compose_services": ["app", "db"],
+                "routes": [
+                    {
+                        "compose_service": "app",
+                        "router": "app",
+                        "service": "app",
+                        "service_port": 3000,
+                        "published_port": 3000,
+                        "hostnames": ["app.${PUBLIC_DOMAIN}"],
+                        "entrypoints": ["websecure"],
+                        "tls": True,
+                    }
+                ],
+            }
+        ],
+    }
+
+    validate_lock_data(config, lock_data)
+
+
 def test_validate_lock_data_rejects_ambiguous_homepage_hosts():
     config = {
         "hosts": {

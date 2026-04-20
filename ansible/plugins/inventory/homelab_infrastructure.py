@@ -94,6 +94,7 @@ class InventoryModule(BaseInventoryPlugin):
 
         hostnames_set = {str(name) for name in hosts.keys()}
         proxmox_bastion_ip = None
+        guest_hosts_present = False
 
         for hostname in sorted(hosts.keys()):
             host = hosts[hostname]
@@ -130,6 +131,7 @@ class InventoryModule(BaseInventoryPlugin):
                 group="vm" if guest_type == "vm" else "lxc",
             )
             self.inventory.add_host(hostname, group=canonical_group)
+            guest_hosts_present = True
 
             homelab_roles = self._resolve_roles(hostname, host, available_roles)
             homelab_common = bool(host.get("ansible_common", guest_type == "lxc"))
@@ -150,8 +152,13 @@ class InventoryModule(BaseInventoryPlugin):
                 bool(host.get("docker_app")),
             )
 
+        if proxmox_bastion_ip is None and guest_hosts_present:
+            raise AnsibleError(
+                f"{infrastructure_file} requires one static proxmox_host entry for SSH ProxyJump"
+            )
+
         if proxmox_bastion_ip is None:
-            proxmox_bastion_ip = "192.168.1.100"
+            return
 
         self.inventory.set_variable(
             "lxc",

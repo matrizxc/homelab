@@ -1,6 +1,8 @@
+{% set proxmox_hostname = infrastructure_config | homelab_proxmox_hostname %}
+{% set proxmox_host = infrastructure_config | homelab_proxmox_host %}
 ---
-pve:
-  url: https://{{ infrastructure_config.hosts.pve.ip }}:8006
+{{ proxmox_hostname }}:
+  url: https://{{ proxmox_host.ip }}:8006
   token: "{{ '{{HOMEPAGE_VAR_PROXMOX_TOKEN}}' }}"
   secret: "{{ '{{HOMEPAGE_VAR_PROXMOX_SECRET}}' }}"
   verifySSL: false

@@ -29,7 +29,9 @@ class DockerAppRouteError(ValueError):
 def load_docker_app_route_lock(path: str | Path = DEFAULT_LOCK_PATH) -> dict[str, Any]:
     lock_path = Path(path)
     if not lock_path.exists():
-        return {"version": DOCKER_APP_ROUTE_LOCK_VERSION, "apps": []}
+        raise DockerAppRouteError(
+            f"{lock_path} does not exist; run make route-lock"
+        )
 
     raw = json.loads(lock_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
@@ -231,6 +233,8 @@ def parse_compose_routes(compose_data: Mapping[str, Any], context: str) -> list[
             service_data.get("labels"),
             f"{context}.services.{compose_service}",
         )
+        if "traefik.enable" in labels and not _label_truthy(labels.get("traefik.enable")):
+            continue
         router_names = sorted(
             {
                 key.split(".")[3]

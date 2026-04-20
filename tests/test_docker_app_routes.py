@@ -50,6 +50,25 @@ def test_parse_compose_routes_accepts_supported_traefik_labels():
     ]
 
 
+def test_parse_compose_routes_skips_traefik_disabled_services():
+    compose = compose_data_from_text(
+        """
+        services:
+          app:
+            ports:
+              - "3210:3210"
+            labels:
+              - traefik.enable=false
+              - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
+              - traefik.http.routers.app.entrypoints=websecure
+              - traefik.http.services.app.loadbalancer.server.port=3210
+        """,
+        "compose.yml",
+    )
+
+    assert parse_compose_routes(compose, "compose.yml") == []
+
+
 def test_parse_compose_routes_rejects_unpublished_backend_port():
     compose = compose_data_from_text(
         """
@@ -120,6 +139,13 @@ def test_build_lock_entry_from_compose_and_dump_round_trip(tmp_path):
     assert loaded["apps"][0]["app"] == "lobechat"
     assert loaded["apps"][0]["compose_services"] == ["app"]
     assert loaded["apps"][0]["routes"][0]["published_port"] == 3210
+
+
+def test_load_docker_app_route_lock_rejects_missing_file(tmp_path):
+    missing_path = tmp_path / "docker-app-route-lock.json"
+
+    with pytest.raises(DockerAppRouteError, match="does not exist; run make route-lock"):
+        load_docker_app_route_lock(missing_path)
 
 
 def test_build_lock_entry_tracks_all_compose_services():

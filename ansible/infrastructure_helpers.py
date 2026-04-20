@@ -9,6 +9,43 @@ from docker_app_routes import (
 )
 
 
+def normalized_host_roles(host: Mapping[str, Any]) -> list[str]:
+    raw_roles = host.get("ansible_roles", [])
+    if isinstance(raw_roles, str):
+        role = raw_roles.strip()
+        return [role] if role else []
+    if isinstance(raw_roles, list):
+        normalized = []
+        for role in raw_roles:
+            role_name = str(role).strip()
+            if role_name:
+                normalized.append(role_name)
+        return normalized
+    return []
+
+
+def proxmox_hostnames(config: Mapping[str, Any]) -> list[str]:
+    return sorted(
+        str(hostname)
+        for hostname, host in config["hosts"].items()
+        if isinstance(host, Mapping) and host.get("group") == "proxmox_host"
+    )
+
+
+def proxmox_hostname(config: Mapping[str, Any]) -> str:
+    hostnames = proxmox_hostnames(config)
+    if len(hostnames) != 1:
+        raise KeyError(
+            "expected exactly one proxmox_host entry, "
+            f"found {len(hostnames)} ({', '.join(hostnames) or 'none'})"
+        )
+    return hostnames[0]
+
+
+def proxmox_host(config: Mapping[str, Any]) -> Mapping[str, Any]:
+    return host_config(config, proxmox_hostname(config))
+
+
 def service_hostname(hostname: str, service: Mapping[str, Any]) -> str:
     proxy_hostname = str(service.get("proxy_hostname", "")).strip()
     return proxy_hostname or hostname
@@ -209,7 +246,7 @@ def homepage_bookmarks(
 def homepage_hosts(config: Mapping[str, Any]) -> list[str]:
     hosts: list[str] = []
     for hostname, host in config["hosts"].items():
-        ansible_roles = list(host.get("ansible_roles", []))
+        ansible_roles = normalized_host_roles(host)
         if "homepage" in ansible_roles:
             hosts.append(str(hostname))
             continue

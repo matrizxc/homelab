@@ -3,14 +3,20 @@ title: "Project Wiki"
 type: "index"
 status: "active"
 last_commit: "f9796233f7f9337fe90f6c27c6785f463c2eb238"
-updated_at: "2026-04-19"
-page_count: 26
+updated_at: "2026-04-21"
+page_count: 27
 coverage_percent: 81
 ---
 
 # Project Wiki — git-llm-wiki
 
 Self-hosted wiki: the wiki skill documents its own source code.
+
+## bugs/ (1 page)
+
+| Page | Status | Source |
+|---|---|---|
+| [Validation Normalization and Hardening](bugs/normalization-and-hardening.md) | active | ansible/infrastructure_spec.py, ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py, ansible/docker_app_routes.py, ansible/plugins/inventory/homelab_infrastructure.py, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, scripts/render_homelab_docs.py, scripts/update_docker_app_route_lock.py |
 
 ## concepts/ (6 pages)
 

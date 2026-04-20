@@ -2,7 +2,7 @@
 title: Operator Documentation Artifacts
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: feature-operator-documentation-artifacts
 source_paths:
   - README.md
@@ -22,6 +22,8 @@ related:
     relation: validated-by
   - page: features/homepage-dashboard.md
     relation: documents
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [docs, generated, operations]
 ---
 
@@ -41,6 +43,8 @@ The repo ships both hand-written and generated operator-facing documentation. `R
 - Builds host inventory, service catalog, DNS/proxy map, and mount/storage map JSON outputs
 - Renders markdown artifacts (`generated/service-catalog.md`, `generated/operator-runbook.md`)
 - Uses `<public-domain-from-vault>` placeholder for vault-backed public domain references
+- **Host inventory** now matches runtime inventory logic for `ansible_common` (defaults based on `guest_type` and group, not unconditionally `True`)
+- **Service catalog** resolves route TLS mode as `"internal"` or `"dns"` based on whether the hostname template uses the internal or public domain, rather than always `"dns"`
 
 **Freshness contract**: `make validate` runs `scripts/render_homelab_docs.py --check` to fail CI when generated docs drift from `infrastructure.yml`.
 

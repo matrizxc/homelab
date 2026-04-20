@@ -2,10 +2,18 @@
 title: Wiki Operation Log
 type: log
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 ---
 
 # Wiki Operation Log
+
+## 2026-04-21 — Bug fix: normalization, hardening, dynamic Proxmox resolution
+
+- **Scope**: delta — follow-up to code fixes across 11 source files
+- **Pages created**: 1 (`bugs/normalization-and-hardening.md`)
+- **Pages updated**: 8 (spec-validation, infrastructure-helpers, docker-app-route-lock, inventory-plugin, homepage-dashboard, traefik-proxy, operator-documentation-artifacts, infrastructure-spec-entity)
+- **Changes covered**: validator in-place normalization, `normalized_host_roles()` helper, dynamic Proxmox host resolution via filters, `proxmoxType` respects `guest_type`, `traefik.enable=false` respected in route discovery, missing route lock is hard error, no silent ProxyJump fallback, `proxmox_host` requires static IP, generated docs match runtime defaults
+- **Test coverage**: 217 tests pass (was 197 before fixes; 20 new regression tests added)
 
 ## 2026-04-17 — First ingest
 

@@ -19,12 +19,14 @@ if str(ANSIBLE_DIR) not in sys.path:
 from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
     hostname_for_ip,
     host_dns_target_ip,
+    normalized_host_roles,
     proxy_alias_records,
     service_urls as canonical_service_urls,
 )
 from docker_app_routes import (  # pyright: ignore[reportMissingImports]
     docker_app_route_entries,
     load_docker_app_route_lock,
+    resolve_hostname_template,
     route_primary_url,
 )
 
@@ -105,6 +107,13 @@ def build_host_inventory(config: dict) -> list[dict]:
     hosts = []
     for hostname in sorted(config["hosts"]):
         host = config["hosts"][hostname]
+        guest_type = str(host.get("guest_type", "lxc")).strip().lower()
+        ansible_common = bool(
+            host.get(
+                "ansible_common",
+                guest_type == "lxc" and host.get("group") != "proxmox_host",
+            )
+        )
         hosts.append(
             {
                 "hostname": hostname,
@@ -112,8 +121,8 @@ def build_host_inventory(config: dict) -> list[dict]:
                 "description": host["description"],
                 "ip": host["ip"],
                 "vmid": host.get("vmid"),
-                "ansible_roles": host.get("ansible_roles", []),
-                "ansible_common": host.get("ansible_common", True),
+                "ansible_roles": normalized_host_roles(host),
+                "ansible_common": ansible_common,
                 "docker_apps": [app["name"] for app in host.get("docker_app", [])],
                 "mounts": host.get("mounts", []),
                 "services": [
@@ -156,6 +165,24 @@ def build_service_catalog(config: dict, route_lock: dict) -> list[dict]:
                 }
             )
     for route in docker_app_route_entries(route_lock):
+        resolved_hostnames = [
+            resolve_hostname_template(
+                str(hostname_template),
+                str(config["domain"]),
+                PUBLIC_DOMAIN_PLACEHOLDER,
+            )
+            for hostname_template in route["hostnames"]
+        ]
+        route_tls_mode = None
+        if route.get("tls"):
+            route_tls_mode = (
+                "dns"
+                if any(
+                    hostname.endswith(f".{PUBLIC_DOMAIN_PLACEHOLDER}")
+                    for hostname in resolved_hostnames
+                )
+                else "internal"
+            )
         catalog.append(
             {
                 "host": route["host"],
@@ -165,8 +192,8 @@ def build_service_catalog(config: dict, route_lock: dict) -> list[dict]:
                 "proto": "http",
                 "port": route["published_port"],
                 "proxy": True,
-                "proxy_hostname": route["hostnames"][0],
-                "tls": "dns" if route.get("tls") else None,
+                "proxy_hostname": resolved_hostnames[0],
+                "tls": route_tls_mode,
                 "route_source": "docker_app",
                 "router": route["router"],
                 "compose_service": route["compose_service"],

@@ -47,6 +47,7 @@ from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
     host_mounts,
     host_service,
     hostname_for_ip,
+    normalized_host_roles,
     primary_service_url,
     proxy_alias_records,
     service_alias_records,
@@ -60,7 +61,7 @@ from render_homelab_docs import load_config  # pyright: ignore[reportMissingImpo
 def _homepage_hostnames(config: Mapping[str, Any]) -> list[str]:
     hosts: list[str] = []
     for hostname, host in config["hosts"].items():
-        has_role = "homepage" in list(host.get("ansible_roles", []))
+        has_role = "homepage" in normalized_host_roles(host)
         has_app = any(
             isinstance(app, Mapping) and app.get("name") == "homepage"
             for app in host.get("docker_app", [])

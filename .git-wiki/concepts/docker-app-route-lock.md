@@ -2,7 +2,7 @@
 title: Docker App Route Lock
 type: concept
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: concept-docker-app-route-lock
 source_paths:
   - ansible/docker_app_routes.py
@@ -17,6 +17,8 @@ related:
     relation: feeds
   - page: features/traefik-proxy.md
     relation: feeds
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [routes, traefik, docker, lock]
 ---
 
@@ -27,10 +29,10 @@ The route lock is a checked-in JSON artifact (`generated/docker-app-route-lock.j
 ## Key Details
 
 **Core module** (`ansible/docker_app_routes.py`):
-- `parse_compose_routes()` — extracts Traefik router labels from compose YAML, enforcing Host(...) rules, explicit ports, and no middlewares (`docker_app_routes.py:221`)
+- `parse_compose_routes()` — extracts Traefik router labels from compose YAML, enforcing Host(...) rules, explicit ports, and no middlewares. Services with `traefik.enable=false` are now skipped entirely.
 - `build_lock_entry_from_compose()` — builds a lock entry with identity + routes for one app
 - `lock_entry_identity()` — uniquely identifies an app by host/name/source/compose details
-- `load_docker_app_route_lock()` — reads and validates the lock JSON (version check)
+- `load_docker_app_route_lock()` — reads and validates the lock JSON (version check). Raises `DockerAppRouteError` if the file does not exist — callers must ensure the file is present before use.
 - `docker_app_route_entries()`, `route_alias_records()` — helpers consumed by infrastructure_helpers and doc generator
 
 **Lock generation** (`scripts/update_docker_app_route_lock.py`):

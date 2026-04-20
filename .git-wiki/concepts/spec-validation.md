@@ -2,7 +2,7 @@
 title: Spec Validation
 type: concept
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: concept-spec-validation
 source_paths:
   - ansible/infrastructure_spec.py
@@ -14,6 +14,8 @@ related:
     relation: validates
   - page: concepts/single-source-of-truth.md
     relation: enforces
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [validation, ci, correctness]
 ---
 
@@ -26,10 +28,12 @@ The infrastructure spec validator enforces schema correctness on `infrastructure
 **Validator module** (`ansible/infrastructure_spec.py`):
 - `load_infrastructure_config()` — loads YAML and runs full validation
 - `validate_infrastructure_config()` — checks top-level keys, host structure, services, mounts, docker_app entries
+- **Normalization**: the validator now normalizes values in-place (strips whitespace, lowercases sha256, coerces `ansible_roles` strings to lists) so downstream consumers receive clean data
 - Enforces: unique IPs, unique VMIDs, valid subnets, required keys per entity type, source-specific field rules for docker_app
-- Role availability check: `ansible_roles` must reference roles that exist on disk (`infrastructure_spec.py:193`)
-- Docker app template existence check: `homelab_template` sources must have a matching file under `roles/docker-app/templates/` (`infrastructure_spec.py:356`)
-- Homepage host uniqueness: exactly one host must run Homepage when any docker_app exists (`infrastructure_spec.py:504`)
+- Role availability check: `ansible_roles` must reference roles that exist on disk
+- Docker app template existence check: `homelab_template` sources must have a matching file under `roles/docker-app/templates/`
+- Homepage host uniqueness: exactly one host must run Homepage when any docker_app exists
+- Proxmox host restriction: `proxmox_host` entries must have a static IP (no `dhcp`)
 
 **CLI entrypoint** (`ansible/validate_infrastructure.py`):
 Discovers available roles and template files, then calls `load_infrastructure_config()`.

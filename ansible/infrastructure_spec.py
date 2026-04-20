@@ -138,10 +138,14 @@ def validate_infrastructure_config(
     _reject_unknown_keys(data, ALLOWED_TOP_LEVEL_KEYS, source_path)
     _require_keys(data, REQUIRED_TOP_LEVEL_KEYS, source_path)
 
-    _require_non_empty_string(data["domain"], f"{source_path}.domain")
+    data["domain"] = _require_non_empty_string(data["domain"], f"{source_path}.domain")
     global_gateway = _validate_ip_address(data["gateway"], f"{source_path}.gateway")
-    _validate_ip_address(data["dns_server"], f"{source_path}.dns_server")
+    data["gateway"] = global_gateway
+    data["dns_server"] = _validate_ip_address(
+        data["dns_server"], f"{source_path}.dns_server"
+    )
     global_subnet = _validate_subnet(data["subnet"], f"{source_path}.subnet")
+    data["subnet"] = global_subnet
     global_network = ipaddress.ip_network(global_subnet, strict=True)
     if ipaddress.ip_address(global_gateway) not in global_network:
         raise InfrastructureValidationError(
@@ -168,13 +172,18 @@ def validate_infrastructure_config(
         _reject_unknown_keys(host, ALLOWED_HOST_KEYS, host_path)
         _require_keys(host, REQUIRED_HOST_KEYS, host_path)
 
-        _require_non_empty_string(host["description"], f"{host_path}.description")
+        host["description"] = _require_non_empty_string(
+            host["description"], f"{host_path}.description"
+        )
         group = _require_non_empty_string(host["group"], f"{host_path}.group")
+        host["group"] = group
         ip_value = _validate_ip_or_dhcp(host["ip"], f"{host_path}.ip")
+        host["ip"] = ip_value
 
         bridge_name = "vmbr0"
         if "bridge" in host:
             bridge_name = _require_non_empty_string(host["bridge"], f"{host_path}.bridge")
+            host["bridge"] = bridge_name
 
         has_host_subnet = "subnet" in host
         has_host_gateway = "gateway" in host
@@ -188,6 +197,8 @@ def validate_infrastructure_config(
         if has_host_subnet:
             host_subnet = _validate_subnet(host["subnet"], f"{host_path}.subnet")
             host_gateway = _validate_ip_address(host["gateway"], f"{host_path}.gateway")
+            host["subnet"] = host_subnet
+            host["gateway"] = host_gateway
 
         if ip_value == "dhcp" and has_host_subnet:
             raise InfrastructureValidationError(
@@ -229,6 +240,7 @@ def validate_infrastructure_config(
 
         if "vmid" in host:
             vmid = _validate_positive_int(host["vmid"], f"{host_path}.vmid")
+            host["vmid"] = vmid
             if vmid in vmids:
                 raise InfrastructureValidationError(
                     f"{host_path}.vmid duplicates {vmids[vmid]}"
@@ -236,12 +248,15 @@ def validate_infrastructure_config(
             vmids[vmid] = host_path
 
         if "template_vmid" in host:
-            _validate_positive_int(host["template_vmid"], f"{host_path}.template_vmid")
+            host["template_vmid"] = _validate_positive_int(
+                host["template_vmid"], f"{host_path}.template_vmid"
+            )
 
         if "ansible_common" in host:
             ansible_common = _validate_bool(
                 host["ansible_common"], f"{host_path}.ansible_common"
             )
+            host["ansible_common"] = ansible_common
             if (guest_type != "lxc" or group == "proxmox_host") and ansible_common:
                 raise InfrastructureValidationError(
                     f"{host_path}.ansible_common can only be true for LXC hosts"
@@ -251,6 +266,7 @@ def validate_infrastructure_config(
         configured_roles = []
         if roles_are_explicit:
             configured_roles = _normalize_roles(host["ansible_roles"], host_path)
+            host["ansible_roles"] = configured_roles
             missing_roles = [
                 role for role in configured_roles if role not in available_roles
             ]
@@ -259,6 +275,11 @@ def validate_infrastructure_config(
                     f"{host_path}.ansible_roles references missing roles: "
                     f"{', '.join(sorted(missing_roles))}"
                 )
+
+        if group == "proxmox_host" and ip_value == "dhcp":
+            raise InfrastructureValidationError(
+                f"{host_path}.ip must be static for proxmox_host entries"
+            )
 
         if ip_value == "dhcp":
             if host["services"]:
@@ -301,27 +322,28 @@ def validate_infrastructure_config(
                 )
 
         if "tags" in host:
-            _validate_string_list(host["tags"], f"{host_path}.tags")
+            host["tags"] = _validate_string_list(host["tags"], f"{host_path}.tags")
 
         if "dns_servers" in host:
             dns_servers = _validate_string_list(
                 host["dns_servers"], f"{host_path}.dns_servers"
             )
+            host["dns_servers"] = dns_servers
             for index, server in enumerate(dns_servers):
                 _validate_ip_address(server, f"{host_path}.dns_servers[{index}]")
 
         for field in ("cores", "disk", "ram", "swap"):
             if field in host:
-                _validate_positive_int(host[field], f"{host_path}.{field}")
+                host[field] = _validate_positive_int(host[field], f"{host_path}.{field}")
 
         for field in ("start_on_boot",):
             if field in host:
-                _validate_bool(host[field], f"{host_path}.{field}")
+                host[field] = _validate_bool(host[field], f"{host_path}.{field}")
 
         if guest_type == "lxc":
             for field in ("privileged", "nesting"):
                 if field in host:
-                    _validate_bool(host[field], f"{host_path}.{field}")
+                    host[field] = _validate_bool(host[field], f"{host_path}.{field}")
         else:
             for field in ("privileged", "nesting"):
                 if field in host:
@@ -331,10 +353,12 @@ def validate_infrastructure_config(
 
         for field in ("datastore", "interface_name"):
             if field in host:
-                _require_non_empty_string(host[field], f"{host_path}.{field}")
+                host[field] = _require_non_empty_string(
+                    host[field], f"{host_path}.{field}"
+                )
 
         if "cloud_init_user" in host:
-            _require_non_empty_string(
+            host["cloud_init_user"] = _require_non_empty_string(
                 host["cloud_init_user"], f"{host_path}.cloud_init_user"
             )
             if guest_type != "vm":
@@ -343,7 +367,9 @@ def validate_infrastructure_config(
                 )
 
         if "cpu_type" in host:
-            _require_non_empty_string(host["cpu_type"], f"{host_path}.cpu_type")
+            host["cpu_type"] = _require_non_empty_string(
+                host["cpu_type"], f"{host_path}.cpu_type"
+            )
             if guest_type != "vm":
                 raise InfrastructureValidationError(
                     f"{host_path}.cpu_type is only valid for VM hosts"
@@ -364,8 +390,12 @@ def validate_infrastructure_config(
                 mount_spec = _expect_mapping(mount, mount_path)
                 _reject_unknown_keys(mount_spec, ALLOWED_MOUNT_KEYS, mount_path)
                 _require_keys(mount_spec, ALLOWED_MOUNT_KEYS, mount_path)
-                _require_non_empty_string(mount_spec["host"], f"{mount_path}.host")
-                _require_non_empty_string(mount_spec["lxc"], f"{mount_path}.lxc")
+                mount_spec["host"] = _require_non_empty_string(
+                    mount_spec["host"], f"{mount_path}.host"
+                )
+                mount_spec["lxc"] = _require_non_empty_string(
+                    mount_spec["lxc"], f"{mount_path}.lxc"
+                )
 
         if "docker_app" in host:
             if group == "proxmox_host":
@@ -399,6 +429,7 @@ def validate_infrastructure_config(
                 app_name = _require_non_empty_string(
                     app_spec["name"], f"{app_path}.name"
                 )
+                app_spec["name"] = app_name
                 if app_name in seen_app_names:
                     raise InfrastructureValidationError(
                         f"{app_path}.name '{app_name}' duplicates another app on this host"
@@ -408,6 +439,7 @@ def validate_infrastructure_config(
                 source = _require_non_empty_string(
                     app_spec["source"], f"{app_path}.source"
                 )
+                app_spec["source"] = source
                 if source not in ALLOWED_DOCKER_APP_SOURCES:
                     raise InfrastructureValidationError(
                         f"{app_path}.source must be one of "
@@ -418,6 +450,7 @@ def validate_infrastructure_config(
                     repo_url = _require_non_empty_string(
                         app_spec["repo_url"], f"{app_path}.repo_url"
                     )
+                    app_spec["repo_url"] = repo_url
                     if not (
                         repo_url.startswith("https://")
                         or repo_url.startswith("ssh://")
@@ -434,13 +467,15 @@ def validate_infrastructure_config(
                         app_path,
                     )
                     if "compose_path" in app_spec:
-                        _validate_relative_compose_path(
+                        app_spec["compose_path"] = _validate_relative_compose_path(
                             _require_non_empty_string(
                                 app_spec["compose_path"], f"{app_path}.compose_path"
                             ),
                             f"{app_path}.compose_path",
                         )
-                    _require_non_empty_string(app_spec["ref"], f"{app_path}.ref")
+                    app_spec["ref"] = _require_non_empty_string(
+                        app_spec["ref"], f"{app_path}.ref"
+                    )
                     _reject_source_conflicts(
                         app_spec,
                         {"compose_template", "compose_url", "sha256"},
@@ -452,11 +487,14 @@ def validate_infrastructure_config(
                     compose_url = _require_non_empty_string(
                         app_spec["compose_url"], f"{app_path}.compose_url"
                     )
+                    app_spec["compose_url"] = compose_url
                     if not compose_url.startswith("https://"):
                         raise InfrastructureValidationError(
                             f"{app_path}.compose_url must be a full HTTPS URL"
                         )
-                    _validate_sha256(app_spec["sha256"], f"{app_path}.sha256")
+                    app_spec["sha256"] = _validate_sha256(
+                        app_spec["sha256"], f"{app_path}.sha256"
+                    )
                     _reject_source_conflicts(
                         app_spec,
                         {"compose_path", "compose_template", "ref"},
@@ -468,6 +506,7 @@ def validate_infrastructure_config(
                     compose_template = _require_non_empty_string(
                         app_spec["compose_template"], f"{app_path}.compose_template"
                     )
+                    app_spec["compose_template"] = compose_template
                     if templates_dir is not None:
                         _validate_relative_template_path(
                             compose_template,
@@ -498,15 +537,17 @@ def validate_infrastructure_config(
                         )
 
                 if "volumes" in app_spec:
-                    _validate_string_list(app_spec["volumes"], f"{app_path}.volumes")
+                    app_spec["volumes"] = _validate_string_list(
+                        app_spec["volumes"], f"{app_path}.volumes"
+                    )
 
                 if "compose_flags" in app_spec:
-                    _require_non_empty_string(
+                    app_spec["compose_flags"] = _require_non_empty_string(
                         app_spec["compose_flags"], f"{app_path}.compose_flags"
                     )
 
                 if "discovery_service" in app_spec:
-                    _require_non_empty_string(
+                    app_spec["discovery_service"] = _require_non_empty_string(
                         app_spec["discovery_service"],
                         f"{app_path}.discovery_service",
                     )
@@ -521,7 +562,7 @@ def validate_infrastructure_config(
                         f"{app_path}.homepage",
                     )
                     for field_name, field_value in homepage_config.items():
-                        _require_non_empty_string(
+                        homepage_config[field_name] = _require_non_empty_string(
                             field_value, f"{app_path}.homepage.{field_name}"
                         )
 
@@ -536,26 +577,32 @@ def validate_infrastructure_config(
             _reject_unknown_keys(service, ALLOWED_SERVICE_KEYS, service_path)
             _require_keys(service, REQUIRED_SERVICE_KEYS, service_path)
 
-            _require_non_empty_string(
+            service["description"] = _require_non_empty_string(
                 service["description"], f"{service_path}.description"
             )
             proto = _require_non_empty_string(service["proto"], f"{service_path}.proto")
+            service["proto"] = proto
             if proto not in ALLOWED_SERVICE_PROTOCOLS:
                 raise InfrastructureValidationError(
                     f"{service_path}.proto must be one of "
                     f"{', '.join(sorted(ALLOWED_SERVICE_PROTOCOLS))}"
                 )
-            _validate_positive_int(service["port"], f"{service_path}.port")
+            service["port"] = _validate_positive_int(
+                service["port"], f"{service_path}.port"
+            )
 
             proxy = False
             if "proxy" in service:
                 proxy = _validate_bool(service["proxy"], f"{service_path}.proxy")
+                service["proxy"] = proxy
 
             if "icon" in service:
-                _require_non_empty_string(service["icon"], f"{service_path}.icon")
+                service["icon"] = _require_non_empty_string(
+                    service["icon"], f"{service_path}.icon"
+                )
 
             if "proxy_hostname" in service:
-                _require_non_empty_string(
+                service["proxy_hostname"] = _require_non_empty_string(
                     service["proxy_hostname"], f"{service_path}.proxy_hostname"
                 )
                 if not proxy:
@@ -567,6 +614,7 @@ def validate_infrastructure_config(
                 tls_mode = _require_non_empty_string(
                     service["tls"], f"{service_path}.tls"
                 )
+                service["tls"] = tls_mode
                 if tls_mode not in ALLOWED_TLS_MODES:
                     raise InfrastructureValidationError(
                         f"{service_path}.tls must be one of "
@@ -651,6 +699,7 @@ def validate_infrastructure_config(
                 bookmark_host = _require_non_empty_string(
                     bookmark["host"], f"{bookmark_path}.host"
                 )
+                bookmark["host"] = bookmark_host
                 if bookmark_host not in hosts:
                     raise InfrastructureValidationError(
                         f"{bookmark_path}.host references unknown host '{bookmark_host}'"
@@ -659,6 +708,7 @@ def validate_infrastructure_config(
                 bookmark_service = _require_non_empty_string(
                     bookmark["service"], f"{bookmark_path}.service"
                 )
+                bookmark["service"] = bookmark_service
                 host_services = _expect_mapping(
                     hosts[bookmark_host]["services"],
                     f"{source_path}.hosts.{bookmark_host}.services",
@@ -683,7 +733,7 @@ def validate_infrastructure_config(
 
                 for field in ("group", "icon", "name", "url"):
                     if field in bookmark:
-                        _require_non_empty_string(
+                        bookmark[field] = _require_non_empty_string(
                             bookmark[field], f"{bookmark_path}.{field}"
                         )
 

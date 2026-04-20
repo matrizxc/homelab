@@ -2,7 +2,7 @@
 title: Infrastructure Spec Entity
 type: entity
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: entity-infrastructure-spec
 source_paths:
   - infrastructure.yml
@@ -40,10 +40,10 @@ The infrastructure spec is the YAML schema defined by `infrastructure.yml` and e
 |---|---|---|
 | `description` | yes | Human-readable description |
 | `group` | yes | Ansible group (`proxmox_host`, `nas`, `apps`, etc.) |
-| `ip` | yes | Static IP or `dhcp` |
+| `ip` | yes | Static IP or `dhcp` (not allowed for `proxmox_host`) |
 | `vmid` | conditional | Required for managed LXCs (not for proxmox_host or dhcp) |
-| `ansible_roles` | conditional | Explicit role stack; auto-resolved if hostname matches role name |
-| `ansible_common` | no | Apply common role (default: true for LXCs) |
+| `ansible_roles` | conditional | Explicit role stack (string or list); auto-resolved if hostname matches role name |
+| `ansible_common` | no | Apply common role (default: true for LXCs, false for VMs and proxmox_host) |
 | `docker_app` | no | List of Docker Compose projects |
 | `mounts` | no | List of `{host, lxc}` bind mounts |
 | `services` | yes | Map of service name → service config (can be empty `{}`) |
@@ -73,7 +73,7 @@ The infrastructure spec is the YAML schema defined by `infrastructure.yml` and e
 | `ref` | conditional | Git ref (required for `git`) |
 | `compose_path` | no | Relative compose path for `git` (auto-detected) |
 | `compose_url` | conditional | Pinned URL (required for `compose_url`) |
-| `sha256` | conditional | Content digest (required for `compose_url`) |
+| `sha256` | conditional | Content digest (required for `compose_url`; normalized to lowercase) |
 | `compose_template` | conditional | Template path (required for `homelab_template`) |
 | `discovery_service` | no | Homepage discovery; auto-detected when unambiguous |
 | `env` | no | Dict of env vars for `.env` |

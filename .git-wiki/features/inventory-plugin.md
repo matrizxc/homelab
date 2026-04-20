@@ -2,7 +2,7 @@
 title: Inventory Plugin
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: feature-inventory-plugin
 source_paths:
   - ansible/plugins/inventory/homelab_infrastructure.py
@@ -16,6 +16,8 @@ related:
     relation: feeds
   - page: concepts/infrastructure-helpers.md
     relation: enables
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [ansible, inventory, plugin]
 ---
 
@@ -34,7 +36,7 @@ The `homelab_infrastructure` Ansible inventory plugin reads `infrastructure.yml`
 - Sets `ansible_host` to the host IP
 - Sets `infrastructure_config` and `docker_app_route_lock` as group vars on `all`
 
-**SSH proxy**: All LXC hosts share `ansible_ssh_common_args` on the `lxc` group — ProxyJump through the Proxmox bastion IP, with `StrictHostKeyChecking=accept-new`, disabled multiplexing, timeout/retry settings (`homelab_infrastructure.py:152`).
+**SSH proxy**: All LXC hosts share `ansible_ssh_common_args` on the `lxc` group — ProxyJump through the Proxmox bastion IP, with `StrictHostKeyChecking=accept-new`, disabled multiplexing, timeout/retry settings. The Proxmox bastion IP is resolved dynamically from the validated `infrastructure_config` — if no `proxmox_host` entry exists with a static IP, inventory rendering fails with `AnsibleError` rather than falling back to a hardcoded default.
 
 **Role resolution** (`_resolve_roles`): Explicit `ansible_roles` wins; otherwise if hostname matches an available role name, that role is used. Validates that every non-DHCP host resolves to some Ansible work.
 

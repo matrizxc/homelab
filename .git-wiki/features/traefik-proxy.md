@@ -2,7 +2,7 @@
 title: Traefik Reverse Proxy
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: feature-traefik-proxy
 source_paths:
   - ansible/roles/traefik/tasks/main.yml
@@ -10,6 +10,7 @@ source_paths:
   - ansible/roles/traefik/meta/main.yml
   - ansible/roles/traefik/templates/traefik.yml.j2
   - ansible/roles/traefik/templates/dynamic.yml.j2
+  - ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2
   - ansible/roles/traefik/defaults/main.yml
   - ansible/roles/docker-app/templates/apps/traefik/docker-compose.yml.j2
 related:
@@ -21,6 +22,8 @@ related:
     relation: receives-labels-from
   - page: concepts/pocket-id-oidc.md
     relation: routes
+  - page: bugs/normalization-and-hardening.md
+    relation: fixed-in
 tags: [traefik, proxy, infra, tls]
 ---
 
@@ -35,6 +38,8 @@ Traefik runs as a Docker Compose app on the `infra` host, serving as the ingress
 **Compose template** (`ansible/roles/docker-app/templates/apps/traefik/docker-compose.yml.j2`): Pins image version, binds 80/443, injects Cloudflare token env var, and mounts static/dynamic config plus ACME storage paths.
 
 **Dynamic config** (`dynamic.yml.j2`): Generated from infrastructure.yml for non-Docker services with `proxy: true`. Each service with `proxy: true` and `proto: http/https` gets a router, service, and loadbalancer entry. Docker app routes come from the route lock — hostnames, ports, and TLS settings are all derived.
+
+**Routed guest networking** (`homelab-routed-guest-route.service.j2`): For hosts on a separate bridge subnet, Traefik configures an IP route via the Proxmox bastion. The bastion IP is resolved dynamically from `infrastructure_config` using `homelab_proxmox_host` — no hardcoded `pve` key.
 
 **TLS modes**:
 - `tls: dns` — Cloudflare DNS-01 ACME, used for public domain services (note: Proxmox UI previously used `tls: dns` but was changed to proxy without explicit TLS as of 2026-04-17)
