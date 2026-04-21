@@ -83,7 +83,7 @@ def test_traefik_route_service_template_uses_configured_proxmox_host(full_config
         _routed_guest_subnets=["192.168.2.0/24"],
     )
 
-    assert "via 192.168.1.234" in rendered
+    assert 'via "192.168.1.234"' in rendered
     assert "hosts.pve" not in rendered
 
 

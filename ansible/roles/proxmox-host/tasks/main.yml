@@ -129,7 +129,7 @@
     path: /etc/hosts
     marker: "# {mark} ANSIBLE MANAGED HOMELAB OIDC"
     block: |
-      {{ infrastructure_config.dns_server }} auth.{{ public_domain }}
+      {{ infrastructure_config.dns_server }} {{ pocket_id_public_hostname }}.{{ public_domain }}
 
 - name: Restart pveproxy after resolver or datacenter auth config changes
   ansible.builtin.systemd:

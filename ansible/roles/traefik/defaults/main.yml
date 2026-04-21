@@ -7,7 +7,9 @@ traefik_data_dir: "{{ traefik_base_dir }}/data"
 traefik_static_config_path: "{{ traefik_config_dir }}/traefik.yml"
 traefik_dynamic_config_path: "{{ traefik_dynamic_dir }}/dynamic.yml"
 traefik_routed_guest_bridge: vmbr1
-traefik_routed_guest_route_service: homelab-routed-guest-route.service
+ traefik_routed_guest_route_service: homelab-routed-guest-route.service
+ 
+ traefik_acme_email: "admin@{{ public_domain }}"
 
 traefik_internal_ca_common_name: homelab-internal-ca
 traefik_internal_ca_days: 3650

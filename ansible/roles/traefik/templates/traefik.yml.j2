@@ -19,7 +19,7 @@ providers:
 certificatesResolvers:
   cloudflare:
     acme:
-      email: admin@{{ public_domain }}
+      email: {{ traefik_acme_email }}
       storage: /var/lib/traefik/acme.json
       dnsChallenge:
         provider: cloudflare

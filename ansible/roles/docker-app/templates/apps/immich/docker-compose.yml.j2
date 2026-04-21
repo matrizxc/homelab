@@ -27,7 +27,6 @@ services:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:{{ immich_version }}
     environment:
-      DB_URL: {{ ("postgres://postgres:" ~ immich_db_password ~ "@database:5432/immich") | tojson }}
       REDIS_HOSTNAME: redis
     volumes:
       - model-cache:/cache
