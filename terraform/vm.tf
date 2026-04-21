@@ -49,13 +49,13 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   memory {
     dedicated = try(each.value.ram, 2048)
-    floating  = try(each.value.ram, 2048)
+    floating  = try(each.value.floating_ram, null)
   }
 
   disk {
     datastore_id = try(each.value.datastore, "tank-fast")
     interface    = try(each.value.disk_interface, "virtio0")
-    size         = try(each.value.disk, 32)
+    size         = try(each.value.disk, "32G")
     discard      = "on"
     iothread     = true
   }
@@ -91,15 +91,15 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
     ip_config {
       ipv4 {
-        address = "${each.value.ip}/${split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1]}"
-        gateway = tostring(try(each.value.gateway, local.infrastructure.gateway))
+        address = "${each.value.ip}/${try(split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1], "24")}"
+        gateway = try(each.value.gateway, local.infrastructure.gateway, null)
       }
     }
 
     dns {
       servers = try(
         each.value.dns_servers,
-        [local.infrastructure.dns_server, "1.1.1.1"]
+        [try(local.infrastructure.dns_server, "1.1.1.1"), "1.1.1.1"]
       )
     }
 
@@ -108,13 +108,6 @@ resource "proxmox_virtual_environment_vm" "vm" {
       keys = [
         trimspace(file(pathexpand(var.ssh_public_key_path)))
       ]
-    }
-  }
-
-  lifecycle {
-    precondition {
-      condition     = fileexists(pathexpand(var.ssh_public_key_path))
-      error_message = "SSH public key not found at ${var.ssh_public_key_path}"
     }
   }
 }

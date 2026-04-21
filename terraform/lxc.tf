@@ -14,7 +14,7 @@ locals {
     && try(lower(tostring(try(host.guest_type, "lxc"))), "lxc") != "vm"
   }
 
-  default_dns_servers = [local.infrastructure.dns_server, "1.1.1.1"]
+  default_dns_servers = try([local.infrastructure.dns_server, "1.1.1.1"], ["1.1.1.1"])
 }
 
 # Preserve existing state addresses when migrating from per-container resources.
@@ -61,7 +61,7 @@ resource "proxmox_virtual_environment_container" "lxc" {
 
   disk {
     datastore_id = try(each.value.datastore, "tank-fast")
-    size         = try(each.value.disk, 4)
+    size         = try(each.value.disk, "4G")
   }
 
   cpu {
@@ -86,8 +86,8 @@ resource "proxmox_virtual_environment_container" "lxc" {
 
     ip_config {
       ipv4 {
-        address = "${each.value.ip}/${split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1]}"
-        gateway = tostring(try(each.value.gateway, local.infrastructure.gateway))
+        address = "${each.value.ip}/${try(split("/", tostring(try(each.value.subnet, local.infrastructure.subnet)))[1], "24")}"
+        gateway = try(each.value.gateway, local.infrastructure.gateway, null)
       }
     }
 
@@ -102,8 +102,8 @@ resource "proxmox_virtual_environment_container" "lxc" {
   dynamic "mount_point" {
     for_each = try(each.value.mounts, [])
     content {
-      volume = mount_point.value.host
-      path   = mount_point.value.lxc
+      volume = try(mount_point.value.host, "")
+      path   = try(mount_point.value.lxc, "")
     }
   }
 

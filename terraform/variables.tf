@@ -14,6 +14,11 @@ variable "proxmox_password" {
   description = "Proxmox root password"
   type        = string
   sensitive   = true
+
+  validation {
+    condition     = length(var.proxmox_password) > 0
+    error_message = "proxmox_password must not be empty."
+  }
 }
 
 variable "node_name" {
@@ -32,4 +37,9 @@ variable "ssh_public_key_path" {
   description = "Path to SSH public key for VM cloud-init user"
   type        = string
   default     = "~/.ssh/id_ed25519.pub"
+
+  validation {
+    condition     = fileexists(pathexpand(var.ssh_public_key_path))
+    error_message = "SSH public key not found at ${var.ssh_public_key_path}."
+  }
 }

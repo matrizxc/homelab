@@ -23,7 +23,7 @@ locals {
     for name, host in local.infrastructure.hosts : name => host
     if host.group == "proxmox_host"
   }
-  proxmox_hostname = keys(local.proxmox_hosts)[0]
+  proxmox_hostname = try(keys(local.proxmox_hosts)[0], "")
 
   proxmox_endpoint = (
     var.proxmox_endpoint != "" ? var.proxmox_endpoint :
@@ -59,5 +59,5 @@ resource "proxmox_download_file" "debian_13" {
   content_type = "vztmpl"
   datastore_id = "local"
   node_name    = var.node_name
-  url          = "http://download.proxmox.com/images/system/debian-13-standard_13.1-2_amd64.tar.zst"
+  url          = "https://download.proxmox.com/images/system/debian-13-standard_13.1-2_amd64.tar.zst"
 }
