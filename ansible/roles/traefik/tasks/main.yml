@@ -18,6 +18,16 @@
     name: openssl
     state: present
 
+- name: Check internal wildcard certificate validity (>30 days remaining)
+  shell: "openssl x509 -in {{ traefik_internal_cert_path | quote }} -noout -checkend 2592000"
+  register: _wildcard_cert_check
+  changed_when: false
+  failed_when: false
+
+- name: Set fact — internal cert needs renewal
+  set_fact:
+    _internal_cert_needs_renewal: "{{ _wildcard_cert_check.rc != 0 }}"
+
 - name: Ensure Traefik ACME storage exists
   copy:
     content: ""
@@ -116,7 +126,7 @@
       - -sha256
       - -extfile
       - "{{ traefik_internal_cert_ext_path }}"
-    creates: "{{ traefik_internal_cert_path }}"
+  when: _internal_cert_needs_renewal | bool
   notify: restart traefik
 
 - name: Ensure internal TLS private key permissions

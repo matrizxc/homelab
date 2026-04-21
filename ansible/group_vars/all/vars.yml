@@ -21,6 +21,9 @@ homepage_proxmox_secret: "{{ vault_homepage_proxmox_secret }}"
 docker_app_post_roles:
   - technitium
 
+# Traefik paths (shared with docker-app compose templates)
+traefik_base_dir: /opt/traefik
+
 # Pinned service versions
 gitea_version: "1.26.0-rootless"
 immich_version: "v2.7.5"
