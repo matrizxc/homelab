@@ -15,7 +15,9 @@ terraform {
 # Guest resources in lxc.tf and vm.tf are generated directly from this data.
 # Add/update host VMIDs, IPs, resources, mounts, tags, and service metadata here.
 locals {
-  infrastructure = yamldecode(file("${path.module}/../infrastructure.yml"))
+  infrastructure = yamldecode(file(
+    var.infrastructure_spec_path != "" ? var.infrastructure_spec_path : "${path.module}/../infrastructure.yml"
+  ))
 
   proxmox_hosts = {
     for name, host in local.infrastructure.hosts : name => host

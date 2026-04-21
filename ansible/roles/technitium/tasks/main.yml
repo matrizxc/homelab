@@ -24,7 +24,7 @@
     body_format: form-urlencoded
     return_content: yes
   register: technitium_login
-  until: technitium_login.status == 200 and technitium_login.json.status == "ok"
+  until: technitium_login.status == 200 and technitium_login.json is defined and technitium_login.json.status == "ok"
   retries: 30
   delay: 2
   no_log: true
@@ -89,7 +89,7 @@
   no_log: true
   when:
     - not ansible_check_mode
-    - _proxy_aliases | length > 0
+    - (_proxy_aliases | default([])) | length > 0
 
 # --- Configure upstream forwarders (Cloudflare DoH) ---
 - name: Configure upstream DNS forwarders

@@ -56,6 +56,7 @@
     url: "{{ garage_download_url }}"
     dest: /usr/local/bin/garage
     mode: "0755"
+    checksum: "{{ garage_checksum }}"
   notify: restart garage
 
 - name: Check if Garage config exists with rpc_secret

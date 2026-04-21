@@ -67,22 +67,23 @@
     src: docker-socket-proxy/firewall.nft.j2
     dest: "{{ docker_socket_proxy_firewall_rules_path }}"
     mode: "0644"
+  notify:
+    - restart docker socket proxy firewall
 
 - name: Deploy docker socket proxy firewall systemd unit
   template:
     src: docker-socket-proxy/firewall.service.j2
     dest: "{{ docker_socket_proxy_firewall_unit_path }}"
     mode: "0644"
+  notify:
+    - reload systemd
+    - restart docker socket proxy firewall
 
-- name: Reload systemd after docker socket proxy firewall unit changes
-  systemd:
-    daemon_reload: true
-
-- name: Enable and start docker socket proxy firewall service
+- name: Enable docker socket proxy firewall service
   systemd:
     name: "{{ docker_socket_proxy_firewall_unit_path | basename }}"
     enabled: true
-    state: restarted
+    state: started
 
 - name: Start docker socket proxy
   command:

@@ -1,13 +1,19 @@
 #!/bin/bash
+set -euo pipefail
 # Set static ARP entries for managed LXC IPs on their configured bridge
 # Managed by Ansible — do not edit manually
 
 VMIDS="{{ lxc_vmids | join(' ') }}"
 
-for vmid in $VMIDS; do
-  ip=$(pct config "$vmid" 2>/dev/null | grep 'net0' | grep -oP 'ip=\K[^/,]+')
-  mac=$(pct config "$vmid" 2>/dev/null | grep 'net0' | grep -oP 'hwaddr=\K[^,]+' | tr '[:upper:]' '[:lower:]')
-  bridge=$(pct config "$vmid" 2>/dev/null | grep 'net0' | grep -oP 'bridge=\K[^,]+')
+read -ra vmids <<< "$VMIDS"
+for vmid in "${vmids[@]}"; do
+  config_output=$(pct config "$vmid" 2>/dev/null || true)
+  if [ -z "$config_output" ]; then
+    continue
+  fi
+  ip=$(echo "$config_output" | grep 'net0' | grep -oP 'ip=\\K[^/,]+' || true)
+  mac=$(echo "$config_output" | grep 'net0' | grep -oP 'hwaddr=\\K[^,]+' | tr '[:upper:]' '[:lower:]' || true)
+  bridge=$(echo "$config_output" | grep 'net0' | grep -oP 'bridge=\\K[^,]+' || true)
   if [ -n "$ip" ] && [ -n "$mac" ] && [ -n "$bridge" ]; then
     ip neigh replace "$ip" dev "$bridge" lladdr "$mac" nud permanent
   fi

@@ -11,13 +11,6 @@ HostRegexp(`(?i)^{{ host | replace('.', '\\.') }}(:[0-9]+)?$`){% if not loop.las
 {%- endmacro %}
 
 http:
-  serversTransports:
-    insecure-backend:
-      insecureSkipVerify: true
-      forwardingTimeouts:
-        dialTimeout: 30s
-        responseHeaderTimeout: 3600s
-        idleConnTimeout: 3600s
   routers:
 {% for hostname, host in infrastructure_config.hosts.items() %}
 {% for service_name, service in (host.services | default({})).items() %}
@@ -101,9 +94,7 @@ http:
     svc-{{ hostname }}-{{ service_name }}:
       loadBalancer:
         passHostHeader: true
-{% if service.proto == 'https' %}
-        serversTransport: insecure-backend
-{% endif %}
+
         servers:
           - url: "{{ 'https' if service.proto == 'https' else 'http' }}://{{ host.ip }}:{{ service.port }}"
 {% endif %}

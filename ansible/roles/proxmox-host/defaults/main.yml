@@ -36,23 +36,6 @@ proxmox_datastores:
     path: /mnt/tank-nvme/backups
     content: backup
 
-# UID/GID mapping for unprivileged LXC bind mounts
-# host UID = LXC UID + 100000
-bind_mount_ownership:
-  - path: /mnt/tank-nvme/files
-    uid: 101000
-    gid: 101000
-  - path: /mnt/tank-nvme/media
-    uid: 101000
-    gid: 101000
-  - path: /mnt/tank-nvme/opencloud
-    uid: 101000
-    gid: 101000
-  # immich is privileged (Docker) — no UID offset needed, ownership set inside LXC
-  - path: /mnt/tank-nvme/garage
-    uid: 101000
-    gid: 101000
-
 # Managed LXC VMIDs (used for SSH key injection and static ARP)
 lxc_vmids: >-
   {{

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+shopt -s inherit_errexit
+
+sed_escape() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/&/\\&/g; s/|/\\|/g'
+}
 
 usage() {
   cat <<'EOF'
@@ -65,8 +70,12 @@ if ! grep -Eq 'opencodeTarballHash[[:space:]]*=[[:space:]]*"' "$flake_path"; the
   exit 1
 fi
 
-sed -E -i "s|opencodeVersion[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeVersion = \"$version\";|" "$flake_path"
-sed -E -i "s|opencodeTarballHash[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeTarballHash = \"$hash\";|" "$flake_path"
+version_escaped=$(sed_escape "$version")
+hash_escaped=$(sed_escape "$hash")
+
+sed -E -i.bak "s|opencodeVersion[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeVersion = \"$version_escaped\";|" "$flake_path"
+sed -E -i.bak "s|opencodeTarballHash[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeTarballHash = \"$hash_escaped\";|" "$flake_path"
+rm -f "$flake_path.bak"
 
 echo "Updated opencode release metadata in nixos/flake.nix"
 echo "  version: $version"

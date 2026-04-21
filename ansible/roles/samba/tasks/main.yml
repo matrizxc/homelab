@@ -57,6 +57,10 @@
   failed_when: false
 
 - name: Set samba password for user
-  shell: "printf '{{ samba_password }}\n{{ samba_password }}\n' | smbpasswd -a {{ samba_user }}"
+  shell: |
+    smbpasswd -a {{ samba_user }} <<'PASSWDBLOCK'
+    {{ samba_password }}
+    {{ samba_password }}
+    PASSWDBLOCK
   when: samba_user_check.rc != 0
   no_log: true

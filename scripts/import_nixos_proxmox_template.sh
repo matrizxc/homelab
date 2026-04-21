@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 usage() {
   cat <<'EOF'
@@ -55,14 +56,29 @@ resolve_artifact() {
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --node)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for --node" >&2
+        usage
+        exit 1
+      fi
       NODE="$2"
       shift 2
       ;;
     --template-vmid)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for --template-vmid" >&2
+        usage
+        exit 1
+      fi
       TEMPLATE_VMID="$2"
       shift 2
       ;;
     --artifact)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for --artifact" >&2
+        usage
+        exit 1
+      fi
       ARTIFACT="$2"
       shift 2
       ;;

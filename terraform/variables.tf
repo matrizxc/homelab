@@ -22,6 +22,12 @@ variable "node_name" {
   default     = "pve"
 }
 
+variable "infrastructure_spec_path" {
+  description = "Path to the infrastructure.yml spec file. If empty, defaults to ../infrastructure.yml relative to the Terraform module."
+  type        = string
+  default     = ""
+}
+
 variable "ssh_public_key_path" {
   description = "Path to SSH public key for VM cloud-init user"
   type        = string

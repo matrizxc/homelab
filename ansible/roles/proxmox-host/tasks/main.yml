@@ -382,11 +382,6 @@
   failed_when: zfs_create.rc != 0 and 'dataset already exists' not in zfs_create.stderr
   changed_when: zfs_create.rc == 0
 
-- name: Ensure ZFS dataset properties
-  command: "zfs set {{ item.1.key }}={{ item.1.value }} {{ item.0.name }}"
-  loop: "{{ _zfs_datasets | subelements('properties', skip_missing=True) }}"
-  changed_when: false
-
 # === Proxmox Datastores ===
 
 - name: Check existing Proxmox datastores
