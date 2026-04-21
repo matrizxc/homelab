@@ -61,6 +61,12 @@ tailscale_vmid: >-
     | default(100)
   }}
 
+# Static routes injected into the Tailscale LXC so advertised subnets are reachable.
+# Proxmox has vmbr1 for 192.168.2.x, so route that subnet via the Proxmox host IP.
+tailscale_static_routes:
+  - to: "192.168.2.0/24"
+    via: "192.168.1.234"
+
 # Host packages
 host_packages:
   - sanoid
