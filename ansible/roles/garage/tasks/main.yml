@@ -6,6 +6,7 @@
 - name: Resolve Garage config from infrastructure_config
   set_fact:
     _garage_s3_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 's3')).port }}"
+    _garage_s3_web_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'web')).port }}"
     _garage_rpc_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'rpc')).port }}"
     _garage_admin_port: "{{ (infrastructure_config | homelab_host_service(inventory_hostname, 'admin')).port }}"
     _garage_data_path: "{{ infrastructure_config | homelab_host_mount_path(inventory_hostname) }}"

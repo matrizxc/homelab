@@ -17,7 +17,7 @@
 {% for mount in _samba_mounts %}
 #======================= {{ mount.lxc | basename | capitalize }} =======================
 [{{ mount.lxc | basename | capitalize }}]
-    path: {{ mount.lxc }}
+    path = {{ mount.lxc }}
     valid users = {{ samba_user }}
     force user = {{ samba_user }}
     force group = {{ samba_group }}

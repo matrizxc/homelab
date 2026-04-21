@@ -42,6 +42,20 @@
     ]
   },
   {
+    "description": "Garage S3 Website",
+    "group": "nas",
+    "host": "garage",
+    "port": 3903,
+    "proto": "http",
+    "proxy": false,
+    "proxy_hostname": "garage",
+    "service": "web",
+    "tls": null,
+    "urls": [
+      "http://garage.internal:3903"
+    ]
+  },
+  {
     "description": "Technitium DNS Server",
     "group": "infra",
     "host": "infra",

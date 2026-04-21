@@ -258,6 +258,10 @@ hosts:
         port: 3901
         proto: http
         description: Garage RPC
+      web:
+        port: 3903
+        proto: http
+        description: Garage S3 Website
       admin:
         port: 3902
         proto: http

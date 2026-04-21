@@ -33,6 +33,12 @@
         "name": "s3",
         "port": 3900,
         "proto": "http"
+      },
+      {
+        "description": "Garage S3 Website",
+        "name": "web",
+        "port": 3903,
+        "proto": "http"
       }
     ],
     "vmid": 113

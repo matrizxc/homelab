@@ -61,7 +61,7 @@
   get_url:
     url: "{{ _app.compose_url }}"
     dest: "{{ _docker_app_compose_file }}"
-    mode: "0644"
+    mode: "0600"
     checksum: "sha256:{{ _app.sha256 }}"
     force: true
   when: _app.source == "compose_url"
@@ -70,7 +70,7 @@
   template:
     src: "{{ _app.compose_template }}"
     dest: "{{ _docker_app_compose_file }}"
-    mode: "0644"
+    mode: "0600"
   when: _app.source == "homelab_template"
 
 - name: "Set compose directory facts for {{ _app.name }}"
