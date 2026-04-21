@@ -16,6 +16,6 @@ chown {{ pocket_id_uid | default(1000) }}:{{ pocket_id_gid | default(1000) }} "$
 chmod 600 "${BACKUP_FILE}"
 
 # Remove old backups, keeping only the most recent $KEEP
-ls -t "${DB_DIR}/${DB_NAME}.bak-"* 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f
+find "${DB_DIR}" -maxdepth 1 -name "${DB_NAME}.bak-*" -printf '%T@ %p\n' 2>/dev/null | sort -rn | tail -n +$((KEEP + 1)) | cut -d' ' -f2- | xargs -r rm -f
 
 echo "Backed up Pocket ID DB to ${BACKUP_FILE}"

@@ -35,7 +35,7 @@
 
 - name: Check OpenCloud storage ownership drift
   command: >-
-    find {{ _opencloud_root }} \( ! -uid 1000 -o ! -gid 1000 \) -print -quit
+    find {{ _opencloud_root | quote }} \( ! -uid 1000 -o ! -gid 1000 \) -print -quit
   register: _opencloud_ownership_drift
   changed_when: false
   failed_when: false

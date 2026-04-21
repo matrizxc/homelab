@@ -72,8 +72,8 @@
 
 - name: Resolve unique routed guest subnets and gateways
   set_fact:
-    _routed_guest_subnets: "{{ _routed_guest_hosts | map(attribute='value.subnet') | unique | list }}"
-    _routed_guest_gateways: "{{ _routed_guest_hosts | map(attribute='value.gateway') | unique | list }}"
+    _routed_guest_subnets: "{{ _routed_guest_hosts | map(attribute='value.subnet') | select('defined') | unique | list }}"
+    _routed_guest_gateways: "{{ _routed_guest_hosts | map(attribute='value.gateway') | select('defined') | unique | list }}"
 
 - name: Ensure routed guest bridge hosts use one subnet and one gateway
   assert:
@@ -372,11 +372,15 @@
 # === ZFS Datasets ===
 
 - name: Ensure ZFS datasets exist
-  command: >
-    zfs create
-    -o compression={{ dataset.compression }}
-    -o mountpoint={{ dataset.mountpoint }}
-    {{ dataset.name }}
+  command:
+    argv:
+      - zfs
+      - create
+      - "-o"
+      - "compression={{ dataset.compression }}"
+      - "-o"
+      - "mountpoint={{ dataset.mountpoint }}"
+      - "{{ dataset.name }}"
   loop: "{{ _zfs_datasets }}"
   loop_control:
     loop_var: dataset
@@ -399,7 +403,7 @@
   loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'zfspool') }}"
   loop_control:
     loop_var: _ds
-  when: _ds.name not in pvesm_status.stdout
+  when: pvesm_status.stdout_lines | select('match', '^' ~ _ds.name ~ '\s') | list | length == 0
   changed_when: true
 
 - name: Register directory datastores
@@ -410,7 +414,7 @@
   loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'dir') }}"
   loop_control:
     loop_var: _ds
-  when: _ds.name not in pvesm_status.stdout
+  when: pvesm_status.stdout_lines | select('match', '^' ~ _ds.name ~ '\s') | list | length == 0
   changed_when: true
 
 # === UID/GID Mapping for Bind Mounts ===
@@ -495,12 +499,10 @@
 - name: Ensure ethtool is installed in Tailscale LXC
   command: pct exec {{ tailscale_vmid }} -- bash -c "apt-get update && apt-get install -y ethtool"
   changed_when: true
-  failed_when: false
 
 - name: Remove stale if-up.d ethtool script in Tailscale LXC
   command: pct exec {{ tailscale_vmid }} -- rm -f /etc/network/if-up.d/ethtool-gro
   changed_when: true
-  failed_when: false
 
 - name: Deploy ethtool GRO systemd service in Tailscale LXC
   shell: |
@@ -525,7 +527,6 @@
 - name: Start ethtool GRO service in Tailscale LXC
   command: pct exec {{ tailscale_vmid }} -- systemctl start ethtool-gro.service
   changed_when: true
-  failed_when: false
 
 # === Tailscale LXC Static Routes ===
 # The LXC advertises 192.168.2.0/24 to Tailscale but its default gateway
@@ -551,7 +552,6 @@
 - name: Restart systemd-networkd in Tailscale LXC
   command: pct exec {{ tailscale_vmid }} -- systemctl restart systemd-networkd
   changed_when: true
-  failed_when: false
 
 # === SSH Key Injection into LXCs ===
 
@@ -564,7 +564,8 @@
 
 - name: Push SSH authorized_keys into each LXC
   shell: |
-    echo "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | pct exec {{ lxc_vmid }} -- bash -c "cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys"
+    set -euo pipefail
+    printf '%s\n' {{ lookup('file', '~/.ssh/id_ed25519.pub') | quote }} | pct exec {{ lxc_vmid }} -- bash -c 'cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys'
   loop: "{{ lxc_vmids }}"
   loop_control:
     loop_var: lxc_vmid

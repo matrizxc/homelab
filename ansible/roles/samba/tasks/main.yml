@@ -58,7 +58,7 @@
 
 - name: Set samba password for user
   shell: |
-    smbpasswd -a {{ samba_user }} <<'PASSWDBLOCK'
+    smbpasswd -a {{ samba_user | quote }} <<'PASSWDBLOCK'
     {{ samba_password }}
     {{ samba_password }}
     PASSWDBLOCK

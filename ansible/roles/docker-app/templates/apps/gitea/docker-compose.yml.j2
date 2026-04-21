@@ -78,7 +78,7 @@ services:
         # Check if Pocket ID auth source already exists
         if gitea admin auth list 2>/dev/null | grep -q "pocket-id"; then
           echo "Pocket ID auth source already exists, updating..."
-          AUTH_ID=$$(gitea admin auth list 2>/dev/null | grep "pocket-id" | awk '{print $$1}')
+          AUTH_ID=$$(gitea admin auth list 2>/dev/null | grep -w "pocket-id" | awk '{print $$1}')
           gitea admin auth update-oauth \
             --id "$$AUTH_ID" \
             --name pocket-id \
