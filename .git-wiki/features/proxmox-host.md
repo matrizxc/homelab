@@ -2,7 +2,7 @@
 title: Proxmox Host Configuration
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-21"
 page_id: feature-proxmox-host
 source_paths:
   - ansible/roles/proxmox-host/tasks/main.yml
@@ -17,12 +17,12 @@ related:
     relation: uses-filters
   - page: features/sanoid.md
     relation: co-located
-tags: [proxmox, zfs, host, arp]
+tags: [proxmox, zfs, host, arp, tailscale]
 ---
 
 # Proxmox Host Configuration
 
-The `proxmox-host` role configures the Proxmox VE hypervisor itself — ZFS datasets, UID mapping for bind mounts, POSIX ACLs for shared media, datastores, boot optimizations, static ARP, and SSH key injection into LXCs. All data derives from `infrastructure_config`.
+The `proxmox-host` role configures the Proxmox VE hypervisor itself — ZFS datasets, UID mapping for bind mounts, POSIX ACLs for shared media, datastores, boot optimizations, static ARP, SSH key injection into LXCs, and Tailscale subnet router tuning. All data derives from `infrastructure_config`.
 
 ## Key Details
 
@@ -41,6 +41,10 @@ The `proxmox-host` role configures the Proxmox VE hypervisor itself — ZFS data
 **Proxmox datastores**: Registers ZFS pool and directory datastores via `pvesm add`.
 
 **SSH key injection**: Pushes `~/.ssh/id_ed25519.pub` into each LXC's `authorized_keys` via `pct exec`.
+
+**Tailscale LXC network tuning** (`proxmox-host/tasks/main.yml:484`): The Tailscale subnet router LXC (VMID 100, group: network) runs Tailscale with `--advertise-routes=192.168.1.0/24,192.168.2.0/24`. Because this LXC uses systemd-networkd (not ifupdown), the role deploys an `ethtool-gro.service` systemd unit that applies `ethtool -K eth0 rx-udp-gro-forwarding on` and `rx-gro-list off` after `systemd-networkd.service`. A stale `if-up.d` script is removed. This survives LXC reboots.
+
+**Tailscale LXC static routes** (`proxmox-host/tasks/main.yml:503`): The LXC advertises `192.168.2.0/24` but its default gateway (`192.168.1.254`) does not know that subnet. The role injects a systemd-networkd drop-in (`/etc/systemd/network/eth0.network.d/static-routes.conf`) with a persistent route `192.168.2.0/24 via 192.168.1.234` (Proxmox's `vmbr1` bridge IP). Routes are defined in `tailscale_static_routes` and applied via `systemctl restart systemd-networkd` inside the LXC.
 
 ## Source References
 
