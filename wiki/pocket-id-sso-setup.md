@@ -29,7 +29,7 @@ Traefik routes `auth.1110836.xyz` to Pocket ID on port 1411. The route is define
 | OpenCloud | `e881cd2b-f2f9-4595-83e7-c7bcb3b28c56` | `https://opencloud.1110836.xyz/oidc-callback.html` | Yes | Yes |
 | Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | No | Yes |
 | Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | No | No |
-| Proxmox VE | *(pending)* | `https://pve.1110836.xyz` | No | No |
+| Proxmox VE | `vault_proxmox_oidc_client_id` | `https://pve.1110836.xyz` | No | No |
 
 ## Service Configuration
 
@@ -85,6 +85,8 @@ See [proxmox-sso-pocket-id.md](proxmox-sso-pocket-id.md) for detailed setup. Key
 - Callback URL is just the base URL (`https://pve.1110836.xyz`), no path
 - PVE must resolve `auth.1110836.xyz` via Technitium DNS (192.168.1.120)
 - Set PVE hostname to FQDN: `hostnamectl set-hostname pve.1110836.xyz`
+- The `proxmox-host` role manages `pocket-id` realm settings when
+  `vault_proxmox_oidc_client_id` and `vault_proxmox_oidc_client_secret` are set
 
 ## Vault Variables
 
@@ -96,6 +98,8 @@ vault_immich_oidc_client_id: "98901e95-95f3-473c-bf0b-52d7ad320832"
 vault_immich_oidc_client_secret: "<encrypted>"
 vault_gitea_oidc_client_id: "ad022846-a0fb-4b65-a891-ce2cd101aa1d"
 vault_gitea_oidc_client_secret: "<encrypted>"
+vault_proxmox_oidc_client_id: "<oidc-client-id>"
+vault_proxmox_oidc_client_secret: "<encrypted>"
 ```
 
 Mapped in `ansible/group_vars/all/vars.yml`:
@@ -105,6 +109,8 @@ immich_oidc_client_id: "{{ vault_immich_oidc_client_id }}"
 immich_oidc_client_secret: "{{ vault_immich_oidc_client_secret }}"
 gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id }}"
 gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret }}"
+proxmox_oidc_client_id: "{{ vault_proxmox_oidc_client_id | default('') }}"
+proxmox_oidc_client_secret: "{{ vault_proxmox_oidc_client_secret | default('') }}"
 ```
 
 ## Troubleshooting

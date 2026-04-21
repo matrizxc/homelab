@@ -8,3 +8,8 @@
 
 - name: reload networking
   command: ifreload -a
+
+- name: restart pveproxy
+  systemd:
+    name: pveproxy
+    state: restarted

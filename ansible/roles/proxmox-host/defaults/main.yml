@@ -7,6 +7,10 @@ proxmox_node: pve
 proxmox_timezone: Asia/Singapore
 proxmox_uplink_bridge: vmbr0
 proxmox_guest_bridge: vmbr1
+proxmox_oidc_realm: pocket-id
+proxmox_oidc_username_claim: username
+proxmox_oidc_scopes: openid profile email
+proxmox_oidc_force_update: false
 
 # Boot drive optimizations
 boot_swappiness: 1

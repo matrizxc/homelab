@@ -4,6 +4,8 @@
 
 - Pocket ID running and accessible (e.g., `https://auth.1110836.xyz`)
 - Proxmox VE host can resolve and reach the Pocket ID instance over HTTPS
+- Proxmox OIDC client credentials stored in Ansible vault:
+  `vault_proxmox_oidc_client_id` and `vault_proxmox_oidc_client_secret`
 
 ## DNS Setup
 
@@ -42,10 +44,47 @@ hostnamectl set-hostname pve.1110836.xyz
    - **Name**: `Proxmox VE`
    - **Callback URL**: `https://pve.1110836.xyz` (just the base URL, no path)
    - Copy the **Client ID** and **Client Secret**
+3. Save the credentials in `ansible/group_vars/all/vault.yml`:
+
+```yaml
+vault_proxmox_oidc_client_id: "<client-id>"
+vault_proxmox_oidc_client_secret: "<client-secret>"
+```
 
 > **Important**: The callback URL is just the base URL (e.g., `https://pve.1110836.xyz`), NOT the full path like `https://pve.1110836.xyz/api2/extjs/openid-connect-auth`. Pocket ID handles the redirect path internally.
 
-## Proxmox Realm Setup
+## Proxmox Realm Setup (Ansible-managed)
+
+The `proxmox-host` role manages the `pocket-id` realm when Proxmox OIDC vault
+variables are set.
+
+Deploy the host role:
+
+```bash
+cd ansible
+ansible-playbook -i inventory.yml site.yml --tags host --limit pve
+```
+
+The role ensures these realm settings:
+- `issuer-url`: `https://auth.1110836.xyz`
+- `client-id`: from `vault_proxmox_oidc_client_id`
+- `client-key`: from `vault_proxmox_oidc_client_secret`
+- `username-claim`: `username`
+- `scopes`: `openid profile email`
+- `autocreate`: `1`
+
+If you rotate the Pocket ID client secret, run one forced update pass:
+
+```bash
+cd ansible
+ansible-playbook -i inventory.yml site.yml --tags host --limit pve -e proxmox_oidc_force_update=true
+```
+
+Note: on current Proxmox releases, `username-claim` is set during realm create
+but is not mutable via realm update. If the existing realm uses a different
+claim, delete and recreate the realm.
+
+Manual fallback (if needed):
 
 ```bash
 pveum realm add pocket-id --type openid \
@@ -53,16 +92,8 @@ pveum realm add pocket-id --type openid \
   --client-id <CLIENT_ID> \
   --client-key <CLIENT_SECRET> \
   --username-claim username \
+  --scopes "openid profile email" \
   --autocreate 1
-```
-
-Key flags:
-- `--username-claim username` — uses Pocket ID username instead of random `sub` claim
-- `--autocreate 1` — auto-creates PVE users on first SSO login
-
-If realm already exists, delete first:
-```bash
-pveum realm delete pocket-id
 ```
 
 ## User Permissions
@@ -109,7 +140,7 @@ pveum acl modify / -user '<username>@pocket-id' -role Administrator
 ### Realm config options
 ```bash
 # View realm config
-pveum realm list
+pvesh get /access/domains/pocket-id --output-format json
 
 # Delete and recreate
 pveum realm delete pocket-id

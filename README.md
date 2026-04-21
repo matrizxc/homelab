@@ -108,7 +108,7 @@ chmod 600 .vault_password
 
 # Edit vault with your real passwords/secrets
 ansible-vault edit group_vars/all/vault.yml
-# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_gitea_oidc_client_id (optional), vault_gitea_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_opencloud_oidc_client_id, vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret
+# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_gitea_oidc_client_id (optional), vault_gitea_oidc_client_secret (optional), vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_opencloud_oidc_client_id, vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret
 ```
 
 ### 3. Configure Services

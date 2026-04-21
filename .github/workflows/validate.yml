@@ -45,6 +45,8 @@ jobs:
           vault_gitea_db_password: ci-placeholder
           vault_gitea_oidc_client_id: ci-placeholder
           vault_gitea_oidc_client_secret: ci-placeholder
+          vault_proxmox_oidc_client_id: ci-placeholder
+          vault_proxmox_oidc_client_secret: ci-placeholder
           vault_opencloud_admin_password: ci-placeholder
           vault_opencloud_jwt_secret: ci-placeholder
           vault_opencloud_oidc_client_id: ci-placeholder

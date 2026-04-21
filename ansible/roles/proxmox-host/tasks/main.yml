@@ -137,6 +137,174 @@
     state: restarted
   when: proxmox_resolvconf_result.changed or proxmox_datacenter_webui_result.changed
 
+# === Pocket ID OIDC Realm ===
+
+- name: Resolve Proxmox UI service URL for OIDC callback origin
+  set_fact:
+    _proxmox_hostname: "{{ infrastructure_config | homelab_proxmox_hostname }}"
+    _proxmox_ui_service: "{{ (infrastructure_config | homelab_proxmox_host).services['proxmox-ui'] }}"
+
+- name: Compute Proxmox OIDC endpoints
+  set_fact:
+    _proxmox_oidc_redirect_url: >-
+      {{
+        infrastructure_config
+        | homelab_service_url(_proxmox_hostname, _proxmox_ui_service, public_domain)
+      }}
+    _proxmox_oidc_issuer_url: "https://auth.{{ public_domain }}"
+
+- name: Normalize Proxmox OIDC client credentials
+  set_fact:
+    _proxmox_oidc_client_id_value: "{{ proxmox_oidc_client_id | default('') | trim }}"
+    _proxmox_oidc_client_secret_value: "{{ proxmox_oidc_client_secret | default('') | trim }}"
+
+- name: Ensure Proxmox UI URL is HTTPS for OIDC
+  assert:
+    that:
+      - _proxmox_oidc_redirect_url is string
+      - _proxmox_oidc_redirect_url.startswith('https://')
+    fail_msg: >-
+      Proxmox OIDC requires an HTTPS Proxmox UI origin. Current URL is
+      '{{ _proxmox_oidc_redirect_url }}'. Ensure the proxmox-ui service in
+      infrastructure.yml resolves to the intended HTTPS URL.
+  when: _proxmox_oidc_client_id_value | length > 0
+
+- name: Validate Proxmox OIDC client variables are configured as a pair
+  assert:
+    that:
+      - >-
+        (_proxmox_oidc_client_id_value | length == 0)
+        ==
+        (_proxmox_oidc_client_secret_value | length == 0)
+    fail_msg: >-
+      Configure both proxmox_oidc_client_id and proxmox_oidc_client_secret,
+      or leave both empty.
+
+- name: Determine whether Proxmox OIDC realm management is enabled
+  set_fact:
+    _proxmox_oidc_enabled: "{{ _proxmox_oidc_client_id_value | length > 0 }}"
+
+- name: Read existing Proxmox OIDC realm configuration
+  ansible.builtin.command:
+    argv:
+      - pvesh
+      - get
+      - "/access/domains/{{ proxmox_oidc_realm }}"
+      - --output-format
+      - json
+  register: _proxmox_oidc_realm_read
+  changed_when: false
+  failed_when: false
+  when: _proxmox_oidc_enabled
+
+- name: Parse Proxmox OIDC realm state
+  set_fact:
+    _proxmox_oidc_realm_exists: "{{ _proxmox_oidc_realm_read.rc == 0 }}"
+    _proxmox_oidc_realm_config: >-
+      {{
+        (_proxmox_oidc_realm_read.stdout | default('{}', true)) | from_json
+        if _proxmox_oidc_realm_read.rc == 0
+        else {}
+      }}
+  when: _proxmox_oidc_enabled
+
+- name: Ensure existing managed realm is OpenID
+  assert:
+    that:
+      - _proxmox_oidc_realm_config.get('type') == 'openid'
+    fail_msg: >-
+      Realm '{{ proxmox_oidc_realm }}' exists but is type
+      '{{ _proxmox_oidc_realm_config.get("type", "unknown") }}'.
+      Delete or rename the existing realm before enabling Proxmox OIDC
+      automation for this realm id.
+  when:
+    - _proxmox_oidc_enabled
+    - _proxmox_oidc_realm_exists
+
+- name: Ensure existing Proxmox OIDC username claim matches desired value
+  assert:
+    that:
+      - (_proxmox_oidc_realm_config.get('username-claim') | default('')) == proxmox_oidc_username_claim
+    fail_msg: >-
+      Realm '{{ proxmox_oidc_realm }}' has username-claim
+      '{{ _proxmox_oidc_realm_config.get("username-claim") | default("<unset>") }}',
+      but this Proxmox version cannot update username-claim in place.
+      Recreate the realm (pveum realm delete {{ proxmox_oidc_realm }}) and rerun
+      this play to apply username-claim '{{ proxmox_oidc_username_claim }}'.
+  when:
+    - _proxmox_oidc_enabled
+    - _proxmox_oidc_realm_exists
+
+- name: Evaluate Proxmox OIDC realm drift
+  set_fact:
+    _proxmox_oidc_realm_needs_update: >-
+      {{
+        (proxmox_oidc_force_update | bool)
+        or (_proxmox_oidc_realm_config.get('issuer-url') != _proxmox_oidc_issuer_url)
+        or (_proxmox_oidc_realm_config.get('client-id') != (_proxmox_oidc_client_id_value | string))
+        or ((_proxmox_oidc_realm_config.get('scopes', '') | split | sort)
+            != (proxmox_oidc_scopes | split | sort))
+        or ((_proxmox_oidc_realm_config.get('autocreate') | default(0) | int) != 1)
+      }}
+  when:
+    - _proxmox_oidc_enabled
+    - _proxmox_oidc_realm_exists
+
+- name: Create Proxmox OIDC realm for Pocket ID
+  ansible.builtin.command:
+    argv:
+      - pveum
+      - realm
+      - add
+      - "{{ proxmox_oidc_realm }}"
+      - --type
+      - openid
+      - --issuer-url
+      - "{{ _proxmox_oidc_issuer_url }}"
+      - --client-id
+      - "{{ _proxmox_oidc_client_id_value }}"
+      - --client-key
+      - "{{ _proxmox_oidc_client_secret_value }}"
+      - --username-claim
+      - "{{ proxmox_oidc_username_claim }}"
+      - --scopes
+      - "{{ proxmox_oidc_scopes }}"
+      - --autocreate
+      - "1"
+  register: _proxmox_oidc_realm_add
+  changed_when: _proxmox_oidc_realm_add.rc == 0
+  no_log: true
+  notify: restart pveproxy
+  when:
+    - _proxmox_oidc_enabled
+    - not _proxmox_oidc_realm_exists
+
+- name: Update Proxmox OIDC realm for Pocket ID
+  ansible.builtin.command:
+    argv:
+      - pveum
+      - realm
+      - modify
+      - "{{ proxmox_oidc_realm }}"
+      - --issuer-url
+      - "{{ _proxmox_oidc_issuer_url }}"
+      - --client-id
+      - "{{ _proxmox_oidc_client_id_value }}"
+      - --client-key
+      - "{{ _proxmox_oidc_client_secret_value }}"
+      - --scopes
+      - "{{ proxmox_oidc_scopes }}"
+      - --autocreate
+      - "1"
+  register: _proxmox_oidc_realm_modify
+  changed_when: _proxmox_oidc_realm_modify.rc == 0
+  no_log: true
+  notify: restart pveproxy
+  when:
+    - _proxmox_oidc_enabled
+    - _proxmox_oidc_realm_exists
+    - _proxmox_oidc_realm_needs_update | bool
+
 # === Routed Guest Network ===
 
 - name: Ensure IPv4 forwarding for routed guest network
