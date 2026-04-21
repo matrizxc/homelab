@@ -75,6 +75,7 @@ def test_parse_compose_routes_rejects_unpublished_backend_port():
         services:
           app:
             labels:
+              - traefik.enable=true
               - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
               - traefik.http.routers.app.entrypoints=websecure
               - traefik.http.services.app.loadbalancer.server.port=3210
@@ -94,6 +95,7 @@ def test_parse_compose_routes_rejects_unsupported_middlewares():
             ports:
               - "3210:3210"
             labels:
+              - traefik.enable=true
               - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
               - traefik.http.routers.app.entrypoints=websecure
               - traefik.http.routers.app.middlewares=auth
@@ -114,6 +116,7 @@ def test_build_lock_entry_from_compose_and_dump_round_trip(tmp_path):
             ports:
               - "3210:3210"
             labels:
+              - traefik.enable=true
               - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
               - traefik.http.routers.app.entrypoints=websecure
               - traefik.http.routers.app.tls=true
@@ -164,6 +167,7 @@ def test_build_lock_entry_tracks_all_compose_services():
             ports:
               - "3210:3210"
             labels:
+              - traefik.enable=true
               - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
               - traefik.http.routers.app.entrypoints=websecure
               - traefik.http.services.app.loadbalancer.server.port=3210
@@ -340,3 +344,41 @@ def test_route_alias_records_skips_host_alias_and_deduplicates():
             "ip": "192.168.1.120",
         }
     ]
+
+
+def test_parse_compose_routes_rejects_port_zero():
+    compose = compose_data_from_text(
+        """
+        services:
+          app:
+            ports:
+              - "3210:3210"
+            labels:
+              - traefik.enable=true
+              - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
+              - traefik.http.routers.app.entrypoints=websecure
+              - traefik.http.services.app.loadbalancer.server.port=0
+        """,
+        "compose.yml",
+    )
+
+    with pytest.raises(DockerAppRouteError, match="must declare an explicit positive load balancer port"):
+        parse_compose_routes(compose, "compose.yml")
+
+
+def test_parse_compose_routes_skips_services_without_explicit_traefik_enable():
+    compose = compose_data_from_text(
+        """
+        services:
+          app:
+            ports:
+              - "3210:3210"
+            labels:
+              - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
+              - traefik.http.routers.app.entrypoints=websecure
+              - traefik.http.services.app.loadbalancer.server.port=3210
+        """,
+        "compose.yml",
+    )
+
+    assert parse_compose_routes(compose, "compose.yml") == []

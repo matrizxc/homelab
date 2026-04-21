@@ -32,6 +32,15 @@ locals {
   )
 }
 
+resource "terraform_data" "proxmox_host_validation" {
+  lifecycle {
+    precondition {
+      condition     = length(local.proxmox_hosts) == 1
+      error_message = "infrastructure.yml must declare exactly one proxmox_host entry."
+    }
+  }
+}
+
 provider "proxmox" {
   endpoint = local.proxmox_endpoint
   username = "root@pam"

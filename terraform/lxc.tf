@@ -15,7 +15,6 @@ locals {
   }
 
   default_dns_servers = [local.infrastructure.dns_server, "1.1.1.1"]
-  infra_dns_servers   = ["1.1.1.1", "8.8.8.8"]
 }
 
 # Preserve existing state addresses when migrating from per-container resources.
@@ -95,7 +94,7 @@ resource "proxmox_virtual_environment_container" "lxc" {
     dns {
       servers = try(
         each.value.dns_servers,
-        each.key == "infra" ? local.infra_dns_servers : local.default_dns_servers
+        local.default_dns_servers
       )
     }
   }

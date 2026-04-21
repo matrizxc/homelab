@@ -77,6 +77,16 @@ sed -E -i.bak "s|opencodeVersion[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeVer
 sed -E -i.bak "s|opencodeTarballHash[[:space:]]*=[[:space:]]*\"[^\"]*\";|opencodeTarballHash = \"$hash_escaped\";|" "$flake_path"
 rm -f "$flake_path.bak"
 
+if ! grep -Fq "opencodeVersion = \"$version_escaped\";" "$flake_path"; then
+  echo "Failed to update opencodeVersion in $flake_path" >&2
+  exit 1
+fi
+
+if ! grep -Fq "opencodeTarballHash = \"$hash_escaped\";" "$flake_path"; then
+  echo "Failed to update opencodeTarballHash in $flake_path" >&2
+  exit 1
+fi
+
 echo "Updated opencode release metadata in nixos/flake.nix"
 echo "  version: $version"
 echo "  hash:    $hash"

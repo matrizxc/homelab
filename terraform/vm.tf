@@ -110,4 +110,11 @@ resource "proxmox_virtual_environment_vm" "vm" {
       ]
     }
   }
+
+  lifecycle {
+    precondition {
+      condition     = fileexists(pathexpand(var.ssh_public_key_path))
+      error_message = "SSH public key not found at ${var.ssh_public_key_path}"
+    }
+  }
 }

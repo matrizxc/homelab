@@ -252,7 +252,7 @@ def parse_compose_routes(compose_data: Mapping[str, Any], context: str) -> list[
             service_data.get("labels"),
             f"{context}.services.{compose_service}",
         )
-        if "traefik.enable" in labels and not _label_truthy(labels.get("traefik.enable")):
+        if not _label_truthy(labels.get("traefik.enable")):
             continue
         router_names = sorted(
             {
@@ -287,11 +287,12 @@ def parse_compose_routes(compose_data: Mapping[str, Any], context: str) -> list[
             port_text = labels.get(
                 f"traefik.http.services.{target_service}.loadbalancer.server.port"
             )
-            if not port_text or not str(port_text).strip().isdigit():
+            port_text_stripped = str(port_text).strip()
+            if not port_text_stripped or not port_text_stripped.isdigit() or int(port_text_stripped) <= 0:
                 raise DockerAppRouteError(
-                    f"{context} router '{router}' must declare an explicit load balancer port"
+                    f"{context} router '{router}' must declare an explicit positive load balancer port"
                 )
-            service_port = int(str(port_text).strip())
+            service_port = int(port_text_stripped)
             tls = _label_truthy(labels.get(f"{base}.tls"))
             published_port = _find_published_port(
                 service_data.get("ports"),
@@ -346,7 +347,7 @@ def compose_data_from_text(text: str, context: str) -> dict[str, Any]:
 
 
 def fetch_text(url: str) -> str:
-    with urlopen(url) as response:  # noqa: S310 - caller provides pinned URLs intentionally
+    with urlopen(url, timeout=30) as response:  # noqa: S310 - caller provides pinned URLs intentionally
         return response.read().decode("utf-8")
 
 

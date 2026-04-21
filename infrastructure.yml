@@ -269,6 +269,7 @@ hosts:
     vmid: 120
     description: Infrastructure services (DNS + Dashboard)
     group: infra
+    dns_servers: [1.1.1.1, 8.8.8.8]
     ram: 1024
     cores: 2
     disk: 4

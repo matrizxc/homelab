@@ -78,6 +78,7 @@ def test_build_lock_entry_for_git_autodetects_compose_path_and_services(tmp_path
                 ports:
                   - "3000:3000"
                 labels:
+                  - traefik.enable=true
                   - traefik.http.routers.gitea.rule=Host(`git.${PUBLIC_DOMAIN}`)
                   - traefik.http.routers.gitea.entrypoints=websecure
                   - traefik.http.routers.gitea.tls=true
@@ -120,6 +121,7 @@ def test_build_lock_entry_for_compose_url_verifies_sha256(monkeypatch):
         ports:
           - "3210:3210"
         labels:
+          - traefik.enable=true
           - traefik.http.routers.app.rule=Host(`chat.${PUBLIC_DOMAIN}`)
           - traefik.http.routers.app.entrypoints=websecure
           - traefik.http.services.app.loadbalancer.server.port=3210
