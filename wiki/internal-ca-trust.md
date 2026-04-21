@@ -13,7 +13,7 @@ Source file on the infra host:
 From your workstation:
 
 ```bash
-scp -o ProxyJump=root@192.168.1.100 root@192.168.1.120:/opt/traefik/config/certs/homelab-internal-ca.crt ./homelab-internal-ca.crt
+scp -o ProxyJump=root@192.168.1.234 root@192.168.1.120:/opt/traefik/config/certs/homelab-internal-ca.crt ./homelab-internal-ca.crt
 ```
 
 Optional sanity check:

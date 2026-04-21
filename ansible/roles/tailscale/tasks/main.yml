@@ -55,10 +55,10 @@
     enabled: yes
 
 - name: Start Tailscale daemon
-  command: systemctl start tailscaled
-  changed_when: true
+  systemd:
+    name: tailscaled
+    state: started
   register: _tailscale_start
-  failed_when: false
 
 - name: Wait for tailscaled socket
   wait_for:
@@ -66,26 +66,14 @@
     state: present
     timeout: 30
   register: tailscale_socket_wait
-
-- name: Diagnose tailscaled startup failure
-  command: journalctl -u tailscaled --no-pager -n 20
-  changed_when: false
-  failed_when: false
-  register: _tailscale_journal
-  when: tailscale_socket_wait is failed
-
-- name: Fail if tailscaled socket never appeared
-  fail:
-    msg: >
-      tailscaled failed to start. Journal output:
-      {{ _tailscale_journal.stdout | default('<no output>') }}
-  when: tailscale_socket_wait is failed
+  ignore_errors: true
 
 - name: Check current Tailscale status
   command: tailscale status --json
   changed_when: false
   failed_when: false
   register: tailscale_status
+  when: tailscale_socket_wait is succeeded
 
 - name: Configure Tailscale as subnet router
   command:
@@ -97,6 +85,7 @@
       - --reset
   changed_when: true
   when:
+    - tailscale_socket_wait is succeeded
     - tailscale_advertise_routes | length > 0
     - >
       (

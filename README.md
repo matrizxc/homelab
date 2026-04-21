@@ -58,7 +58,7 @@ Pull requests are gated by [.github/workflows/validate.yml](.github/workflows/va
 - [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6
 - [Nix](https://nixos.org/download/) with flakes enabled (`nix-command flakes`)
 - [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/) >= 9.0 (ansible-core >= 2.16)
-- SSH key access to Proxmox host (`ssh-copy-id root@192.168.1.100`)
+- SSH key access to Proxmox host (`ssh-copy-id root@192.168.1.234`)
 
 If Nix is not installed yet on macOS, install with the official installer:
 
@@ -197,19 +197,19 @@ The intended operator workflow for GitHub apps is:
 ```bash
 # Configure Garage layout (after first start)
 # Get the node ID from the ansible output or run:
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
+ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml status"
 
 # Assign layout and apply
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
+ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml layout assign -z dc1 -c 1T <node-id>"
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
+ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml layout apply --version 1"
 
 # Create keys and buckets as needed
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
+ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml key create s3drive-key"
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
+ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml bucket create files"
 ```
 

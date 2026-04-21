@@ -52,7 +52,7 @@ homepage:
       name: Proxmox
       host: pve
       service: proxmox-ui
-      url: https://192.168.1.100:8006
+      url: https://192.168.1.234:8006
 
 hosts:
   pve:
