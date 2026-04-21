@@ -35,7 +35,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 | 110 | samba | 192.168.1.110 | tank-fast (4GB) | Samba + shadow_copy2 |
 | 111 | opencloud | 192.168.2.111 | tank-fast (8GB) | OpenCloud file sync (oCIS fork) |
 | 112 | immich | 192.168.2.112 | tank-fast (16GB) | Immich photo management |
-| 113 | garage | 192.168.1.114 | tank-fast (4GB) | Garage S3-compatible storage |
+| 113 | garage | 192.168.2.113 | tank-fast (4GB) | Garage S3-compatible storage |
 | 115 | gitea | 192.168.2.115 | tank-fast (8GB) | Gitea self-hosted Git forge |
 | 120 | infra | 192.168.1.120 | tank-fast (4GB) | Technitium DNS + Homepage + Traefik reverse proxy |
 
@@ -99,7 +99,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 
 ### Deployed (as of 2026-04-06)
 
-- ✅ 5 LXCs provisioned (`tofu apply`) — samba, opencloud, immich, garage, infra
+- ✅ 7 LXCs + 1 VM provisioned (`tofu apply`) — tailscale, samba, opencloud, immich, garage, gitea, infra, nixos
 - ✅ All services configured (`ansible-playbook site.yml`)
 - ✅ ZFS snapshot automation (sanoid timer on Proxmox host)
 - ✅ Static ARP service (persistent across reboots)

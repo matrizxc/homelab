@@ -20,7 +20,7 @@ tags: [gitea, git, docker]
 
 # Gitea Git Forge
 
-Gitea runs as a Docker Compose app on LXC 115 (192.168.1.115), providing a self-hosted Git forge with PostgreSQL backend and Pocket ID OIDC authentication.
+Gitea runs as a Docker Compose app on LXC 115 (192.168.2.115), providing a self-hosted Git forge with PostgreSQL backend and Pocket ID OIDC authentication.
 
 ## Key Details
 
@@ -37,7 +37,7 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.1.115), providing a self-
 
 **Volumes**: `/data/gitea/data`, `/data/gitea/config`, `/data/gitea/postgres` — all from the `gitea` host's mount in `infrastructure.yml`.
 
-**Version**: Pinned in `group_vars/all/vars.yml` (`gitea_version: "1.25.5-rootless"` as of 2026-04-17).
+**Version**: Pinned in `group_vars/all/vars.yml` (`gitea_version: "1.26.0-rootless"` as of 2026-04-21).
 
 **Operational state (2026-04-19)**: Git SSH is intentionally exposed on container/host port 2222 to support domain-based repository access once DNS and SSH routing align.
 

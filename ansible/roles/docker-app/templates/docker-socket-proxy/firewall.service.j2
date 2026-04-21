@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c '/usr/sbin/nft list table inet homelab_docker_socket_proxy >/dev/null 2>&1 && /usr/sbin/nft delete table inet homelab_docker_socket_proxy || true; /usr/sbin/nft -f {{ docker_socket_proxy_firewall_rules_path }}'
-ExecReload=/bin/sh -c '/usr/sbin/nft list table inet homelab_docker_socket_proxy >/dev/null 2>&1 && /usr/sbin/nft delete table inet homelab_docker_socket_proxy || true; /usr/sbin/nft -f {{ docker_socket_proxy_firewall_rules_path }}'
+ExecStart=/bin/sh -c '/usr/sbin/nft flush table inet homelab_docker_socket_proxy 2>/dev/null; /usr/sbin/nft -f {{ docker_socket_proxy_firewall_rules_path }}'
+ExecReload=/bin/sh -c '/usr/sbin/nft flush table inet homelab_docker_socket_proxy 2>/dev/null; /usr/sbin/nft -f {{ docker_socket_proxy_firewall_rules_path }}'
 ExecStop=/bin/sh -c '/usr/sbin/nft list table inet homelab_docker_socket_proxy >/dev/null 2>&1 && /usr/sbin/nft delete table inet homelab_docker_socket_proxy || true'
 RemainAfterExit=yes
 

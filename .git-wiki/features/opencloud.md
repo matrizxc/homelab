@@ -26,7 +26,7 @@ tags: [opencloud, ocis, nas, files, oidc]
 
 # OpenCloud File Sync
 
-OpenCloud (oCIS fork) v4.0.5 runs as a Docker Compose app on LXC 111 (192.168.1.111). The `opencloud` role prepares persistent directories and seed config on mounted storage before the docker-app role deploys the compose stack. Users can authenticate via Pocket ID OIDC with auto-provisioning.
+OpenCloud (oCIS fork) v4.0.5 runs as a Docker Compose app on LXC 111 (192.168.2.111). The `opencloud` role prepares persistent directories and seed config on mounted storage before the docker-app role deploys the compose stack. Users can authenticate via Pocket ID OIDC with auto-provisioning.
 
 ## Key Details
 

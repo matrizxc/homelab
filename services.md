@@ -1,6 +1,6 @@
 # Services & Guest Inventory
 
-*Last updated: 2026-04-12*
+*Last updated: 2026-04-21*
 
 ## Active Guests
 
@@ -8,9 +8,9 @@
 |---|---|---|---|---|---|---|---|
 | 100 | ubuntu | Ubuntu | tank-fast (2GB) | 512MB | 1 | DHCP / 100.76.171.122 (TS) | Tailscale subnet router + exit node |
 | 110 | samba | Debian 13 | tank-fast (4GB) | 512MB | 1 | 192.168.1.110 | Samba + shadow_copy2 + sanoid snapshots |
-| 111 | opencloud | Debian 13 | tank-fast (8GB) | 1GB | 2 | 192.168.1.111 | OpenCloud v6.0.0 file sync (oCIS fork) |
-| 112 | immich | Debian 13 | tank-fast (16GB) | 4GB | 4 | 192.168.1.112 | Immich photo management (Docker) |
-| 113 | garage | Debian 13 | tank-fast (4GB) | 256MB | 1 | 192.168.1.114 | Garage S3-compatible storage (Rust) |
+| 111 | opencloud | Debian 13 | tank-fast (8GB) | 1GB | 2 | 192.168.2.111 | OpenCloud v4.0.5 file sync (oCIS fork) |
+| 112 | immich | Debian 13 | tank-fast (16GB) | 4GB | 4 | 192.168.2.112 | Immich photo management (Docker) |
+| 113 | garage | Debian 13 | tank-fast (4GB) | 256MB | 1 | 192.168.2.113 | Garage S3-compatible storage (Rust) |
 | 120 | infra | Debian 13 | tank-fast (4GB) | 1GB | 2 | 192.168.1.120 | Technitium DNS + Homepage dashboard + Caddy reverse proxy (Docker) |
 
 ### Service Notes
@@ -22,7 +22,7 @@
 - **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. The current UI hostname is generated in `generated/service-catalog.md`.
 - **Homepage** (LXC 120): Dashboard with service tiles and management bookmarks auto-generated from `infrastructure.yml`. Management bookmarks are declared under `homepage.bookmarks`; the current dashboard URL is generated in `generated/service-catalog.md`.
 - **IaC contract**: Service-specific roles and Docker app templates resolve the current host from `inventory_hostname` through shared current-host helper filters, and Homepage bookmarks are restricted to HTTP(S) or proxied services declared in `infrastructure.yml`.
-- **Caddy** (LXC 120): Reverse proxy with auto-generated Caddyfile from `infrastructure.yml`. Public domain services use Let's Encrypt via Cloudflare DNS-01. Internal services use HTTP.
+- **Traefik** (LXC 120): Reverse proxy with auto-generated dynamic config from `infrastructure.yml`. Public domain services use Let's Encrypt via Cloudflare DNS-01. Internal services use a private CA wildcard cert.
 - **docker-app role**: Generic Docker Compose deployment role. Hosts with `docker_app` entries in `infrastructure.yml` get Docker Engine installed (via shared `docker` role dependency) and compose projects deployed to `/opt/<name>/`. Supports pinned `compose_url` sources or repo-managed `compose_template` files, plus `.env` generation and optional volume pre-creation. The playbook splits pre-Docker and post-Docker roles so build assets/configs exist before startup, while API-driven roles still run after containers are live.
 
 ## Service → Storage Mapping

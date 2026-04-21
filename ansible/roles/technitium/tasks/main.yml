@@ -44,7 +44,7 @@
     return_content: yes
   register: zone_create
   # Zone may already exist — that's fine
-  failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage
+  failed_when: zone_create.json.status == "error" and "already exists" not in zone_create.json.errorMessage | default("")
   changed_when: "'already exists' not in (zone_create.json.errorMessage | default(''))"
   no_log: true
   when: not ansible_check_mode

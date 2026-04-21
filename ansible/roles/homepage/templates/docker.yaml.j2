@@ -6,6 +6,6 @@
 {% if host.docker_app is defined and host.docker_app | length > 0 %}
 {{ hostname }}:
   host: {{ host.ip }}
-  port: 2375
+  port: {{ docker_socket_proxy_port }}
 {% endif %}
 {% endfor %}

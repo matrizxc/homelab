@@ -140,15 +140,9 @@ After deleting the broken realm, the playbook recreated it but the drift detecti
 invalid client secret
 ```
 
-**Root Cause:** `proxmox-host/tasks/main.yml` drift detection only checks:
-- `issuer-url`
-- `client-id`
-- `scopes`
-- `autocreate`
+**Root Cause:** `proxmox-host/tasks/main.yml` drift detection originally did not check `client-key`. This was fixed — drift detection now includes `client-key` in the comparison. However, the playbook still requires a full realm recreate if other non-updatable fields drift.
 
-It does NOT check `client-key` (secret) changes.
-
-**Fix:** Regenerate secret in Pocket ID UI, update vault, then recreate realm:
+**Fix:** Regenerate secret in Pocket ID UI, update vault, then let the playbook update or recreate the realm:
 ```bash
 # Step 1: In Pocket ID admin UI, go to OIDC Clients → Proxmox → Regenerate Secret
 # Step 2: Copy the new secret
@@ -165,7 +159,7 @@ systemctl restart pveproxy
 ansible-playbook -i inventory.yml site.yml --limit pve
 ```
 
-**Important:** The playbook's drift detection does NOT check `client-key` changes. Always delete and recreate the realm when updating secrets.
+**Important:** If `pveum realm modify` fails to update the secret in place, delete and recreate the realm.
 
 ---
 
@@ -287,7 +281,7 @@ pct exec 115 -- docker restart gitea
 - [ ] Router has DHCP reservation for Proxmox (if possible)
 - [ ] `/etc/hosts` on Proxmox maps `pve` to correct IP
 - [ ] Traefik has Proxmox CA cert deployed
-- [ ] OIDC realm drift detection checks `client-key` (TODO: fix in role)
+- [x] OIDC realm drift detection checks `client-key` (fixed in proxmox-host role)
 - [ ] Pocket ID DB backups exist before any manual edits
 - [ ] Never edit Pocket ID SQLite directly for secrets
 

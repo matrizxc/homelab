@@ -9,7 +9,7 @@ services:
       - /bin/sh
     command:
       - -c
-      - opencloud init || true; opencloud server
+      - opencloud init || echo "WARNING: opencloud init exited with code $? (may be already initialized)"; opencloud server
     labels:
       - traefik.enable=true
       - traefik.http.routers.opencloud.rule=Host(`opencloud.${PUBLIC_DOMAIN}`,`opencloud.${INTERNAL_DOMAIN}`)
