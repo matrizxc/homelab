@@ -3,3 +3,6 @@ tailscale_interface: eth0
 tailscale_advertise_routes:
   - "192.168.1.0/24"
   - "192.168.2.0/24"
+
+tailscale_routed_guest_bridge: vmbr1
+tailscale_routed_guest_route_service: homelab-tailscale-routed-guest-route.service

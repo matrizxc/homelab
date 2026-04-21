@@ -1,0 +1,12 @@
+[Unit]
+Description=Ensure route to homelab routed guest subnet for tailscale
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/ip route replace {{ _routed_guest_subnets[0] }} via {{ (infrastructure_config | homelab_proxmox_host).ip }}
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
