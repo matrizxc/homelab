@@ -7,6 +7,8 @@ locals {
     for hostname, host in local.infrastructure.hosts :
     hostname => host
     if try(host.vmid, null) != null
+    # Deliberate: DHCP guests (for example tailscale) are treated as
+    # externally managed and are excluded from OpenTofu lifecycle.
     && try(lower(tostring(host.ip)), "") != "dhcp"
     && try(lower(tostring(host.group)), "") != "proxmox_host"
     && try(lower(tostring(try(host.guest_type, "lxc"))), "lxc") != "vm"

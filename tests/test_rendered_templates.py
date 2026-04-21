@@ -85,3 +85,35 @@ def test_traefik_route_service_template_uses_configured_proxmox_host(full_config
 
     assert "via 192.168.1.100" in rendered
     assert "hosts.pve" not in rendered
+
+
+def test_docker_app_override_template_handles_missing_homepage_metadata(full_config):
+    rendered = _render_template(
+        REPO_ROOT / "ansible" / "roles" / "docker-app" / "templates",
+        "compose.override.homelab.yml.j2",
+        infrastructure_config=full_config,
+        inventory_hostname="infra",
+        _app={"name": "myapp"},
+        _docker_app_discovery_service="app",
+        _docker_app_lock_entry=None,
+        public_domain="example.com",
+    )
+
+    assert 'homepage.group: "Infra"' in rendered
+    assert 'homepage.name: "myapp"' in rendered
+    assert 'homepage.icon: "mdi-docker"' in rendered
+
+
+def test_docker_socket_proxy_firewall_allows_local_docker_interfaces_for_homepage_host():
+    rendered = _render_template(
+        REPO_ROOT / "ansible" / "roles" / "docker-app" / "templates" / "docker-socket-proxy",
+        "firewall.nft.j2",
+        docker_socket_proxy_port=2375,
+        _docker_socket_proxy_homepage_host_ip="192.168.1.120",
+        _docker_socket_proxy_is_homepage_host=True,
+        docker_socket_proxy_local_bridge_patterns=["docker0", "br-*"],
+    )
+
+    assert 'ip saddr 192.168.1.120 accept' in rendered
+    assert 'iifname "docker0" accept' in rendered
+    assert 'iifname "br-*" accept' in rendered

@@ -148,6 +148,14 @@ def test_load_docker_app_route_lock_rejects_missing_file(tmp_path):
         load_docker_app_route_lock(missing_path)
 
 
+def test_load_docker_app_route_lock_rejects_invalid_json(tmp_path):
+    lock_path = tmp_path / "docker-app-route-lock.json"
+    lock_path.write_text("{ this is not json", encoding="utf-8")
+
+    with pytest.raises(DockerAppRouteError, match="is not valid JSON"):
+        load_docker_app_route_lock(lock_path)
+
+
 def test_build_lock_entry_tracks_all_compose_services():
     compose = compose_data_from_text(
         """
@@ -278,6 +286,57 @@ def test_route_alias_records_only_generates_internal_aliases():
             "alias": "home",
             "host": "infra",
             "service": "homepage:homepage",
+            "ip": "192.168.1.120",
+        }
+    ]
+
+
+def test_route_alias_records_skips_host_alias_and_deduplicates():
+    lock_data = {
+        "version": 2,
+        "apps": [
+            {
+                "host": "apps",
+                "app": "chat",
+                "source": "git",
+                "repo_url": "https://example.com/chat.git",
+                "ref": "main",
+                "compose_services": ["chat"],
+                "routes": [
+                    {
+                        "compose_service": "chat",
+                        "router": "chat",
+                        "service": "chat",
+                        "service_port": 3000,
+                        "published_port": 3000,
+                        "hostnames": [
+                            "apps.${INTERNAL_DOMAIN}",
+                            "chat.${INTERNAL_DOMAIN}",
+                            "chat.${INTERNAL_DOMAIN}",
+                        ],
+                        "entrypoints": ["websecure"],
+                        "tls": True,
+                    }
+                ],
+            }
+        ],
+    }
+
+    records = route_alias_records(
+        lock_data,
+        {
+            "domain": "internal",
+            "dns_server": "192.168.1.120",
+            "hosts": {"apps": {"ip": "192.168.1.50"}},
+        },
+        "example.com",
+    )
+
+    assert records == [
+        {
+            "alias": "chat",
+            "host": "apps",
+            "service": "chat:chat",
             "ip": "192.168.1.120",
         }
     ]

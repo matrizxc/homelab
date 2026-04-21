@@ -25,6 +25,7 @@ from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
 )
 from docker_app_routes import (  # pyright: ignore[reportMissingImports]
     docker_app_route_entries,
+    empty_docker_app_route_lock,
     load_docker_app_route_lock,
     resolve_hostname_template,
     route_primary_url,
@@ -376,7 +377,8 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
 
 
 def rendered_files(config: dict) -> dict[Path, str]:
-    route_lock = load_docker_app_route_lock()
+    has_docker_apps = any(bool(host.get("docker_app")) for host in config["hosts"].values())
+    route_lock = load_docker_app_route_lock() if has_docker_apps else empty_docker_app_route_lock()
     service_catalog = build_service_catalog(config, route_lock)
     host_inventory = build_host_inventory(config)
     dns_proxy_map = build_dns_proxy_map(config, route_lock)

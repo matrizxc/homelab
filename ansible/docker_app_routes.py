@@ -26,6 +26,10 @@ class DockerAppRouteError(ValueError):
     """Raised when docker app route metadata is invalid or unsupported."""
 
 
+def empty_docker_app_route_lock() -> dict[str, Any]:
+    return {"version": DOCKER_APP_ROUTE_LOCK_VERSION, "apps": []}
+
+
 def load_docker_app_route_lock(path: str | Path = DEFAULT_LOCK_PATH) -> dict[str, Any]:
     lock_path = Path(path)
     if not lock_path.exists():
@@ -33,7 +37,11 @@ def load_docker_app_route_lock(path: str | Path = DEFAULT_LOCK_PATH) -> dict[str
             f"{lock_path} does not exist; run make route-lock"
         )
 
-    raw = json.loads(lock_path.read_text(encoding="utf-8"))
+    try:
+        raw = json.loads(lock_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise DockerAppRouteError(f"{lock_path} is not valid JSON: {exc}") from exc
+
     if not isinstance(raw, dict):
         raise DockerAppRouteError(f"{lock_path} must contain a JSON object")
     if raw.get("version") != DOCKER_APP_ROUTE_LOCK_VERSION:
@@ -180,7 +188,10 @@ def route_alias_records(
     public_domain: str,
 ) -> list[dict[str, str]]:
     records: list[dict[str, str]] = []
+    seen_record_keys: set[tuple[str, str, str]] = set()
     for route in docker_app_route_entries(lock_data):
+        host_name = str(route["host"])
+        service_name = f"{route['app']}:{route['router']}"
         for hostname_template in route["hostnames"]:
             fqdn = resolve_hostname_template(
                 hostname_template,
@@ -191,11 +202,19 @@ def route_alias_records(
             if not fqdn.endswith(internal_suffix):
                 continue
             alias = fqdn[: -len(internal_suffix)]
+            if alias == host_name:
+                continue
+
+            record_key = (host_name, service_name, alias)
+            if record_key in seen_record_keys:
+                continue
+            seen_record_keys.add(record_key)
+
             records.append(
                 {
                     "alias": alias,
-                    "host": str(route["host"]),
-                    "service": f"{route['app']}:{route['router']}",
+                    "host": host_name,
+                    "service": service_name,
                     "ip": str(config["dns_server"]),
                 }
             )

@@ -21,6 +21,7 @@ from infrastructure_spec import (  # noqa: E402
 )
 from docker_app_routes import (  # noqa: E402
     DockerAppRouteError,
+    empty_docker_app_route_lock,
     load_docker_app_route_lock,
 )
 
@@ -72,7 +73,16 @@ class InventoryModule(BaseInventoryPlugin):
                 available_roles,
                 docker_app_templates_dir,
             )
-            route_lock = load_docker_app_route_lock()
+            docker_hosts = [
+                hostname
+                for hostname, host in data["hosts"].items()
+                if bool(host.get("docker_app"))
+            ]
+            route_lock = (
+                load_docker_app_route_lock()
+                if docker_hosts
+                else empty_docker_app_route_lock()
+            )
         except InfrastructureValidationError as exc:
             raise AnsibleError(str(exc)) from exc
         except DockerAppRouteError as exc:
@@ -121,6 +131,9 @@ class InventoryModule(BaseInventoryPlugin):
                     proxmox_bastion_ip = ip_str
                 continue
 
+            # Deliberate: DHCP guests are not added to dynamic inventory.
+            # They are documented in infrastructure.yml but managed outside
+            # the standard Terraform/Ansible flow.
             if "vmid" not in host or ip_str.lower() == "dhcp":
                 continue
 

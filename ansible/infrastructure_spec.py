@@ -652,6 +652,17 @@ def validate_infrastructure_config(
                 )
             resolved_roles_by_host[hostname] = resolved_roles
 
+    proxmox_hosts = sorted(
+        hostname
+        for hostname, host in hosts.items()
+        if isinstance(host, dict) and host.get("group") == "proxmox_host"
+    )
+    if len(proxmox_hosts) > 1:
+        raise InfrastructureValidationError(
+            "Infrastructure must declare at most one proxmox_host entry; "
+            f"found {len(proxmox_hosts)} ({', '.join(proxmox_hosts)})"
+        )
+
     docker_hosts = [
         hostname for hostname, host in hosts.items() if bool(host.get("docker_app"))
     ]

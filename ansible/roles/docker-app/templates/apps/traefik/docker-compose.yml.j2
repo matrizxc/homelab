@@ -10,7 +10,7 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      - CF_DNS_API_TOKEN={{ cloudflare_api_token }}
+      CF_DNS_API_TOKEN: {{ cloudflare_api_token | tojson }}
     volumes:
       - {{ t_config }}:/etc/traefik:ro
       - {{ t_data }}:/var/lib/traefik

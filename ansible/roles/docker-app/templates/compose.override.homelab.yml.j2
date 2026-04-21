@@ -1,10 +1,11 @@
 {% if _docker_app_discovery_service is defined and _docker_app_discovery_service %}
+{% set homepage_meta = _app.homepage if _app.homepage is defined else {} %}
 services:
   {{ _docker_app_discovery_service }}:
     labels:
-      homepage.group: "{{ _app.homepage.group | default(infrastructure_config.hosts[inventory_hostname].group | capitalize) }}"
-      homepage.name: "{{ _app.homepage.name | default(_app.name) }}"
-      homepage.icon: "{{ _app.homepage.icon | default('mdi-docker') }}"
+      homepage.group: "{{ homepage_meta.group | default(infrastructure_config.hosts[inventory_hostname].group | capitalize) }}"
+      homepage.name: "{{ homepage_meta.name | default(_app.name) }}"
+      homepage.icon: "{{ homepage_meta.icon | default('mdi-docker') }}"
 {% if _app.homepage is defined and _app.homepage.description is defined %}
       homepage.description: "{{ _app.homepage.description }}"
 {% endif %}

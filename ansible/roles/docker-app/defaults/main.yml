@@ -15,3 +15,6 @@ docker_socket_proxy_base_dir: "{{ docker_app_base_dir }}/{{ docker_socket_proxy_
 docker_socket_proxy_port: 2375
 docker_socket_proxy_firewall_rules_path: "/etc/homelab/docker-socket-proxy.nft"
 docker_socket_proxy_firewall_unit_path: "/etc/systemd/system/docker-socket-proxy-firewall.service"
+docker_socket_proxy_local_bridge_patterns:
+  - "docker0"
+  - "br-*"

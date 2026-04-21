@@ -11,6 +11,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from render_homelab_docs import (  # pyright: ignore[reportMissingImports]
     build_host_inventory,
     build_service_catalog,
+    rendered_files,
 )
 
 
@@ -88,3 +89,30 @@ def test_build_host_inventory_normalizes_string_role_values(full_config):
     infra = next(host for host in inventory if host["hostname"] == "infra")
 
     assert infra["ansible_roles"] == ["homepage"]
+
+
+def test_rendered_files_skips_route_lock_when_no_docker_apps(monkeypatch):
+    def _fail_load() -> dict:
+        raise AssertionError("route lock should not be loaded")
+
+    monkeypatch.setattr("render_homelab_docs.load_docker_app_route_lock", _fail_load)
+
+    files = rendered_files(
+        {
+            "domain": "internal",
+            "gateway": "192.168.1.254",
+            "subnet": "192.168.1.0/24",
+            "dns_server": "192.168.1.120",
+            "hosts": {
+                "infra": {
+                    "group": "infra",
+                    "description": "Infra",
+                    "ip": "192.168.1.120",
+                    "vmid": 120,
+                    "services": {},
+                }
+            },
+        }
+    )
+
+    assert len(files) == 6

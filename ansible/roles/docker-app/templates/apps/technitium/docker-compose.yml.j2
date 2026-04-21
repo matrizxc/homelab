@@ -15,11 +15,11 @@ services:
       - "{{ dns_svc.port }}:53/tcp"
       - "5380:5380/tcp"
     environment:
-      - DNS_SERVER_DOMAIN=dns-server
-      - DNS_SERVER_ADMIN_PASSWORD={{ technitium_admin_password }}
-      - DNS_SERVER_ADMIN_PASSWORD_FILE=
-      - DNS_SERVER_PREFER_IPV6=false
-      - DNS_SERVER_LOG_USING_LOCAL_TIME=true
+      DNS_SERVER_DOMAIN: dns-server
+      DNS_SERVER_ADMIN_PASSWORD: {{ technitium_admin_password | tojson }}
+      DNS_SERVER_ADMIN_PASSWORD_FILE: ""
+      DNS_SERVER_PREFER_IPV6: "false"
+      DNS_SERVER_LOG_USING_LOCAL_TIME: "true"
     volumes:
       - /opt/technitium/data:/etc/dns
     restart: unless-stopped

@@ -4,9 +4,9 @@ services:
     container_name: gitea-db
     image: postgres:16-alpine
     environment:
-      - POSTGRES_USER=gitea
-      - POSTGRES_PASSWORD={{ vault_gitea_db_password }}
-      - POSTGRES_DB=gitea
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD: {{ gitea_db_password | tojson }}
+      POSTGRES_DB: gitea
     volumes:
       - {{ gitea_root }}/postgres:/var/lib/postgresql/data
     restart: unless-stopped
@@ -23,16 +23,16 @@ services:
       - traefik.http.routers.gitea.tls=true
       - traefik.http.services.gitea.loadbalancer.server.port=3000
     environment:
-      - GITEA__server__ROOT_URL=https://git.${PUBLIC_DOMAIN}/
-      - GITEA__server__DOMAIN=git.${PUBLIC_DOMAIN}
-      - GITEA__server__HTTP_PORT=3000
-      - GITEA__database__DB_TYPE=postgres
-      - GITEA__database__HOST=db:5432
-      - GITEA__database__NAME=gitea
-      - GITEA__database__USER=gitea
-      - GITEA__database__PASSWD={{ vault_gitea_db_password }}
-      - GITEA__database__SSL_MODE=disable
-      - GITEA__oauth2__ENABLED=true
+      GITEA__server__ROOT_URL: "https://git.${PUBLIC_DOMAIN}/"
+      GITEA__server__DOMAIN: "git.${PUBLIC_DOMAIN}"
+      GITEA__server__HTTP_PORT: "3000"
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: {{ gitea_db_password | tojson }}
+      GITEA__database__SSL_MODE: disable
+      GITEA__oauth2__ENABLED: "true"
     ports:
       - "3000:3000"
       - "2222:2222"
@@ -50,12 +50,12 @@ services:
       gitea:
         condition: service_started
     environment:
-      - GITEA__database__DB_TYPE=postgres
-      - GITEA__database__HOST=db:5432
-      - GITEA__database__NAME=gitea
-      - GITEA__database__USER=gitea
-      - GITEA__database__PASSWD={{ vault_gitea_db_password }}
-      - GITEA__database__SSL_MODE=disable
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: {{ gitea_db_password | tojson }}
+      GITEA__database__SSL_MODE: disable
     volumes:
       - {{ gitea_root }}/data:/var/lib/gitea
       - {{ gitea_root }}/config:/etc/gitea

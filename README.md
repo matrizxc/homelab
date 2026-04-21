@@ -14,10 +14,10 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 | Guest | IP | Service | Storage |
 |---|---|---|---|
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
-| opencloud (111) | 192.168.1.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
-| immich (112) | 192.168.1.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
-| gitea (115) | 192.168.1.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
-| garage (113) | 192.168.1.114 | Garage S3 storage | tank-nvme/garage |
+| opencloud (111) | 192.168.2.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
+| immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
+| gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
+| garage (113) | 192.168.2.114 | Garage S3 storage | tank-nvme/garage |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik (Docker) | — |
 
 ### Single Source of Truth
@@ -197,19 +197,19 @@ The intended operator workflow for GitHub apps is:
 ```bash
 # Configure Garage layout (after first start)
 # Get the node ID from the ansible output or run:
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
+ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml status"
 
 # Assign layout and apply
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
+ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml layout assign -z dc1 -c 1T <node-id>"
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
+ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml layout apply --version 1"
 
 # Create keys and buckets as needed
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
+ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml key create s3drive-key"
-ssh -o ProxyJump=root@192.168.1.100 root@192.168.1.114 \
+ssh -o ProxyJump=root@192.168.1.100 root@192.168.2.114 \
   "garage -c /etc/garage/garage.toml bucket create files"
 ```
 

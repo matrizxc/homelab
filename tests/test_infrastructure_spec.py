@@ -237,6 +237,24 @@ class TestHostValidation:
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
 
+    def test_rejects_multiple_proxmox_hosts(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["group"] = "proxmox_host"
+        host["ansible_roles"] = ["proxmox-host"]
+        del host["vmid"]
+        minimal_config["hosts"]["pve2"] = {
+            "description": "Second Proxmox host",
+            "group": "proxmox_host",
+            "ip": "192.168.1.101",
+            "ansible_roles": ["proxmox-host"],
+            "services": {},
+        }
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="at most one proxmox_host entry",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
+
     def test_rejects_lxc_with_no_work(self, minimal_config):
         """LXC host with no roles and ansible_common: false should fail."""
         minimal_config["hosts"]["testhost"]["ansible_roles"] = []

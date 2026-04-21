@@ -69,6 +69,10 @@ hosts:
         proxy: true
         tls: dns
 
+  # Deliberately unmanaged by Terraform/Ansible inventory.
+  # This is an existing Ubuntu LXC kept on DHCP for access-path safety.
+  # Keep this declaration as operational documentation only unless you
+  # intentionally migrate it to static-IP managed guest workflows.
   tailscale:
     ip: dhcp
     vmid: 100

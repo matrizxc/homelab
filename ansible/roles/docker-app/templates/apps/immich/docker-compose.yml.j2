@@ -11,7 +11,7 @@ services:
       - traefik.http.routers.immich.tls=true
       - traefik.http.services.immich.loadbalancer.server.port=2283
     environment:
-      DB_URL: postgres://postgres:{{ vault_immich_db_password }}@database:5432/immich
+      DB_URL: {{ ("postgres://postgres:" ~ immich_db_password ~ "@database:5432/immich") | tojson }}
       REDIS_HOSTNAME: redis
     volumes:
       - {{ upload_path }}/upload:/usr/src/app/upload
@@ -27,7 +27,7 @@ services:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:{{ immich_version }}
     environment:
-      DB_URL: postgres://postgres:{{ vault_immich_db_password }}@database:5432/immich
+      DB_URL: {{ ("postgres://postgres:" ~ immich_db_password ~ "@database:5432/immich") | tojson }}
       REDIS_HOSTNAME: redis
     volumes:
       - model-cache:/cache
@@ -42,7 +42,7 @@ services:
     container_name: immich_postgres
     image: docker.io/tensorchord/pgvecto-rs:pg14-v0.2.0
     environment:
-      POSTGRES_PASSWORD: {{ vault_immich_db_password }}
+      POSTGRES_PASSWORD: {{ immich_db_password | tojson }}
       POSTGRES_USER: postgres
       POSTGRES_DB: immich
       POSTGRES_INITDB_ARGS: "--data-checksums"

@@ -33,9 +33,9 @@ services:
     volumes:
       - /opt/homepage/config:/app/config
     environment:
-      - PUID=1000
-      - PGID=1000
-      - HOMEPAGE_ALLOWED_HOSTS={{ allowed }}
-      - HOMEPAGE_VAR_PROXMOX_TOKEN={{ homepage_proxmox_token }}
-      - HOMEPAGE_VAR_PROXMOX_SECRET={{ homepage_proxmox_secret }}
+      PUID: "1000"
+      PGID: "1000"
+      HOMEPAGE_ALLOWED_HOSTS: {{ allowed | tojson }}
+      HOMEPAGE_VAR_PROXMOX_TOKEN: {{ homepage_proxmox_token | tojson }}
+      HOMEPAGE_VAR_PROXMOX_SECRET: {{ homepage_proxmox_secret | tojson }}
     restart: unless-stopped

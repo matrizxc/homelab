@@ -2,6 +2,13 @@ table inet homelab_docker_socket_proxy {
   chain input {
     type filter hook input priority 0; policy accept;
 
-    tcp dport {{ docker_socket_proxy_port }} ip saddr != {{ _docker_socket_proxy_homepage_host_ip }} drop
+    tcp dport {{ docker_socket_proxy_port }} iifname "lo" accept
+    tcp dport {{ docker_socket_proxy_port }} ip saddr {{ _docker_socket_proxy_homepage_host_ip }} accept
+{% if _docker_socket_proxy_is_homepage_host %}
+{% for interface_name in docker_socket_proxy_local_bridge_patterns %}
+    tcp dport {{ docker_socket_proxy_port }} iifname "{{ interface_name }}" accept
+{% endfor %}
+{% endif %}
+    tcp dport {{ docker_socket_proxy_port }} drop
   }
 }
