@@ -78,3 +78,10 @@ shared_media_acl_uids:
   - 0       # root (privileged LXC Docker)
   - 1000    # typical Docker non-root user
   - 101000  # unprivileged LXC mapped UID (OpenCloud, Samba)
+
+# Pocket ID database backup settings
+pocket_id_data_dir: /opt/pocket-id/data
+pocket_id_backup_script_path: /usr/local/bin/pocket-id-backup.sh
+pocket_id_backup_keep: 4
+pocket_id_uid: 1000
+pocket_id_gid: 1000

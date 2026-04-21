@@ -140,3 +140,23 @@
     or 'Pulling' in ((_app_start.stdout | default('')) ~ '\n' ~ (_app_start.stderr | default('')))
     or 'Pulled' in ((_app_start.stdout | default('')) ~ '\n' ~ (_app_start.stderr | default('')))
     or 'Building' in ((_app_start.stdout | default('')) ~ '\n' ~ (_app_start.stderr | default('')))
+
+- name: "Update Pocket ID OAuth secret for {{ _app.name }} if needed"
+  shell: |
+    for i in $(seq 1 30); do
+      if wget -qO- http://localhost:3000/api/v1/version 2>/dev/null | grep -q version; then
+        break
+      fi
+      sleep 2
+    done
+    AUTH_ID=$(docker exec gitea gitea admin auth list 2>/dev/null | grep "pocket-id" | awk '{print $1}')
+    if [ -n "$AUTH_ID" ]; then
+      docker exec gitea gitea admin auth update-oauth \
+        --id "$AUTH_ID" \
+        --secret "{{ gitea_oidc_client_secret }}"
+    fi
+  when:
+    - _app.name == "gitea"
+    - gitea_oidc_client_secret | default('') | length > 0
+  changed_when: false
+  failed_when: false

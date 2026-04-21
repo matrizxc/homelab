@@ -1,0 +1,9 @@
+[Unit]
+Description=Pocket ID Database Backup
+
+[Service]
+Type=oneshot
+ExecStart={{ pocket_id_backup_script_path }}
+User=root
+StandardOutput=journal
+StandardError=journal

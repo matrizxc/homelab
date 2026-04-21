@@ -242,6 +242,7 @@
         (proxmox_oidc_force_update | bool)
         or (_proxmox_oidc_realm_config.get('issuer-url') != _proxmox_oidc_issuer_url)
         or (_proxmox_oidc_realm_config.get('client-id') != (_proxmox_oidc_client_id_value | string))
+        or (_proxmox_oidc_realm_config.get('client-key') != (_proxmox_oidc_client_secret_value | string))
         or ((_proxmox_oidc_realm_config.get('scopes', '') | split | sort)
             != (proxmox_oidc_scopes | split | sort))
         or ((_proxmox_oidc_realm_config.get('autocreate') | default(0) | int) != 1)
@@ -515,3 +516,32 @@
   loop_control:
     loop_var: lxc_vmid
   changed_when: false
+
+# === Pocket ID Database Backup ===
+
+- name: Deploy Pocket ID database backup script
+  template:
+    src: pocket-id-backup.sh.j2
+    dest: "{{ pocket_id_backup_script_path }}"
+    mode: "0755"
+
+- name: Deploy Pocket ID database backup systemd service
+  template:
+    src: pocket-id-backup.service.j2
+    dest: /etc/systemd/system/pocket-id-backup.service
+    mode: "0644"
+  notify: reload systemd
+
+- name: Deploy Pocket ID database backup systemd timer
+  template:
+    src: pocket-id-backup.timer.j2
+    dest: /etc/systemd/system/pocket-id-backup.timer
+    mode: "0644"
+  notify: reload systemd
+
+- name: Enable and start Pocket ID database backup timer
+  systemd:
+    name: pocket-id-backup.timer
+    enabled: yes
+    daemon_reload: yes
+    state: started
