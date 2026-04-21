@@ -40,3 +40,4 @@ result/
 .git-wiki/.state.json
 .git-wiki/.txn/
 .git-wiki/.ingestignore
+.vscode/settings.json

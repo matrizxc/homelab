@@ -149,7 +149,7 @@
     "vmid": 111
   },
   {
-    "ansible_common": true,
+    "ansible_common": false,
     "ansible_roles": [
       "proxmox-host",
       "sanoid"
