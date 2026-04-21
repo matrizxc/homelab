@@ -242,6 +242,45 @@ After restoring the clean Pocket ID database from backup (which contained the or
 
 **Key lesson:** Never manually edit Pocket ID's SQLite database for secrets. Always use the Pocket ID UI/API to regenerate secrets, then update the consuming service's configuration.
 
+## Updating Other OIDC Clients After Pocket ID DB Restore
+
+Restoring the Pocket ID database from backup resets **all client secrets** to their old bcrypt hashes. Any app using OIDC (Gitea, OpenCloud, Immich) will get "Invalid client secret" until updated.
+
+### Generic Fix Workflow
+
+1. **Regenerate secret** in Pocket ID UI for each affected client
+2. **Update Ansible vault** with new secrets
+3. **Run playbook** for the affected host:
+   ```bash
+   ansible-playbook -i inventory.yml site.yml --limit gitea
+   ```
+
+### When Gitea Init Fails to Update Existing Auth Source
+
+If the `gitea-init` container prints:
+```
+Pocket ID auth source already exists, updating...
+```
+
+But login still fails with "Invalid client secret", the init script may not actually persist the update. Use Gitea CLI directly:
+
+```bash
+# Find the auth source ID
+pct exec 115 -- docker exec gitea gitea admin auth list
+
+# Update the secret directly
+pct exec 115 -- docker exec gitea gitea admin auth update-oauth \
+  --id 3 \
+  --secret "NEW_SECRET_HERE"
+
+# Restart Gitea
+pct exec 115 -- docker restart gitea
+```
+
+**Note:** You cannot delete an auth source if users have already logged in with it. The `--secret` flag on `update-oauth` is the only way to fix the mismatch.
+
+---
+
 ## Prevention Checklist
 
 - [ ] Proxmox uses static IP outside DHCP pool
