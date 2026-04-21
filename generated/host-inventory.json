@@ -8,7 +8,7 @@
     "docker_apps": [],
     "group": "nas",
     "hostname": "garage",
-    "ip": "192.168.2.113",
+    "ip": "192.168.2.114",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/garage",

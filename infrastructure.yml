@@ -231,7 +231,7 @@ hosts:
     services: {}
 
   garage:
-    ip: 192.168.2.113
+    ip: 192.168.2.114
     bridge: vmbr1
     subnet: 192.168.2.0/24
     gateway: 192.168.2.1

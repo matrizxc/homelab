@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,7 @@ def _template_environment() -> Environment:
             "homelab_service_hostnames": service_hostnames,
             "homelab_service_url": primary_service_url,
             "homelab_service_urls": service_urls,
+            "quote": shlex.quote,
         }
     )
     return environment

@@ -3,7 +3,7 @@
     "kind": "host",
     "record": "garage.internal",
     "source_host": "garage",
-    "target_ip": "192.168.2.113",
+    "target_ip": "192.168.2.114",
     "via_proxy": false
   },
   {
