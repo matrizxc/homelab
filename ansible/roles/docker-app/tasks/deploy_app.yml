@@ -22,6 +22,7 @@
       {{
         _app.get('compose_path')
         | default((_docker_app_lock_entry.get('compose_path', None) if _docker_app_lock_entry else None), true)
+        | default('', true)
       }}
     _docker_app_root_dir: >-
       {{
@@ -52,7 +53,6 @@
     repo: "{{ _app.repo_url }}"
     dest: "{{ docker_app_base_dir }}/{{ _app.name }}/src"
     version: "{{ _app.ref }}"
-    accept_hostkey: true
     update: true
     force: true
   when: _app.source == "git"

@@ -23,11 +23,19 @@ route-lock:
 	$(PYTHON_RUN) scripts/update_docker_app_route_lock.py
 
 opencode-update:
-	@if [ -z "$(VERSION)" ]; then \
-		echo "Usage: make opencode-update VERSION=1.14.19|latest" >&2; \
-		exit 1; \
-	fi
-	bash scripts/update_opencode_release.sh "$(VERSION)"
+	@case "$(VERSION)" in \
+		latest) ;; \
+		*[!a-zA-Z0-9.-]*) \
+			echo "Invalid VERSION: $(VERSION)" >&2; \
+			echo "Usage: make opencode-update VERSION=1.14.19|latest" >&2; \
+			exit 1; \
+			;; \
+		"") \
+			echo "Usage: make opencode-update VERSION=1.14.19|latest" >&2; \
+			exit 1; \
+			;; \
+	esac
+	bash scripts/update_opencode_release.sh '$(VERSION)'
 
 opencode-update-latest:
 	bash scripts/update_opencode_release.sh latest

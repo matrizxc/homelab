@@ -18,8 +18,10 @@
 
 - name: Wait for Technitium API to be ready
   uri:
-    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/user/login?user=admin&pass={{ technitium_admin_password }}"
-    method: GET
+    url: "http://127.0.0.1:{{ _technitium_web_port }}/api/user/login"
+    method: POST
+    body: "user=admin&pass={{ technitium_admin_password | urlencode }}"
+    body_format: form-urlencoded
     return_content: yes
   register: technitium_login
   until: technitium_login.status == 200 and technitium_login.json.status == "ok"

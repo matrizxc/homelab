@@ -9,18 +9,6 @@ terraform {
   }
 }
 
-provider "proxmox" {
-  endpoint = var.proxmox_endpoint
-  username = "root@pam"
-  password = var.proxmox_password
-  insecure = true # Self-signed cert
-
-  ssh {
-    agent    = true
-    username = "root"
-  }
-}
-
 # =============================================================================
 # Single source of truth — infrastructure.yml
 # =============================================================================
@@ -28,6 +16,31 @@ provider "proxmox" {
 # Add/update host VMIDs, IPs, resources, mounts, tags, and service metadata here.
 locals {
   infrastructure = yamldecode(file("${path.module}/../infrastructure.yml"))
+
+  proxmox_hosts = {
+    for name, host in local.infrastructure.hosts : name => host
+    if host.group == "proxmox_host"
+  }
+  proxmox_hostname = keys(local.proxmox_hosts)[0]
+
+  proxmox_endpoint = (
+    var.proxmox_endpoint != "" ? var.proxmox_endpoint :
+    var.public_domain != "" ? "https://${local.proxmox_hostname}.${var.public_domain}" :
+    ""
+  )
+}
+
+provider "proxmox" {
+  endpoint = local.proxmox_endpoint
+  username = "root@pam"
+  password = var.proxmox_password
+  # TLS is validated — use Traefik-routed domain endpoint for valid certs.
+  # To bypass during bootstrapping, set TF_VAR_proxmox_endpoint explicitly.
+
+  ssh {
+    agent    = true
+    username = "root"
+  }
 }
 
 # Download Debian 13 template

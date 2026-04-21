@@ -94,17 +94,21 @@ fi
 BASENAME="$(basename "$ARTIFACT")"
 REMOTE_DUMP_PATH="/var/lib/vz/dump/$BASENAME"
 
+# Escape remote arguments for safe embedding in single-quoted shell strings
+_remote_dump_path_escaped=$(printf '%q' "$REMOTE_DUMP_PATH")
+_remote_vmid_escaped=$(printf '%q' "$TEMPLATE_VMID")
+
 echo "==> Uploading artifact to Proxmox node $NODE"
 scp "$ARTIFACT" "root@$NODE:$REMOTE_DUMP_PATH"
 
 echo "==> Restoring VMID $TEMPLATE_VMID from $REMOTE_DUMP_PATH"
-ssh "root@$NODE" "qmrestore '$REMOTE_DUMP_PATH' '$TEMPLATE_VMID' --unique 1"
+ssh "root@$NODE" "qmrestore ${_remote_dump_path_escaped} ${_remote_vmid_escaped} --unique 1"
 
 echo "==> Converting VMID $TEMPLATE_VMID to template"
-ssh "root@$NODE" "qm template '$TEMPLATE_VMID'"
+ssh "root@$NODE" "qm template ${_remote_vmid_escaped}"
 
 echo "==> Verifying template config"
-ssh "root@$NODE" "qm config '$TEMPLATE_VMID'"
+ssh "root@$NODE" "qm config ${_remote_vmid_escaped}"
 
 cat <<EOF
 
