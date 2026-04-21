@@ -5,7 +5,7 @@
 Gitea is the self-hosted Git forge for the homelab. It provides Git repository hosting, issue tracking, CI/CD integration, and package management.
 
 - **URL**: `https://git.1110836.xyz`
-- **Host**: gitea (192.168.1.115, VMID 115)
+- **Host**: gitea (192.168.2.115, VMID 115)
 - **Image**: `gitea/gitea:1.25.5-rootless`
 - **Database**: PostgreSQL 16 (Alpine) — `gitea-db` container
 - **Compose file**: `/data/gitea/docker-compose.yml` on host
@@ -82,8 +82,8 @@ ansible-playbook site.yml --tags gitea --vault-password-file .vault_password
 ### Manual (emergency)
 
 ```bash
-scp /path/to/docker-compose.yml root@192.168.1.115:/data/gitea/
-ssh root@192.168.1.115 "cd /data/gitea && docker compose up -d"
+scp /path/to/docker-compose.yml root@192.168.2.115:/data/gitea/
+ssh root@192.168.2.115 "cd /data/gitea && docker compose up -d"
 ```
 
 ## Initial Setup Notes
@@ -102,7 +102,7 @@ If your network path does not resolve `git.1110836.xyz` directly to the Gitea ho
 
 ```sshconfig
 Host git.1110836.xyz
-  HostName 192.168.1.115
+  HostName 192.168.2.115
   Port 2222
   User git
   IdentityFile ~/.ssh/id_ed25519
@@ -226,7 +226,7 @@ ssh -T git@git.1110836.xyz
 The `gitea-db` container isn't running or isn't on the same Docker network. Check:
 
 ```bash
-ssh root@192.168.1.115 "docker ps | grep gitea"
+ssh root@192.168.2.115 "docker ps | grep gitea"
 ```
 
 Both `gitea` and `gitea-db` containers should be running.

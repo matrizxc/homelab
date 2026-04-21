@@ -28,7 +28,7 @@ This note captures the post-remediation runtime state for Gitea SSO and this rep
 - Gitea compose now publishes both HTTP and Git SSH service ports (`3000:3000` and `2222:2222`) from `ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2`.
 - The `gitea-init` sidecar remains the source of truth for idempotent auth-source reconciliation (`add-oauth` on first run, `update-oauth` on later runs).
 - Repository bootstrap completed: `coder/homelab` exists remotely, `main` tracks `origin/main`, and branch history was pushed from local.
-- Domain-level Git SSH currently depends on local SSH host override because DNS for `git.1110836.xyz` may still resolve to `infra` (`192.168.1.120`) while Gitea SSH runs on `192.168.1.115:2222`.
+- Domain-level Git SSH currently depends on local SSH host override because DNS for `git.1110836.xyz` may still resolve to `infra` (`192.168.1.120`) while Gitea SSH runs on `192.168.2.115:2222`.
 
 ## Source References
 
