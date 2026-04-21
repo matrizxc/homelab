@@ -393,32 +393,38 @@
 
 - name: Register ZFS pool datastores
   command: >
-    pvesm add {{ item.type }} {{ item.name }}
-    -pool {{ item.pool }}
-    -content {{ item.content }}
+    pvesm add {{ _ds.type }} {{ _ds.name }}
+    -pool {{ _ds.pool }}
+    -content {{ _ds.content }}
   loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'zfspool') }}"
-  when: item.name not in pvesm_status.stdout
+  loop_control:
+    loop_var: _ds
+  when: _ds.name not in pvesm_status.stdout
   changed_when: true
 
 - name: Register directory datastores
   command: >
-    pvesm add {{ item.type }} {{ item.name }}
-    -path {{ item.path }}
-    -content {{ item.content }}
+    pvesm add {{ _ds.type }} {{ _ds.name }}
+    -path {{ _ds.path }}
+    -content {{ _ds.content }}
   loop: "{{ proxmox_datastores | selectattr('type', 'eq', 'dir') }}"
-  when: item.name not in pvesm_status.stdout
+  loop_control:
+    loop_var: _ds
+  when: _ds.name not in pvesm_status.stdout
   changed_when: true
 
 # === UID/GID Mapping for Bind Mounts ===
 
 - name: Set ownership on bind mount paths for unprivileged LXCs
   file:
-    path: "{{ item.path }}"
-    owner: "{{ item.uid }}"
-    group: "{{ item.gid }}"
+    path: "{{ _mount.path }}"
+    owner: "{{ _mount.uid }}"
+    group: "{{ _mount.gid }}"
     state: directory
     recurse: no
   loop: "{{ _bind_mount_ownership }}"
+  loop_control:
+    loop_var: _mount
 
 # === POSIX ACLs for Shared Media Directory ===
 # tank-nvme/media is accessed by both unprivileged (UID 101000) and privileged (UID 0/1000) LXCs.
@@ -429,13 +435,17 @@
   changed_when: false
 
 - name: Set POSIX ACLs on shared media directory
-  command: "setfacl -m u:{{ item }}:rwx {{ _shared_media_path }}"
+  command: "setfacl -m u:{{ _uid }}:rwx {{ _shared_media_path }}"
   loop: "{{ shared_media_acl_uids }}"
+  loop_control:
+    loop_var: _uid
   changed_when: false
 
 - name: Set default POSIX ACLs on shared media directory (inherited by new files)
-  command: "setfacl -dm u:{{ item }}:rwx {{ _shared_media_path }}"
+  command: "setfacl -dm u:{{ _uid }}:rwx {{ _shared_media_path }}"
   loop: "{{ shared_media_acl_uids }}"
+  loop_control:
+    loop_var: _uid
   changed_when: false
 
 # === Subuid/Subgid Mapping ===
@@ -530,10 +540,12 @@
   shell: |
     pct exec {{ tailscale_vmid }} -- bash -c 'cat > /etc/systemd/network/eth0.network.d/static-routes.conf <<"EOF"
     [Route]
-    Destination={{ item.to }}
-    Gateway={{ item.via }}
+    Destination={{ _route.to }}
+    Gateway={{ _route.via }}
     EOF'
   loop: "{{ tailscale_static_routes }}"
+  loop_control:
+    loop_var: _route
   changed_when: true
 
 - name: Restart systemd-networkd in Tailscale LXC
