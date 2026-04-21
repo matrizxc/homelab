@@ -37,7 +37,7 @@ def test_homepage_proxmox_template_uses_configured_proxmox_hostname(full_config)
     )
 
     assert "hyper:" in rendered
-    assert "https://192.168.1.100:8006" in rendered
+    assert "https://192.168.1.234:8006" in rendered
     assert "pve:" not in rendered
 
 
@@ -69,7 +69,7 @@ def test_homepage_services_template_uses_guest_type_and_proxmox_hostname(full_co
     assert "proxmoxNode: hyper" in rendered
     assert "proxmoxType: vm" in rendered
     assert "node: hyper" in rendered
-    assert "https://192.168.1.100:8006" in rendered
+    assert "https://192.168.1.234:8006" in rendered
 
 
 def test_traefik_route_service_template_uses_configured_proxmox_host(full_config):
@@ -83,7 +83,7 @@ def test_traefik_route_service_template_uses_configured_proxmox_host(full_config
         _routed_guest_subnets=["192.168.2.0/24"],
     )
 
-    assert "via 192.168.1.100" in rendered
+    assert "via 192.168.1.234" in rendered
     assert "hosts.pve" not in rendered
 
 

@@ -78,7 +78,7 @@ def full_config() -> dict[str, Any]:
         },
         "hosts": {
             "pve": {
-                "ip": "192.168.1.100",
+                "ip": "192.168.1.234",
                 "description": "Proxmox VE",
                 "group": "proxmox_host",
                 "ansible_roles": ["proxmox-host", "sanoid"],

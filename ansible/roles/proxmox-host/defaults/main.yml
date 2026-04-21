@@ -49,6 +49,18 @@ lxc_vmids: >-
     | list
   }}
 
+# Tailscale LXC VMID (for network tuning via pct exec)
+tailscale_vmid: >-
+  {{
+    infrastructure_config.hosts
+    | dict2items
+    | selectattr('value.group', 'equalto', 'network')
+    | selectattr('value.vmid', 'defined')
+    | map(attribute='value.vmid')
+    | first
+    | default(100)
+  }}
+
 # Host packages
 host_packages:
   - sanoid

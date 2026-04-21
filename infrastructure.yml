@@ -56,7 +56,7 @@ homepage:
 
 hosts:
   pve:
-    ip: 192.168.1.100
+    ip: 192.168.1.234
     description: Proxmox VE hypervisor
     group: proxmox_host
     ansible_roles: [proxmox-host, sanoid]
@@ -69,16 +69,15 @@ hosts:
         proxy: true
         tls: dns
 
-  # Deliberately unmanaged by Terraform/Ansible inventory.
-  # This is an existing Ubuntu LXC kept on DHCP for access-path safety.
-  # Keep this declaration as operational documentation only unless you
-  # intentionally migrate it to static-IP managed guest workflows.
+  # Tailscale subnet router LXC.
+  # Kept on DHCP for access-path safety; managed via Ansible for
+  # Tailscale configuration and network tuning.
   tailscale:
     ip: dhcp
     vmid: 100
     description: Tailscale subnet router
     group: network
-    ansible_roles: []
+    ansible_common: true
     services: {}
 
   nixos:

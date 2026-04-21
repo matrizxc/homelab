@@ -158,7 +158,7 @@
     "docker_apps": [],
     "group": "proxmox_host",
     "hostname": "pve",
-    "ip": "192.168.1.100",
+    "ip": "192.168.1.234",
     "mounts": [],
     "services": [
       {

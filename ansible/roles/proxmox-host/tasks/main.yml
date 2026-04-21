@@ -478,15 +478,40 @@
     name: lxc-static-arp
     state: restarted
 
+# === Tailscale LXC Network Tuning ===
+
+- name: Ensure ethtool is installed in Tailscale LXC
+  command: pct exec {{ tailscale_vmid }} -- bash -c "apt-get update && apt-get install -y ethtool"
+  changed_when: true
+  failed_when: false
+
+- name: Deploy ethtool GRO configuration in Tailscale LXC
+  shell: |
+    pct exec {{ tailscale_vmid }} -- bash -c 'echo "#!/bin/sh" > /etc/network/if-up.d/ethtool-gro'
+    pct exec {{ tailscale_vmid }} -- bash -c 'echo "test \"\$IFACE\" = \"eth0\" || exit 0" >> /etc/network/if-up.d/ethtool-gro'
+    pct exec {{ tailscale_vmid }} -- bash -c 'echo "ethtool -K eth0 rx-udp-gro-forwarding on 2>/dev/null || true" >> /etc/network/if-up.d/ethtool-gro'
+    pct exec {{ tailscale_vmid }} -- bash -c 'echo "ethtool -K eth0 rx-gro-list off 2>/dev/null || true" >> /etc/network/if-up.d/ethtool-gro'
+    pct exec {{ tailscale_vmid }} -- chmod +x /etc/network/if-up.d/ethtool-gro
+  changed_when: true
+
+- name: Apply ethtool GRO settings immediately in Tailscale LXC
+  command: pct exec {{ tailscale_vmid }} -- bash -c "ethtool -K eth0 rx-udp-gro-forwarding on && ethtool -K eth0 rx-gro-list off"
+  changed_when: true
+  failed_when: false
+
 # === SSH Key Injection into LXCs ===
 
 - name: Ensure .ssh dir exists in each LXC
-  command: pct exec {{ item }} -- bash -c "mkdir -p /root/.ssh && chmod 700 /root/.ssh"
+  command: pct exec {{ lxc_vmid }} -- bash -c "mkdir -p /root/.ssh && chmod 700 /root/.ssh"
   loop: "{{ lxc_vmids }}"
+  loop_control:
+    loop_var: lxc_vmid
   changed_when: false
 
 - name: Push SSH authorized_keys into each LXC
   shell: |
-    echo "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | pct exec {{ item }} -- bash -c "cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys"
+    echo "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}" | pct exec {{ lxc_vmid }} -- bash -c "cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys"
   loop: "{{ lxc_vmids }}"
+  loop_control:
+    loop_var: lxc_vmid
   changed_when: false

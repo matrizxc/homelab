@@ -1,0 +1,9 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Optimize UDP GRO forwarding for Tailscale WireGuard performance.
+# See: https://tailscale.com/s/ethtool-config-udp-gro
+
+[ "$IFACE" = "{{ tailscale_interface }}" ] || exit 0
+
+ethtool -K {{ tailscale_interface }} rx-udp-gro-forwarding on 2>/dev/null || true
+ethtool -K {{ tailscale_interface }} rx-gro-list off 2>/dev/null || true

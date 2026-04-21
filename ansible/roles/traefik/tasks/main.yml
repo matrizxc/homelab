@@ -196,6 +196,13 @@
     state: started
   when: _routed_guest_hosts | length > 0
 
+- name: Deploy Proxmox CA certificate for backend TLS trust
+  copy:
+    src: proxmox-ca.crt
+    dest: "{{ traefik_config_dir }}/proxmox-ca.crt"
+    mode: "0644"
+  notify: restart traefik
+
 - name: Deploy Traefik static config
   template:
     src: traefik.yml.j2

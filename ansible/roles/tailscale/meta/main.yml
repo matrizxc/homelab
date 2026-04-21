@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  role_name: tailscale
+  description: Tailscale subnet router and exit node
+  min_ansible_version: "2.15"
+
+dependencies: []

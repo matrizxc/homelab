@@ -131,11 +131,15 @@ class InventoryModule(BaseInventoryPlugin):
                     proxmox_bastion_ip = ip_str
                 continue
 
-            # Deliberate: DHCP guests are not added to dynamic inventory.
+            # DHCP guests without explicit roles are not added to dynamic inventory.
             # They are documented in infrastructure.yml but managed outside
             # the standard Terraform/Ansible flow.
+            # Guests with ansible_roles are included so they can be targeted.
+            homelab_roles = self._resolve_roles(hostname, host, available_roles)
+            has_explicit_work = bool(homelab_roles) or bool(host.get("ansible_common"))
             if "vmid" not in host or ip_str.lower() == "dhcp":
-                continue
+                if not has_explicit_work:
+                    continue
 
             canonical_group = self._canonical_group_name(group, hostnames_set)
             self.inventory.add_group(canonical_group)
@@ -146,14 +150,14 @@ class InventoryModule(BaseInventoryPlugin):
             self.inventory.add_host(hostname, group=canonical_group)
             guest_hosts_present = True
 
-            homelab_roles = self._resolve_roles(hostname, host, available_roles)
             homelab_common = bool(host.get("ansible_common", guest_type == "lxc"))
             if guest_type == "lxc" and not homelab_roles and not homelab_common:
                 raise AnsibleError(
                     f"{infrastructure_file} host '{hostname}' resolves to no Ansible work"
                 )
 
-            self.inventory.set_variable(hostname, "ansible_host", ip_str)
+            if ip_str.lower() != "dhcp":
+                self.inventory.set_variable(hostname, "ansible_host", ip_str)
             self.inventory.set_variable(hostname, "homelab_roles", homelab_roles)
             self.inventory.set_variable(hostname, "homelab_common", homelab_common)
             self.inventory.set_variable(hostname, "homelab_group", group)
