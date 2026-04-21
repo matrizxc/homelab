@@ -83,8 +83,8 @@ services:
             --id "$$AUTH_ID" \
             --name pocket-id \
             --provider openidConnect \
-            --key "{{ gitea_oidc_client_id }}" \
-            --secret "{{ gitea_oidc_client_secret }}" \
+            --key {{ gitea_oidc_client_id | quote }} \
+            --secret {{ gitea_oidc_client_secret | quote }} \
             --auto-discover-url "https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration" \
             --scopes "openid profile email" \
             --skip-local-2fa
@@ -93,8 +93,8 @@ services:
           gitea admin auth add-oauth \
             --name pocket-id \
             --provider openidConnect \
-            --key "{{ gitea_oidc_client_id }}" \
-            --secret "{{ gitea_oidc_client_secret }}" \
+            --key {{ gitea_oidc_client_id | quote }} \
+            --secret {{ gitea_oidc_client_secret | quote }} \
             --auto-discover-url "https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration" \
             --scopes "openid profile email" \
             --skip-local-2fa

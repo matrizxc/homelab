@@ -33,7 +33,7 @@
     enableDefaultConfig = false;
     matchBlocks = {
       "git.1110836.xyz" = {
-        hostname = "192.168.1.115";
+        hostname = "192.168.2.115";
         port = 2222;
         user = "git";
         identityFile = "~/.ssh/id_ed25519";

@@ -153,10 +153,8 @@
     if [ -n "$AUTH_ID" ]; then
       docker exec gitea gitea admin auth update-oauth \
         --id "$AUTH_ID" \
-        --secret "{{ gitea_oidc_client_secret }}"
+        --secret {{ gitea_oidc_client_secret | quote }}
     fi
   when:
     - _app.name == "gitea"
     - gitea_oidc_client_secret | default('') | length > 0
-  changed_when: false
-  failed_when: false

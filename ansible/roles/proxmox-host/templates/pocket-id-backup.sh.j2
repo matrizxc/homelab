@@ -13,7 +13,7 @@ BACKUP_FILE="${DB_DIR}/${DB_NAME}.bak-${TIMESTAMP}"
 
 cp "${DB_DIR}/${DB_NAME}" "${BACKUP_FILE}"
 chown {{ pocket_id_uid | default(1000) }}:{{ pocket_id_gid | default(1000) }} "${BACKUP_FILE}" 2>/dev/null || true
-chmod 644 "${BACKUP_FILE}"
+chmod 600 "${BACKUP_FILE}"
 
 # Remove old backups, keeping only the most recent $KEEP
 ls -t "${DB_DIR}/${DB_NAME}.bak-"* 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f
