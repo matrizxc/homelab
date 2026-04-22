@@ -1,4 +1,5 @@
 SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
 
 ROOT_DIR := $(CURDIR)
 TMP_DIR := $(ROOT_DIR)/.tmp

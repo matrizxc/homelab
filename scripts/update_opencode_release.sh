@@ -4,7 +4,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 sed_escape() {
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/&/\\&/g; s/|/\\|/g'
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/&/\&/g; s/|/\|/g; s/"/\\"/g'
 }
 
 usage() {
@@ -28,6 +28,11 @@ if [[ $# -ne 1 ]]; then
   exit 1
 fi
 
+if ! command -v jq >/dev/null 2>&1; then
+  echo "jq is required but not installed" >&2
+  exit 1
+fi
+
 input_version="$1"
 
 if [[ "$input_version" == "latest" ]]; then
@@ -38,11 +43,6 @@ if [[ "$input_version" == "latest" ]]; then
 fi
 
 version="${input_version#v}"
-
-if ! command -v jq >/dev/null 2>&1; then
-  echo "jq is required but not installed" >&2
-  exit 1
-fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
