@@ -206,7 +206,7 @@ hosts:
     vmid: 115
     description: Gitea self-hosted Git forge
     group: apps
-    ram: 2048
+    ram: 1024
     cores: 2
     disk: 8
     privileged: false
@@ -230,8 +230,38 @@ hosts:
           - /data/gitea/postgres
     services: {}
 
+  bifrost:
+    ip: 192.168.2.116
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
+    vmid: 116
+    description: Bifrost AI gateway
+    group: apps
+    ram: 512
+    cores: 1
+    disk: 4
+    privileged: false
+    ansible_roles: []
+    tags: [apps, ai, bifrost]
+    docker_app:
+      - name: bifrost
+        source: homelab_template
+        repo_url: https://github.com/maximhq/bifrost
+        compose_template: apps/bifrost/docker-compose.yml.j2
+        discovery_service: bifrost
+        homepage:
+          name: Bifrost
+          group: Apps
+          icon: bifrost.png
+          description: AI gateway (OpenAI-compatible API)
+        volumes:
+          - /opt/bifrost/data
+    services: {}
+
   garage:
-    ip: 192.168.2.114
+    ip: 192.168.2.113
     bridge: vmbr1
     subnet: 192.168.2.0/24
     gateway: 192.168.2.1

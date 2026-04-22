@@ -1,6 +1,32 @@
 {
   "apps": [
     {
+      "app": "bifrost",
+      "compose_services": [
+        "bifrost"
+      ],
+      "compose_template": "apps/bifrost/docker-compose.yml.j2",
+      "host": "bifrost",
+      "routes": [
+        {
+          "compose_service": "bifrost",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "bifrost.${PUBLIC_DOMAIN}",
+            "bifrost.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 8080,
+          "router": "bifrost",
+          "service": "bifrost",
+          "service_port": 8080,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template"
+    },
+    {
       "app": "gitea",
       "compose_services": [
         "db",

@@ -99,6 +99,24 @@
     ]
   },
   {
+    "backend_port": 8080,
+    "compose_service": "bifrost",
+    "description": "Docker route for bifrost",
+    "group": "apps",
+    "host": "bifrost",
+    "port": 8080,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "bifrost.<public-domain-from-vault>",
+    "route_source": "docker_app",
+    "router": "bifrost",
+    "service": "bifrost",
+    "tls": "dns",
+    "urls": [
+      "https://bifrost.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 3000,
     "compose_service": "gitea",
     "description": "Docker route for gitea",

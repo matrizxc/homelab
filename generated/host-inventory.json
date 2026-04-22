@@ -1,6 +1,20 @@
 [
   {
     "ansible_common": true,
+    "ansible_roles": [],
+    "description": "Bifrost AI gateway",
+    "docker_apps": [
+      "bifrost"
+    ],
+    "group": "apps",
+    "hostname": "bifrost",
+    "ip": "192.168.2.116",
+    "mounts": [],
+    "services": [],
+    "vmid": 116
+  },
+  {
+    "ansible_common": true,
     "ansible_roles": [
       "garage"
     ],
@@ -8,7 +22,7 @@
     "docker_apps": [],
     "group": "nas",
     "hostname": "garage",
-    "ip": "192.168.2.114",
+    "ip": "192.168.2.113",
     "mounts": [
       {
         "host": "/mnt/tank-nvme/garage",
