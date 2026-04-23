@@ -13,6 +13,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 
 | Guest | IP | Service | Storage |
 |---|---|---|---|
+| tailscale (100) | 192.168.1.100 | Tailscale subnet router + exit node | — |
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
 | opencloud (111) | 192.168.2.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |

@@ -11,6 +11,8 @@ source_paths:
   - ansible/roles/tailscale/meta/main.yml
   - ansible/roles/tailscale/templates/ethtool-gro.j2
   - ansible/requirements.yml
+  - terraform/tailscale-tun.tf
+  - infrastructure.yml
 related:
   - page: features/ansible-playbook-orchestration.md
     relation: orchestrated-by
@@ -20,12 +22,47 @@ related:
     relation: peer-service
   - page: features/traefik-proxy.md
     relation: peer-service
-tags: [network, vpn, tailscale, ansible-role]
+tags: [network, vpn, tailscale, ansible-role, lxc]
 ---
 
 # Tailscale Subnet Router
 
-The `tailscale` role configures a Tailscale subnet router and exit node inside an LXC container. It delegates Tailscale installation, authentication, and `tailscale up` management to the [`artis3n.tailscale.machine`](https://galaxy.ansible.com/ui/repo/published/artis3n/tailscale/) collection role, while retaining homelab-specific network tuning.
+The homelab runs a Tailscale subnet router and exit node inside an **unprivileged LXC container** (`tailscale`, VMID 100, IP `192.168.1.100`). This provides:
+
+- **Subnet routing** — access to `192.168.1.0/24` and `192.168.2.0/24` from any Tailscale device
+- **Exit node** — route all internet traffic through the homelab
+- **Split DNS** — `.internal` domain resolution via Technitium DNS (`192.168.1.120`)
+
+## LXC Configuration
+
+Tailscale requires a TUN device (`/dev/net/tun`) to create its VPN interface. Unprivileged LXCs do not get this by default, so a Terraform `null_resource` patches the container config after creation:
+
+**`terraform/tailscale-tun.tf`**:
+- Adds `lxc.cgroup2.devices.allow: c 10:200 rwm` to `/etc/pve/lxc/100.conf`
+- Adds `lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file` to `/etc/pve/lxc/100.conf`
+- Triggers `pct reboot 100` to apply the device rules
+
+This runs as a `remote-exec` provisioner via SSH to the Proxmox host. It is idempotent (uses `grep -q` to avoid duplicate lines).
+
+## Infrastructure Spec
+
+The `tailscale` host in `infrastructure.yml`:
+
+```yaml
+tailscale:
+  ip: 192.168.1.100
+  vmid: 100
+  description: Tailscale subnet router
+  group: network
+  ram: 512
+  cores: 1
+  disk: 4
+  privileged: false
+  ansible_common: true
+  ansible_roles: [tailscale]
+  tags: [network, tailscale, vpn]
+  services: {}
+```
 
 ## What the Role Does
 
@@ -89,9 +126,12 @@ This prevents conflicts with the collection's `deb822_repository` module.
 - [meta/main.yml](../../ansible/roles/tailscale/meta/main.yml) — role metadata
 - [templates/ethtool-gro.j2](../../ansible/roles/tailscale/templates/ethtool-gro.j2) — GRO optimisation script
 - [requirements.yml](../../ansible/requirements.yml) — Galaxy collections
+- [tailscale-tun.tf](../../terraform/tailscale-tun.tf) — TUN device passthrough
+- [infrastructure.yml](../../infrastructure.yml) — host definition
 
 ## See Also
 
 - [Ansible Playbook Orchestration](../features/ansible-playbook-orchestration.md) — how roles are scheduled
 - [Proxmox Host Configuration](../features/proxmox-host.md) — provides static routes to guest subnets
 - [Deploy Flow](../flows/deploy-flow.md) — full deployment sequence
+- [Technitium DNS](../features/technitium-dns.md) — split DNS for `.internal`
