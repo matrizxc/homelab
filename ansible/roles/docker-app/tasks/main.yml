@@ -147,6 +147,41 @@
     state: started
     enabled: yes
 
+# === Port forwards for SSH services on routed backends ===
+# Traefik handles HTTP/HTTPS, but SSH needs a raw TCP port forward from
+# the infra host to the backend LXC so git operations work remotely.
+
+- name: Resolve Gitea host IP for SSH port forward
+  set_fact:
+    _gitea_host_ip: "{{ infrastructure_config.hosts.gitea.ip | default('') }}"
+  when: inventory_hostname == 'infra'
+
+- name: Ensure iptables-persistent is installed for port forwards
+  apt:
+    name: iptables-persistent
+    state: present
+  when:
+    - inventory_hostname == 'infra'
+    - _gitea_host_ip | default('') | length > 0
+
+- name: Configure Gitea SSH port forward (2222)
+  shell: |
+    set -euo pipefail
+    # DNAT: incoming 2222 on any interface -> gitea backend
+    if ! iptables -t nat -C PREROUTING -p tcp --dport 2222 -j DNAT --to-destination {{ _gitea_host_ip }}:2222 2>/dev/null; then
+      iptables -t nat -A PREROUTING -p tcp --dport 2222 -j DNAT --to-destination {{ _gitea_host_ip }}:2222
+    fi
+    # MASQUERADE: rewrite source so reply goes back through infra
+    if ! iptables -t nat -C POSTROUTING -d {{ _gitea_host_ip }}/32 -p tcp --dport 2222 -j MASQUERADE 2>/dev/null; then
+      iptables -t nat -A POSTROUTING -d {{ _gitea_host_ip }}/32 -p tcp --dport 2222 -j MASQUERADE
+    fi
+    # Persist
+    mkdir -p /etc/iptables
+    iptables-save > /etc/iptables/rules.v4
+  when:
+    - inventory_hostname == 'infra'
+    - _gitea_host_ip | default('') | length > 0
+
 # === Per-app deployment ===
 
 - name: Deploy docker apps
