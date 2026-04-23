@@ -2,7 +2,7 @@
 title: Docker App Onboarding Flow
 type: flow
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-24"
 page_id: flow-docker-app-onboarding
 source_paths:
   - infrastructure.yml
@@ -43,9 +43,13 @@ This flow describes how to add a new Docker-based service to the homelab. All ch
        # Optional: compose_path, discovery_service
        env:
          MY_SECRET: "{{ vault_my_secret }}"
-       volumes:
-         - /data/myapp
-   ```
+        volumes:
+          - /data/myapp
+          # Or use a dict when the container needs non-root ownership:
+          # - path: /data/myapp
+          #   owner: "1000"
+          #   group: "1000"
+    ```
 
 3. **Create compose template** (only for `homelab_template`):
    - Add template to `ansible/roles/docker-app/templates/apps/<name>/docker-compose.yml.j2`
@@ -86,6 +90,18 @@ Custom proxy repos (like `circles-universal-proxy`) follow the same `source: git
 4. **Deploy**: `ansible-playbook -i inventory.yml site.yml --limit ai`
 
 Proxies on the `ai` host share the same Docker network and reach each other by service name (e.g. `http://circles-proxy:4141`). Bifrost routes to them as custom OpenAI-compatible providers via their internal service names.
+
+**Data persistence**: If the app stores state that must survive LXC recreation, declare a host-level mount in `infrastructure.yml` and point the volume to the mounted path:
+```yaml
+mounts:
+  - host: /mnt/tank-nvme/myapp
+    lxc: /data/myapp
+volumes:
+  - path: /data/myapp
+    owner: "1000"
+    group: "1000"
+```
+The proxmox-host role creates the ZFS dataset, the sanoid role snapshots it, and the docker-app role ensures the directory exists with the correct ownership.
 
 ## Key Constraints
 

@@ -2,7 +2,7 @@
 title: Sanoid ZFS Snapshots
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-24"
 page_id: feature-sanoid
 source_paths:
   - ansible/roles/sanoid/tasks/main.yml
@@ -28,7 +28,7 @@ Sanoid runs on the Proxmox host (not inside LXCs) and automates ZFS snapshot cre
 2. Deploy `sanoid.conf` from template
 3. Enable and start `sanoid.timer`
 
-**Configuration** (`sanoid.conf.j2`): Template renders dataset snapshot policies. Dataset list comes from all hosts' `mounts[*].host` paths — same ZFS datasets that proxmox-host creates.
+**Configuration** (`sanoid.conf.j2`): Template renders dataset snapshot policies. Dataset list comes from all hosts' `mounts[*].host` paths — same ZFS datasets that proxmox-host creates. This includes app data like `tank-nvme/bifrost` as well as shared media and file stores.
 
 **Sanoid package**: Installed by the proxmox-host role (not the sanoid role itself).
 

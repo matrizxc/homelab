@@ -19,7 +19,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
 | gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
-| ai (116) | 192.168.2.116 | Bifrost AI gateway + custom proxies (Docker) | — |
+| ai (116) | 192.168.2.116 | Bifrost AI gateway + custom proxies (Docker) | tank-nvme/bifrost |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik (Docker) | — |
 
 ### Single Source of Truth

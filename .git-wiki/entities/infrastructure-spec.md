@@ -2,7 +2,7 @@
 title: Infrastructure Spec Entity
 type: entity
 status: active
-updated_at: "2026-04-21"
+updated_at: "2026-04-24"
 page_id: entity-infrastructure-spec
 source_paths:
   - infrastructure.yml
@@ -77,7 +77,7 @@ The infrastructure spec is the YAML schema defined by `infrastructure.yml` and e
 | `compose_template` | conditional | Template path (required for `homelab_template`) |
 | `discovery_service` | no | Homepage discovery; auto-detected when unambiguous |
 | `env` | no | Dict of env vars for `.env` |
-| `volumes` | no | List of host paths to pre-create |
+| `volumes` | no | List of host paths (strings) or dicts (`path`, `owner`, `group`, `mode`) to pre-create |
 | `homepage` | no | `{name, group, icon, description}` for dashboard |
 
 ## Source References

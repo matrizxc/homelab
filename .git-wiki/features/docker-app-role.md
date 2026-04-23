@@ -2,7 +2,7 @@
 title: Docker App Role
 type: feature
 status: active
-updated_at: "2026-04-17"
+updated_at: "2026-04-24"
 page_id: feature-docker-app-role
 source_paths:
   - ansible/roles/docker-app/tasks/main.yml
@@ -51,12 +51,23 @@ The `docker-app` role is a generic Docker Compose deployment engine. For each ho
    - `source: homelab_template` — render Jinja2 template from `roles/docker-app/templates/`
 3. Write `.env` with `PUBLIC_DOMAIN`, `INTERNAL_DOMAIN`, and app-specific env vars
 4. Deploy `compose.override.homelab.yml.j2` — adds Traefik labels from the route lock
-5. Ensure volume directories exist
+5. Ensure volume directories exist (with optional `owner`/`group`/`mode` when declared as dicts)
 6. Run `docker compose -f <compose> -f compose.override.homelab.yml up -d`
 
 **Override compose** (`compose.override.homelab.yml.j2`): Injects Traefik labels for each route from the lock entry, sets the compose project name, and maps ports. This is how homelab_template and compose_url apps get Traefik routing without modifying the upstream compose.
 
 **Discovery metadata**: `discovery_service` field (or auto-detected when exactly one routed service) tells Homepage which compose service to monitor.
+
+**Volume ownership**: The `volumes` field accepts both plain strings (backward compatible) and dicts with `path`, `owner`, `group`, and `mode`. This is required when a container runs as a non-root UID and needs writable bind mounts:
+```yaml
+volumes:
+  - /data/simple
+  - path: /data/owned
+    owner: "1000"
+    group: "1000"
+    mode: "0750"
+```
+For unprivileged LXCs, the proxmox-host role sets host-side ownership using the LXC's root UID offset so the mapped user inside the container can write to the mount.
 
 ## Source References
 
