@@ -67,7 +67,23 @@ Key env vars:
 
 Compose template: `ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2`
 
-> **Note**: OIDC env vars are not yet configured in the Immich compose template. Pocket ID SSO for Immich is pending — the compose template currently only sets `DB_URL` and `REDIS_HOSTNAME`. When adding OIDC, use env vars prefixed with `IMMICH_CONFIG_` or mount a config file.
+OIDC is configured via a mounted JSON config file (`immich-config.json`) referenced by `IMMICH_CONFIG_FILE` env var:
+
+```json
+{
+  "oauth": {
+    "enabled": true,
+    "issuerUrl": "https://auth.1110836.xyz",
+    "clientId": "98901e95-95f3-473c-bf0b-52d7ad320832",
+    "autoRegister": true,
+    "buttonText": "Login with Pocket ID",
+    "scope": "openid email profile",
+    "signingAlgorithm": "RS256"
+  }
+}
+```
+
+The config file is rendered from `ansible/roles/docker-app/templates/apps/immich/immich-config.json.j2` and mounted read-only into the container.
 
 ### Gitea
 

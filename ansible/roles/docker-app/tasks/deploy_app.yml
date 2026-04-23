@@ -73,6 +73,16 @@
     mode: "0600"
   when: _app.source == "homelab_template"
 
+- name: "Render Immich OIDC config for {{ _app.name }}"
+  template:
+    src: "apps/immich/immich-config.json.j2"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/immich-config.json"
+    mode: "0600"
+  when:
+    - _app.source == "homelab_template"
+    - _app.name == "immich"
+    - immich_oidc_client_id | default('') | length > 0
+
 - name: "Set compose directory facts for {{ _app.name }}"
   set_fact:
     _docker_app_compose_dir: "{{ _docker_app_compose_file | dirname }}"

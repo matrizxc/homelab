@@ -64,7 +64,7 @@ Environment variables configure OIDC at the proxy level:
 The `proxmox-host` role manages the `pocket-id` realm via `pveum realm add pocket-id --type openid`. The Proxmox host must resolve `auth.${PUBLIC_DOMAIN}` via Technitium DNS. See `proxmox-host` role for details.
 
 **Integration pattern — Immich**:
-Not yet configured. The Immich compose template currently only sets `DB_URL` and `REDIS_HOSTNAME`. OIDC env vars need to be added when SSO for Immich is enabled.
+OIDC is configured via a mounted JSON config file (`immich-config.json`) referenced by the `IMMICH_CONFIG_FILE` env var. The config file sets `oauth.enabled=true`, `issuerUrl`, `clientId`, `clientSecret`, `autoRegister`, `buttonText`, and `scope`. It is rendered from `ansible/roles/docker-app/templates/apps/immich/immich-config.json.j2` and mounted read-only into the `immich-server` container.
 
 **Credentials in vault**:
 - `vault_pocket_id_encryption_key`

@@ -13,10 +13,16 @@ services:
     environment:
       DB_URL: {{ ("postgres://postgres:" ~ immich_db_password ~ "@database:5432/immich") | tojson }}
       REDIS_HOSTNAME: redis
+{% if immich_oidc_client_id | default('') | length > 0 %}
+      IMMICH_CONFIG_FILE: /usr/src/app/immich-config.json
+{% endif %}
     volumes:
       - {{ upload_path }}/upload:/usr/src/app/upload
       - {{ external_path }}:/usr/src/app/external
       - /etc/localtime:/etc/localtime:ro
+{% if immich_oidc_client_id | default('') | length > 0 %}
+      - {{ docker_app_base_dir }}/immich/immich-config.json:/usr/src/app/immich-config.json:ro
+{% endif %}
     ports:
       - "2283:2283"
     depends_on:
