@@ -8,7 +8,7 @@
 - Declared services: 7
 - Docker routes: 7
 - Homepage bookmarks: 1
-- Docker app hosts: bifrost, gitea, immich, infra, opencloud
+- Docker app hosts: ai, gitea, immich, infra, opencloud
 
 ## Validation Workflow
 

@@ -18,6 +18,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
 | gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
+| ai (116) | 192.168.2.116 | Bifrost AI gateway + custom proxies (Docker) | — |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik (Docker) | — |
 
 ### Single Source of Truth
@@ -96,6 +97,13 @@ tofu init
 tofu plan
 tofu apply
 ```
+
+**Proxmox endpoint priority** (set in `terraform.tfvars` or via `TF_VAR_*`):
+1. `proxmox_endpoint` — explicit override (e.g. `https://pve.1110836.xyz`)
+2. `public_domain` — Traefik-routed domain with valid TLS (e.g. `1110836.xyz` → `https://pve.1110836.xyz`)
+3. `hosts.pve.ip` from `infrastructure.yml` — direct IP connection, bootstrap-safe when DNS/infra is down (e.g. `https://192.168.1.234:8006`)
+
+TLS validation is automatically disabled when connecting by IP (cert won't match), and enabled when using a domain.
 
 ### 2. Configure Secrets (Ansible Vault)
 
@@ -228,6 +236,7 @@ ssh -o ProxyJump=root@192.168.1.234 root@192.168.2.113 \
 | Immich (112) | 4GB | Docker + PostgreSQL + ML |
 | Gitea (115) | 2GB | Docker + PostgreSQL |
 | Garage (113) | 256MB | Rust binary, minimal |
+| ai (116) | 512MB | Bifrost + custom proxies (Docker) |
 | Infra (120) | 1GB | Technitium DNS + Homepage + Traefik (Docker) |
 
 ## Shared Media (`tank-nvme/media`)

@@ -1,0 +1,9 @@
+---
+# NixOS role handlers
+
+- name: nixos rebuild
+  command: nixos-rebuild switch
+  register: _nixos_rebuild
+  changed_when: >-
+    'finished' in (_nixos_rebuild.stdout | default(''))
+    or 'activating the configuration' in (_nixos_rebuild.stdout | default(''))

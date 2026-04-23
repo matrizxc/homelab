@@ -103,17 +103,17 @@
     "compose_service": "bifrost",
     "description": "Docker route for bifrost",
     "group": "apps",
-    "host": "bifrost",
+    "host": "ai",
     "port": 8080,
     "proto": "http",
     "proxy": true,
-    "proxy_hostname": "bifrost.<public-domain-from-vault>",
+    "proxy_hostname": "ai.<public-domain-from-vault>",
     "route_source": "docker_app",
     "router": "bifrost",
     "service": "bifrost",
     "tls": "dns",
     "urls": [
-      "https://bifrost.<public-domain-from-vault>"
+      "https://ai.<public-domain-from-vault>"
     ]
   },
   {

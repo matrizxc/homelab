@@ -1,8 +1,8 @@
 [
   {
     "kind": "host",
-    "record": "bifrost.internal",
-    "source_host": "bifrost",
+    "record": "ai.internal",
+    "source_host": "ai",
     "target_ip": "192.168.1.120",
     "via_proxy": true
   },

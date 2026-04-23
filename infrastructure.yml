@@ -105,7 +105,7 @@ hosts:
     datastore: tank-fast
     tags: [nixos, vm]
     ansible_common: false
-    ansible_roles: []
+    ansible_roles: [nixos]
     services: {}
 
   samba:
@@ -236,21 +236,21 @@ hosts:
           - /data/gitea/postgres
     services: {}
 
-  bifrost:
+  ai:
     ip: 192.168.2.116
     bridge: vmbr1
     subnet: 192.168.2.0/24
     gateway: 192.168.2.1
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 116
-    description: Bifrost AI gateway
+    description: AI inference hub (Bifrost + custom proxies)
     group: apps
     ram: 512
     cores: 1
     disk: 4
     privileged: false
     ansible_roles: []
-    tags: [apps, ai, bifrost]
+    tags: [apps, ai, inference]
     docker_app:
       - name: bifrost
         source: homelab_template
@@ -259,7 +259,7 @@ hosts:
         discovery_service: bifrost
         homepage:
           name: Bifrost
-          group: Apps
+          group: AI
           icon: bifrost.png
           description: AI gateway (OpenAI-compatible API)
         volumes:

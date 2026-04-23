@@ -60,6 +60,33 @@ This flow describes how to add a new Docker-based service to the homelab. All ch
 6. **Deploy**: `tofu apply` then `ansible-playbook -i inventory.yml site.yml`
    - DNS records, Traefik config, Homepage discovery, and generated docs all update automatically
 
+## Adding Custom Proxy Repos (e.g. AI Gateways)
+
+Custom proxy repos (like `circles-universal-proxy`) follow the same `source: git` pattern:
+
+1. **Ensure the repo has a `docker-compose.yml`** (and `Dockerfile` if building from source)
+2. **Add the `docker_app` entry** under the target host (e.g. `ai`):
+   ```yaml
+   docker_app:
+     - name: my-proxy
+       source: git
+       repo_url: https://git.1110836.xyz/coder/my-proxy
+       ref: main
+       discovery_service: my-proxy
+       homepage:
+         name: My Proxy
+         group: AI
+         icon: my-proxy.png
+       env:
+         API_KEY: "{{ vault_my_proxy_api_key }}"
+       volumes:
+         - /opt/my-proxy/state
+   ```
+3. **Run `make route-lock && make validate`**
+4. **Deploy**: `ansible-playbook -i inventory.yml site.yml --limit ai`
+
+Proxies on the `ai` host share the same Docker network and reach each other by service name (e.g. `http://circles-proxy:4141`). Bifrost routes to them as custom OpenAI-compatible providers via their internal service names.
+
 ## Key Constraints
 
 - App names must be unique per host
@@ -67,6 +94,7 @@ This flow describes how to add a new Docker-based service to the homelab. All ch
 - Explicit load balancer port label is required
 - Published port must map to the container port in the compose file
 - Exactly one Homepage host must exist when any docker_app is defined
+- `repo_url` must be `https://`, `ssh://`, or `git@` (no `file://` URLs in `infrastructure.yml`)
 
 ## Source References
 

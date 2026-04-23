@@ -11,7 +11,7 @@
 | infra | dns | dns | 53 | direct | infra.internal:53/udp<br>infra.internal:53/tcp |
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
-| bifrost | bifrost | http | 8080 | docker-app | https://bifrost.<public-domain-from-vault> |
+| ai | bifrost | http | 8080 | docker-app | https://ai.<public-domain-from-vault> |
 | gitea | gitea | http | 3000 | docker-app | https://git.<public-domain-from-vault> |
 | immich | immich | http | 2283 | docker-app | https://immich.<public-domain-from-vault> |
 | infra | homepage | http | 3000 | docker-app | https://home.<public-domain-from-vault> |

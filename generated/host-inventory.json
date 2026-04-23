@@ -2,12 +2,12 @@
   {
     "ansible_common": true,
     "ansible_roles": [],
-    "description": "Bifrost AI gateway",
+    "description": "AI inference hub (Bifrost + custom proxies)",
     "docker_apps": [
       "bifrost"
     ],
     "group": "apps",
-    "hostname": "bifrost",
+    "hostname": "ai",
     "ip": "192.168.2.116",
     "mounts": [],
     "services": [],
@@ -138,7 +138,9 @@
   },
   {
     "ansible_common": false,
-    "ansible_roles": [],
+    "ansible_roles": [
+      "nixos"
+    ],
     "description": "NixOS VM with CachyOS kernel",
     "docker_apps": [],
     "group": "apps",

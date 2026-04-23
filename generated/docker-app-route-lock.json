@@ -6,7 +6,7 @@
         "bifrost"
       ],
       "compose_template": "apps/bifrost/docker-compose.yml.j2",
-      "host": "bifrost",
+      "host": "ai",
       "routes": [
         {
           "compose_service": "bifrost",
@@ -14,8 +14,8 @@
             "websecure"
           ],
           "hostnames": [
-            "bifrost.${PUBLIC_DOMAIN}",
-            "bifrost.${INTERNAL_DOMAIN}"
+            "ai.${PUBLIC_DOMAIN}",
+            "ai.${INTERNAL_DOMAIN}"
           ],
           "published_port": 8080,
           "router": "bifrost",

@@ -1,0 +1,48 @@
+---
+# NixOS management role
+# Uses nixos-rebuild to apply declarative configuration changes.
+# Assumes the target has ssh access and either:
+#   - python3 in /run/current-system/sw/bin/python3, or
+#   - nix-shell available to bootstrap python3
+
+- name: Bootstrap python3 for Ansible (if not present)
+  raw: |
+    test -f /run/current-system/sw/bin/python3 || \
+    test -f /nix/var/nix/profiles/default/bin/python3 || \
+    nix-shell -p python3 --run "true" 2>/dev/null || \
+    nix-env -iA nixpkgs.python3 2>/dev/null || \
+    echo "PYTHON3_MISSING"
+  register: _nixos_python_check
+  changed_when: false
+
+- name: Fail if python3 cannot be found or installed
+  fail:
+    msg: >
+      NixOS host {{ inventory_hostname }} does not have python3 available.
+      Add python3 to the system packages in /etc/nixos/configuration.nix
+      and run nixos-rebuild switch, then retry.
+  when: "'PYTHON3_MISSING' in (_nixos_python_check.stdout | default(''))"
+
+- name: Set NixOS python interpreter fact
+  set_fact:
+    ansible_python_interpreter: "{{ _nixos_python_path }}"
+  vars:
+    _nixos_python_path: >-
+      {%- if _nixos_python_check.stdout is search('/run/current-system/sw/bin/python3') -%}
+        /run/current-system/sw/bin/python3
+      {%- else -%}
+        /nix/var/nix/profiles/default/bin/python3
+      {%- endif -%}
+
+- name: Ensure /etc/nixos is writable
+  file:
+    path: /etc/nixos
+    state: directory
+    mode: "0755"
+
+- name: Deploy NixOS configuration
+  template:
+    src: configuration.nix.j2
+    dest: /etc/nixos/configuration.nix
+    mode: "0644"
+  notify: nixos rebuild
