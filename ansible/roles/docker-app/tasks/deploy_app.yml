@@ -172,3 +172,30 @@
     - _app.name == "gitea"
     - gitea_oidc_client_secret | default('') | length > 0
   no_log: true
+
+- name: "Ensure Pocket ID client setup directory exists for {{ _app.name }}"
+  file:
+    path: "/opt/pocket-id/scripts"
+    state: directory
+    mode: "0755"
+  when: _app.name == "pocket-id"
+
+- name: "Copy Pocket ID client setup script for {{ _app.name }}"
+  copy:
+    src: "setup-pocket-id-clients.py"
+    dest: "/opt/pocket-id/scripts/setup-pocket-id-clients.py"
+    mode: "0755"
+  when: _app.name == "pocket-id"
+
+- name: "Copy Pocket ID client setup config for {{ _app.name }}"
+  copy:
+    src: "setup-pocket-id-clients.json"
+    dest: "/opt/pocket-id/scripts/setup-pocket-id-clients.json"
+    mode: "0644"
+  when: _app.name == "pocket-id"
+
+- name: "Run Pocket ID client setup script for {{ _app.name }}"
+  command: python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
+  register: _pocket_id_setup
+  changed_when: "'Upserted' in _pocket_id_setup.stdout"
+  when: _app.name == "pocket-id"
