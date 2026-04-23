@@ -4,8 +4,8 @@ type: "index"
 status: "active"
 last_commit: "f9796233f7f9337fe90f6c27c6785f463c2eb238"
 updated_at: "2026-04-21"
-page_count: 27
-coverage_percent: 81
+page_count: 28
+coverage_percent: 82
 ---
 
 # Project Wiki — git-llm-wiki
@@ -47,6 +47,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Proxmox Host Configuration](features/proxmox-host.md) | active | ansible/roles/proxmox-host/tasks/main.yml, ansible/roles/proxmox-host/handlers/main.yml, ansible/roles/proxmox-host/defaults/main.yml, ansible/roles/proxmox-host/templates/lxc-static-arp.sh.j2, ansible/roles/proxmox-host/templates/lxc-static-arp.service.j2 |
 | [Samba File Server](features/samba.md) | active | ansible/roles/samba/tasks/main.yml, ansible/roles/samba/handlers/main.yml, ansible/roles/samba/templates/smb.conf.j2, ansible/roles/samba/defaults/main.yml |
 | [Sanoid ZFS Snapshots](features/sanoid.md) | active | ansible/roles/sanoid/tasks/main.yml, ansible/roles/sanoid/handlers/main.yml, ansible/roles/sanoid/templates/sanoid.conf.j2, ansible/roles/sanoid/defaults/main.yml |
+| [Tailscale Subnet Router](features/tailscale.md) | active | ansible/roles/tailscale/tasks/main.yml, ansible/roles/tailscale/defaults/main.yml, ansible/roles/tailscale/handlers/main.yml, ansible/roles/tailscale/meta/main.yml, ansible/roles/tailscale/templates/ethtool-gro.j2, ansible/requirements.yml |
 | [Technitium DNS](features/technitium-dns.md) | active | ansible/roles/technitium/tasks/main.yml, ansible/roles/technitium/defaults/main.yml, ansible/roles/technitium/handlers/main.yml, ansible/roles/technitium/meta/main.yml, ansible/roles/technitium/templates/proxy_aliases.j2, ansible/roles/docker-app/templates/apps/technitium/docker-compose.yml.j2 |
 | [Traefik Reverse Proxy](features/traefik-proxy.md) | active | ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/handlers/main.yml, ansible/roles/traefik/meta/main.yml, ansible/roles/traefik/templates/traefik.yml.j2, ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/defaults/main.yml, ansible/roles/docker-app/templates/apps/traefik/docker-compose.yml.j2 |
 

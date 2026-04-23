@@ -3,3 +3,8 @@
   systemd:
     name: tailscaled
     state: restarted
+
+- name: restart systemd-networkd
+  systemd:
+    name: systemd-networkd
+    state: restarted

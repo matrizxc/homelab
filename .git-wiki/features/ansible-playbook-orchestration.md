@@ -33,7 +33,7 @@ The master playbook `site.yml` orchestrates all role execution in a two-phase st
    - `docker-app` role (if host has `docker_app` entries)
    - Post-docker roles (roles listed in `docker_app_post_roles`)
 
-**Tag-based targeting**: Each host gets `homelab_host_tag` (hostname for LXCs, `host` for proxmox_host). Roles add their own tag. Selective runs: `--tags samba`, `--tags infra`, `--tags docker-app`.
+**Tag-based targeting**: Each host gets `homelab_host_tag` (hostname for LXCs, `host` for proxmox_host). Roles add their own tag. Selective runs: `--tags samba`, `--tags infra`, `--tags docker-app`, `--tags tailscale`.
 
 **Post-docker roles**: `docker_app_post_roles` in `group_vars/all/vars.yml:19` lists `[technitium]` — the DNS role must run after containers are up so it can query their published ports.
 
@@ -57,3 +57,4 @@ The master playbook `site.yml` orchestrates all role execution in a two-phase st
 - [Deploy Flow](../flows/deploy-flow.md) — full deployment sequence
 - [Homepage Dashboard](../features/homepage-dashboard.md) — post-Docker role that renders infra UI config
 - [Common Base Role](../features/common-base-role.md) — base package hardening for LXC hosts
+- [Tailscale Subnet Router](../features/tailscale.md) — network VPN role

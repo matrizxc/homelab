@@ -1,12 +1,21 @@
 ---
 # tailscale — Tailscale subnet router and exit node
 #
-# Configures Tailscale with subnet routing and optimizes UDP forwarding.
+# Delegates Tailscale installation, authentication, and tailscale up logic to
+# the artis3n.tailscale.machine collection role.
+# Retains homelab-specific network tuning: ethtool GRO optimisation and
+# persistent static routes for advertised subnets via systemd-networkd.
+
+# === ethtool GRO Optimisation ===
+# See: https://tailscale.com/s/ethtool-config-udp-gro
 
 - name: Ensure ethtool is installed
-  package:
+  apt:
     name: ethtool
     state: present
+    update_cache: false
+  async: 300
+  poll: 5
 
 - name: Deploy ethtool GRO configuration script
   template:
@@ -26,71 +35,97 @@
   changed_when: true
   failed_when: false
 
-- name: Ensure Tailscale APT keyring directory exists
+# === Static Routes for Advertised Subnets ===
+# Tailscale advertises routed guest subnets but sits on the main LAN (vmbr0).
+# Add persistent routes via the Proxmox host so advertised subnets are reachable.
+
+- name: Resolve Proxmox host IP
+  set_fact:
+    _tailscale_proxmox_ip: "{{ (infrastructure_config | homelab_proxmox_host).ip }}"
+
+- name: Resolve routed guest subnets
+  set_fact:
+    _tailscale_routed_subnets: >-
+      {{
+        infrastructure_config.hosts
+        | dict2items
+        | rejectattr('value.group', 'equalto', 'proxmox_host')
+        | selectattr('value.subnet', 'defined')
+        | selectattr('value.bridge', 'defined')
+        | map(attribute='value.subnet')
+        | unique
+        | list
+      }}
+
+- name: Ensure systemd-networkd drop-in directory exists
   file:
-    path: /usr/share/keyrings
+    path: /etc/systemd/network/eth0.network.d
     state: directory
     mode: "0755"
 
-- name: Download Tailscale APT signing key
-  get_url:
-    url: https://pkgs.tailscale.com/stable/{{ ansible_facts['distribution'] | lower }}/{{ ansible_facts['distribution_release'] | lower }}.noarmor.gpg
-    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+- name: Deploy static routes for advertised subnets
+  copy:
+    content: |
+      [Route]
+      Destination={{ _route }}
+      Gateway={{ _tailscale_proxmox_ip }}
+    dest: "/etc/systemd/network/eth0.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
     mode: "0644"
+  loop: "{{ _tailscale_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  notify: restart systemd-networkd
 
-- name: Add Tailscale APT repository
-  apt_repository:
-    repo: "deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/{{ ansible_facts['distribution'] | lower }} {{ ansible_facts['distribution_release'] | lower }} main"
-    state: present
-    filename: tailscale
-
-- name: Install Tailscale
-  package:
-    name: tailscale
-    state: present
-
-- name: Ensure Tailscale daemon is enabled
+- name: Ensure systemd-networkd is running
   systemd:
-    name: tailscaled
+    name: systemd-networkd
+    state: started
     enabled: yes
 
-- name: Start Tailscale daemon
-  systemd:
-    name: tailscaled
-    state: started
-  register: _tailscale_start
+# === Tailscale Install & Auth (delegated to collection) ===
 
-- name: Wait for tailscaled socket
-  wait_for:
-    path: /run/tailscale/tailscaled.sock
-    state: present
-    timeout: 30
-  register: tailscale_socket_wait
-  ignore_errors: true
+- name: Warn if Tailscale auth key is not provided
+  debug:
+    msg: "Tailscale auth key is empty. Tailscale will be installed but not authenticated. Set vault_tailscale_auth_key to enable automated auth."
+  when: tailscale_auth_key | length == 0
 
-- name: Check current Tailscale status
-  command: tailscale status --json
+# Clean up legacy apt configuration from previous curl|sh installs so the
+# collection's deb822_repository module does not conflict with pre-existing
+# Signed-By values.
+- name: Remove legacy Tailscale apt list file
+  file:
+    path: /etc/apt/sources.list.d/tailscale.list
+    state: absent
+
+- name: Remove legacy Tailscale apt keyring
+  file:
+    path: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    state: absent
+
+- name: Update apt cache after repository cleanup
+  apt:
+    update_cache: true
   changed_when: false
-  failed_when: false
-  register: tailscale_status
-  when: tailscale_socket_wait is succeeded
 
-- name: Configure Tailscale as subnet router
-  command:
-    argv:
-      - tailscale
-      - up
-      - --advertise-routes={{ tailscale_advertise_routes | join(',') }}
-      - --accept-dns=false
-      - --reset
-  changed_when: true
-  when:
-    - tailscale_socket_wait is succeeded
-    - tailscale_advertise_routes | length > 0
-    - >
-      (
-        (tailscale_status.stdout | default('{}', true) | from_json)
-        .Self
-        .PrimaryRoutes | default([])
-      )
-      != tailscale_advertise_routes
+- name: Build Tailscale CLI arguments for collection role
+  set_fact:
+    _tailscale_collection_args: >-
+      {{
+        (
+          [
+            '--accept-dns=false',
+            '--reset'
+          ]
+          + (['--advertise-routes=' ~ (tailscale_advertise_routes | join(','))] if tailscale_advertise_routes | length > 0 else [])
+          + (['--advertise-exit-node'] if tailscale_advertise_exit_node | bool else [])
+        )
+        | join(' ')
+      }}
+
+- name: Install and authenticate Tailscale
+  import_role:
+    name: artis3n.tailscale.machine
+  vars:
+    tailscale_authkey: "{{ tailscale_auth_key }}"
+    tailscale_args: "{{ _tailscale_collection_args }}"
+    tailscale_up_skip: "{{ tailscale_auth_key | length == 0 }}"

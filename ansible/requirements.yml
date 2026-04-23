@@ -10,3 +10,5 @@ collections:
     # NOTE: 2.1.0 is latest as of 2026-04. Has upstream bug causing deprecation warning
     # about ansible.module_utils._text; replaced ansible.posix.sysctl with builtin modules
     # to avoid it. Track fix: https://github.com/ansible-collections/ansible.posix
+  - name: artis3n.tailscale
+    version: ">=1.2.1"
