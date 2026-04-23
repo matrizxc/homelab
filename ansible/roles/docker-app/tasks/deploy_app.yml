@@ -110,9 +110,11 @@
 
 - name: "Ensure volume directories for {{ _app.name }}"
   file:
-    path: "{{ item }}"
+    path: "{{ item.path | default(item) }}"
     state: directory
-    mode: "0755"
+    mode: "{{ item.mode | default('0755') }}"
+    owner: "{{ item.owner | default(omit) }}"
+    group: "{{ item.group | default(omit) }}"
   loop: "{{ _app.volumes | default([]) }}"
 
 - name: "Build docker compose argv for {{ _app.name }}"

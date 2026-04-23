@@ -99,6 +99,7 @@ ALLOWED_DOCKER_APP_KEYS = {
     "source",
     "volumes",
 }
+ALLOWED_DOCKER_APP_VOLUME_KEYS = {"group", "mode", "owner", "path"}
 REQUIRED_DOCKER_APP_KEYS = {"name", "source"}
 ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
 ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
@@ -537,7 +538,7 @@ def validate_infrastructure_config(
                         )
 
                 if "volumes" in app_spec:
-                    app_spec["volumes"] = _validate_string_list(
+                    app_spec["volumes"] = _validate_docker_app_volumes(
                         app_spec["volumes"], f"{app_path}.volumes"
                     )
 
@@ -831,6 +832,36 @@ def _validate_string_list(value: Any, context: str) -> list[str]:
         _require_non_empty_string(item, f"{context}[{index}]")
         for index, item in enumerate(value)
     ]
+
+
+def _validate_docker_app_volumes(value: Any, context: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise InfrastructureValidationError(f"{context} must be a list")
+    validated = []
+    for index, item in enumerate(value):
+        item_path = f"{context}[{index}]"
+        if isinstance(item, str):
+            validated.append(_require_non_empty_string(item, item_path))
+        elif isinstance(item, dict):
+            _reject_unknown_keys(item, ALLOWED_DOCKER_APP_VOLUME_KEYS, item_path)
+            _require_keys(item, {"path"}, item_path)
+            volume_spec = {
+                "path": _require_non_empty_string(
+                    item["path"], f"{item_path}.path"
+                ),
+            }
+            for key in ("owner", "group", "mode"):
+                if key in item:
+                    volume_spec[key] = _require_non_empty_string(
+                        item[key], f"{item_path}.{key}"
+                    )
+            validated.append(volume_spec)
+        else:
+            raise InfrastructureValidationError(
+                f"{item_path} must be a non-empty string or a mapping with "
+                f"keys {', '.join(sorted(ALLOWED_DOCKER_APP_VOLUME_KEYS))}"
+            )
+    return validated
 
 
 def _validate_env_value(value: Any, context: str) -> Any:

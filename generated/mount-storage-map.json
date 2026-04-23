@@ -2,6 +2,16 @@
   {
     "consumers": [
       {
+        "group": "apps",
+        "host": "ai",
+        "lxc_path": "/opt/bifrost/data"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/bifrost"
+  },
+  {
+    "consumers": [
+      {
         "group": "nas",
         "host": "samba",
         "lxc_path": "/data/files"

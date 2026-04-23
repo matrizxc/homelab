@@ -251,6 +251,9 @@ hosts:
     privileged: false
     ansible_roles: []
     tags: [apps, ai, inference]
+    mounts:
+      - host: /mnt/tank-nvme/bifrost
+        lxc: /opt/bifrost/data
     docker_app:
       - name: bifrost
         source: homelab_template
@@ -263,7 +266,9 @@ hosts:
           icon: bifrost.png
           description: AI gateway (OpenAI-compatible API)
         volumes:
-          - /opt/bifrost/data
+          - path: /opt/bifrost/data
+            owner: "1000"
+            group: "1000"
     services: {}
 
   garage:

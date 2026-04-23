@@ -9,7 +9,12 @@
     "group": "apps",
     "hostname": "ai",
     "ip": "192.168.2.116",
-    "mounts": [],
+    "mounts": [
+      {
+        "host": "/mnt/tank-nvme/bifrost",
+        "lxc": "/opt/bifrost/data"
+      }
+    ],
     "services": [],
     "vmid": 116
   },

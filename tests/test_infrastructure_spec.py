@@ -707,7 +707,7 @@ class TestDockerAppValidation:
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_non_string_in_volumes(self, minimal_config):
+    def test_rejects_invalid_volume_entry(self, minimal_config):
         minimal_config["hosts"]["testhost"]["docker_app"] = [
             {
                 "name": "app",
@@ -718,7 +718,63 @@ class TestDockerAppValidation:
             }
         ]
         with pytest.raises(
-            InfrastructureValidationError, match="volumes.*non-empty string"
+            InfrastructureValidationError, match="volumes\[0\] must be a non-empty string or a mapping"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_accepts_volume_dict_with_owner(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "volumes": [
+                    "/data/app",
+                    {"path": "/data/app2", "owner": "1000", "group": "1000", "mode": "0750"},
+                ],
+            }
+        ]
+        result = validate_infrastructure_config(
+            minimal_config, "spec.yml", {"homepage", "samba"}
+        )
+        volumes = result["hosts"]["testhost"]["docker_app"][0]["volumes"]
+        assert volumes[0] == "/data/app"
+        assert volumes[1] == {
+            "path": "/data/app2",
+            "owner": "1000",
+            "group": "1000",
+            "mode": "0750",
+        }
+
+    def test_rejects_volume_dict_missing_path(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "volumes": [{"owner": "1000"}],
+            }
+        ]
+        with pytest.raises(
+            InfrastructureValidationError, match="volumes\[0\] is missing required keys"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_volume_dict_with_unknown_key(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["docker_app"] = [
+            {
+                "name": "app",
+                "source": "compose_url",
+                "compose_url": "https://example.com/compose.yml",
+                "sha256": "a" * 64,
+                "volumes": [{"path": "/data/app", "unknown": "x"}],
+            }
+        ]
+        with pytest.raises(
+            InfrastructureValidationError, match="volumes\[0\] contains unsupported keys"
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
