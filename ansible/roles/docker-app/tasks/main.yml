@@ -100,6 +100,53 @@
     or 'Started' in ((_docker_socket_proxy_start.stdout | default('')) ~ '\n' ~ (_docker_socket_proxy_start.stderr | default('')))
     or 'Recreated' in ((_docker_socket_proxy_start.stdout | default('')) ~ '\n' ~ (_docker_socket_proxy_start.stderr | default('')))
 
+# === Static routes to routed guest subnets ===
+# Hosts on the main LAN (vmbr0) need a route to reach Docker backends on
+# routed subnets (e.g. 192.168.2.0/24) via the Proxmox host.
+
+- name: Resolve Proxmox host IP for routing
+  set_fact:
+    _docker_app_proxmox_ip: "{{ (infrastructure_config | homelab_proxmox_host).ip }}"
+
+- name: Resolve routed guest subnets
+  set_fact:
+    _docker_app_routed_subnets: >-
+      {{
+        infrastructure_config.hosts
+        | dict2items
+        | rejectattr('value.group', 'equalto', 'proxmox_host')
+        | selectattr('value.subnet', 'defined')
+        | selectattr('value.bridge', 'defined')
+        | map(attribute='value.subnet')
+        | unique
+        | list
+      }}
+
+- name: Ensure systemd-networkd drop-in directory exists
+  file:
+    path: /etc/systemd/network/eth0.network.d
+    state: directory
+    mode: "0755"
+
+- name: Deploy static routes for routed guest subnets
+  copy:
+    content: |
+      [Route]
+      Destination={{ _route }}
+      Gateway={{ _docker_app_proxmox_ip }}
+    dest: "/etc/systemd/network/eth0.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
+    mode: "0644"
+  loop: "{{ _docker_app_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  notify: restart systemd-networkd
+
+- name: Ensure systemd-networkd is running
+  systemd:
+    name: systemd-networkd
+    state: started
+    enabled: yes
+
 # === Per-app deployment ===
 
 - name: Deploy docker apps

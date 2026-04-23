@@ -7,8 +7,10 @@ Pocket ID is the central OIDC provider for all homelab services. It provides pas
 - **URL**: `https://auth.1110836.xyz`
 - **Host**: infra (192.168.1.120)
 - **Image**: `ghcr.io/pocket-id/pocket-id:v2`
-- **Database**: SQLite at `/opt/pocket-id/data/pocket-id.db`
+- **Database**: SQLite at `/data/pocket-id/pocket-id.db` (persisted on ZFS mount)
 - **Compose template**: `ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2`
+- **Client setup script**: `/opt/pocket-id/scripts/setup-pocket-id-clients.py`
+- **Client config**: `/opt/pocket-id/scripts/setup-pocket-id-clients.json`
 
 ## Architecture
 
@@ -24,12 +26,22 @@ Traefik routes `auth.1110836.xyz` to Pocket ID on port 1411. The route is define
 
 ## OIDC Clients
 
-| Service | Client ID | Callback URL | Public? | PKCE? |
-|---------|-----------|--------------|---------|-------|
-| OpenCloud | `e881cd2b-f2f9-4595-83e7-c7bcb3b28c56` | `https://opencloud.1110836.xyz/oidc-callback.html` | Yes | Yes |
-| Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | No | Yes |
-| Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | No | No |
-| Proxmox VE | `vault_proxmox_oidc_client_id` | `https://pve.1110836.xyz` | No | No |
+| Service | Client ID | Callback URL | Launch URL | Public? | PKCE? |
+|---------|-----------|--------------|------------|---------|-------|
+| OpenCloud | `e881cd2b-f2f9-4595-83e7-c7bcb3b28c56` | `https://opencloud.1110836.xyz/oidc-callback.html` | `https://opencloud.1110836.xyz` | Yes | Yes |
+| Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | `https://immich.1110836.xyz` | No | Yes |
+| Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | `https://git.1110836.xyz` | No | No |
+| Proxmox VE | `vault_proxmox_oidc_client_id` | `https://pve.1110836.xyz` | `https://pve.1110836.xyz` | No | No |
+
+### Re-creating clients (e.g. after LXC rebuild)
+
+Client metadata is stored in `/opt/pocket-id/scripts/setup-pocket-id-clients.json` and applied via the companion Python script:
+
+```bash
+ssh root@192.168.1.120 'python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py'
+```
+
+This is idempotent — it updates existing clients in place and preserves existing secret hashes. If a client is missing, the script generates a new secret and prints it so you can add it to the Ansible vault.
 
 ## Service Configuration
 
@@ -121,10 +133,14 @@ Look for the `redirect_uri=` parameter in the query string — that's what the s
 The OIDC client doesn't exist in the database. Verify:
 
 ```bash
-ssh root@192.168.1.120 "sqlite3 /opt/pocket-id/data/pocket-id.db \"SELECT id, name, callback_urls FROM oidc_clients;\""
+ssh root@192.168.1.120 "sqlite3 /data/pocket-id/pocket-id.db \"SELECT id, name, callback_urls, launch_url FROM oidc_clients;\""
 ```
 
-If clients are missing, re-create them in the Pocket ID admin UI.
+If clients are missing, run the setup script to recreate them:
+
+```bash
+ssh root@192.168.1.120 'python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py'
+```
 
 ### CSP errors (blocked connections to auth domain)
 

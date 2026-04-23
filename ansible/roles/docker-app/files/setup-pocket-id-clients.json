@@ -1,0 +1,36 @@
+{
+  "clients": [
+    {
+      "id": "e881cd2b-f2f9-4595-83e7-c7bcb3b28c56",
+      "name": "OpenCloud",
+      "callback_urls": ["https://opencloud.1110836.xyz/oidc-callback.html"],
+      "launch_url": "https://opencloud.1110836.xyz",
+      "is_public": true,
+      "pkce_enabled": true
+    },
+    {
+      "id": "ad022846-a0fb-4b65-a891-ce2cd101aa1d",
+      "name": "Gitea",
+      "callback_urls": ["https://git.1110836.xyz/user/oauth2/pocket-id/callback"],
+      "launch_url": "https://git.1110836.xyz",
+      "is_public": false,
+      "pkce_enabled": false
+    },
+    {
+      "id": "38060de1-be9d-43c8-9e5f-86a8efbebab4",
+      "name": "Proxmox",
+      "callback_urls": ["https://pve.1110836.xyz"],
+      "launch_url": "https://pve.1110836.xyz",
+      "is_public": false,
+      "pkce_enabled": false
+    },
+    {
+      "id": "98901e95-95f3-473c-bf0b-52d7ad320832",
+      "name": "Immich",
+      "callback_urls": ["https://immich.1110836.xyz/auth/login"],
+      "launch_url": "https://immich.1110836.xyz",
+      "is_public": false,
+      "pkce_enabled": true
+    }
+  ]
+}

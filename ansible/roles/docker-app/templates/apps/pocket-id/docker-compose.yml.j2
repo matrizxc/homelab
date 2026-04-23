@@ -16,7 +16,7 @@ services:
     ports:
       - "1411:1411"
     volumes:
-      - /opt/pocket-id/data:/app/data
+      - /data/pocket-id:/app/data
     healthcheck:
       test: ["CMD", "/app/pocket-id", "healthcheck"]
       interval: 1m30s

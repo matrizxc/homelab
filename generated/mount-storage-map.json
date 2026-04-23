@@ -68,5 +68,15 @@
       }
     ],
     "host_path": "/mnt/tank-nvme/opencloud"
+  },
+  {
+    "consumers": [
+      {
+        "group": "infra",
+        "host": "infra",
+        "lxc_path": "/data/pocket-id"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/pocket-id"
   }
 ]

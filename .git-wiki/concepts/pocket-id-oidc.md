@@ -2,12 +2,15 @@
 title: Pocket ID SSO / OIDC
 type: concept
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-23"
 page_id: concept-pocket-id-oidc
 source_paths:
   - ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2
   - ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2
   - ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2
+  - ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2
+  - ansible/roles/docker-app/files/setup-pocket-id-clients.py
+  - ansible/roles/docker-app/files/setup-pocket-id-clients.json
   - ansible/group_vars/all/vars.yml
   - ansible/group_vars/all/vault.yml
 related:
@@ -22,7 +25,7 @@ tags: [oidc, sso, pocket-id, auth]
 
 # Pocket ID SSO / OIDC
 
-Pocket ID is a lightweight OIDC provider running on the `infra` host, serving as the single sign-on backend for Gitea and OpenCloud. Both apps auto-provision accounts from OIDC claims.
+Pocket ID is a lightweight OIDC provider running on the `infra` host, serving as the single sign-on backend for OpenCloud, Gitea, Proxmox, and Immich. All apps auto-provision accounts from OIDC claims.
 
 ## Key Details
 
@@ -31,7 +34,18 @@ Pocket ID is a lightweight OIDC provider running on the `infra` host, serving as
 - Load balancer port 1411
 - Encrypted with `vault_pocket_id_encryption_key`
 - Healthcheck via `/app/pocket-id healthcheck`
-- Data at `/opt/pocket-id/data`
+- Data at `/data/pocket-id` (ZFS mount, survives LXC recreation)
+
+**OIDC Clients**:
+
+| Service | Client ID | Launch URL | Public? | PKCE? |
+|---------|-----------|------------|---------|-------|
+| OpenCloud | `e881cd2b-f2f9-4595-83e7-c7bcb3b28c56` | `https://opencloud.1110836.xyz` | Yes | Yes |
+| Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz` | No | No |
+| Proxmox VE | `38060de1-be9d-43c8-9e5f-86a8efbebab4` | `https://pve.1110836.xyz` | No | No |
+| Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz` | No | Yes |
+
+Client metadata is stored in `setup-pocket-id-clients.json` and applied via `setup-pocket-id-clients.py` (both live on the infra host under `/opt/pocket-id/scripts/`). The script is idempotent: it updates existing clients and preserves secret hashes.
 
 **Integration pattern — Gitea**:
 The `gitea-init` sidecar container registers Pocket ID as an OAuth2 auth source via `gitea admin auth add-oauth --provider openidConnect`. It uses the auto-discovery URL at `https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration` and requests `openid profile email` scopes. On subsequent runs, it updates the existing auth source instead of creating a duplicate.
@@ -46,10 +60,18 @@ Environment variables configure OIDC at the proxy level:
 - `WEB_OIDC_CLIENT_ID={{ opencloud_oidc_client_id }}`
 - `WEB_OIDC_METADATA_URL=https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration`
 
+**Integration pattern — Proxmox VE**:
+The `proxmox-host` role manages the `pocket-id` realm via `pveum realm add pocket-id --type openid`. The Proxmox host must resolve `auth.${PUBLIC_DOMAIN}` via Technitium DNS. See `proxmox-host` role for details.
+
+**Integration pattern — Immich**:
+Not yet configured. The Immich compose template currently only sets `DB_URL` and `REDIS_HOSTNAME`. OIDC env vars need to be added when SSO for Immich is enabled.
+
 **Credentials in vault**:
 - `vault_pocket_id_encryption_key`
 - `vault_gitea_oidc_client_id` / `vault_gitea_oidc_client_secret`
-- `vault_opencloud_oidc_client_id` (defaults to `REPLACE_AFTER_OIDC_CLIENT_SETUP`)
+- `vault_opencloud_oidc_client_id` / `vault_opencloud_oidc_client_secret`
+- `vault_proxmox_oidc_client_id` / `vault_proxmox_oidc_client_secret`
+- `vault_immich_oidc_client_id` / `vault_immich_oidc_client_secret`
 
 `ansible/group_vars/all/vault.yml` is Ansible-vault encrypted in git; this page documents variable names and integration points only, not raw secret values.
 
@@ -60,11 +82,15 @@ Environment variables configure OIDC at the proxy level:
 - [pocket-id compose](../../ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2)
 - [gitea compose](../../ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2) — init container for OIDC setup
 - [opencloud compose](../../ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2) — OIDC env vars
+- [immich compose](../../ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2) — pending OIDC setup
+- [setup-pocket-id-clients.py](../../ansible/roles/docker-app/files/setup-pocket-id-clients.py) — idempotent client provisioning script
+- [setup-pocket-id-clients.json](../../ansible/roles/docker-app/files/setup-pocket-id-clients.json) — client metadata including launch URLs
 - [vars.yml](../../ansible/group_vars/all/vars.yml) — credential mappings
 
 ## See Also
 
 - [Gitea](../features/gitea.md) — OIDC consumer with init-container setup
 - [OpenCloud](../features/opencloud.md) — OIDC consumer with auto-provisioning
+- [Proxmox Host](../features/proxmox-host.md) — OIDC realm management
 - [Traefik Proxy](../features/traefik-proxy.md) — routes `auth.${PUBLIC_DOMAIN}` with TLS
 - [Gitea + Repo Operational State (2026-04-19)](../notes/gitea-repo-operational-state-2026-04-19.md) — recent client-secret sync and git SSH notes

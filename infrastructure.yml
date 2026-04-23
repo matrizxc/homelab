@@ -73,11 +73,17 @@ hosts:
   # Kept on DHCP for access-path safety; managed via Ansible for
   # Tailscale configuration and network tuning.
   tailscale:
-    ip: dhcp
+    ip: 192.168.1.100
     vmid: 100
     description: Tailscale subnet router
     group: network
+    ram: 512
+    cores: 1
+    disk: 4
+    privileged: false
     ansible_common: true
+    ansible_roles: [tailscale]
+    tags: [network, tailscale, vpn]
     services: {}
 
   nixos:
@@ -308,6 +314,9 @@ hosts:
     disk: 4
     privileged: true
     ansible_roles: [technitium, homepage, traefik]
+    mounts:
+      - host: /mnt/tank-nvme/pocket-id
+        lxc: /data/pocket-id
     tags: [infra, dns, dashboard]
     docker_app:
       - name: technitium
@@ -352,7 +361,7 @@ hosts:
           icon: pocket-id.png
           description: SSO / OIDC provider
         volumes:
-          - /opt/pocket-id/data
+          - /data/pocket-id
     services:
       dns:
         port: 53

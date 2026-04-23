@@ -63,6 +63,13 @@
     "via_proxy": false
   },
   {
+    "kind": "host",
+    "record": "tailscale.internal",
+    "source_host": "tailscale",
+    "target_ip": "192.168.1.100",
+    "via_proxy": false
+  },
+  {
     "kind": "alias",
     "record": "git.internal",
     "service": "gitea:gitea",

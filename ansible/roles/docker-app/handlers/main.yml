@@ -10,3 +10,8 @@
   systemd:
     name: "{{ docker_socket_proxy_firewall_unit_path | basename }}"
     state: restarted
+
+- name: restart systemd-networkd
+  systemd:
+    name: systemd-networkd
+    state: restarted

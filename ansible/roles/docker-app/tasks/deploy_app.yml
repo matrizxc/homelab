@@ -144,12 +144,14 @@
 - name: "Update Pocket ID OAuth secret for {{ _app.name }} if needed"
   shell: |
     set -euo pipefail
-    for i in $(seq 1 30); do
+    for i in $(seq 1 90); do
       if wget -qO- http://localhost:3000/api/v1/version 2>/dev/null | grep -q version; then
         break
       fi
       sleep 2
     done
+    # Ensure Gitea is actually ready before running admin commands
+    wget -qO- http://localhost:3000/api/v1/version 2>/dev/null | grep -q version
     AUTH_ID=$(docker exec gitea gitea admin auth list 2>/dev/null | grep -w "pocket-id" | awk '{print $1}')
     if [ -n "$AUTH_ID" ]; then
       docker exec gitea gitea admin auth update-oauth \
