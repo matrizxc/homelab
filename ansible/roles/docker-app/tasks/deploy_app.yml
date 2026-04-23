@@ -199,3 +199,42 @@
   register: _pocket_id_setup
   changed_when: "'Upserted' in _pocket_id_setup.stdout"
   when: _app.name == "pocket-id"
+
+- name: "Ensure Pocket ID admin user exists for {{ _app.name }}"
+  shell: |
+    set -euo pipefail
+    cat > /tmp/pocket-id-setup-admin.py << 'PYEOF'
+    import sqlite3, uuid, datetime
+    conn = sqlite3.connect('/data/pocket-id/pocket-id.db')
+    c = conn.cursor()
+    c.execute('SELECT COUNT(*) FROM users')
+    count = c.fetchone()[0]
+    if count == 0:
+        admin_id = str(uuid.uuid4())
+        now = datetime.datetime.utcnow().isoformat()
+        c.execute('''INSERT INTO users (id, created_at, updated_at, username, email, first_name, last_name, display_name, is_admin, disabled, email_verified)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                  (admin_id, now, now, 'kelvin', 'kelvin.pangjr@gmail.com', 'Kelvin', '', 'Kelvin', 1, 0, 1))
+        conn.commit()
+        print('created')
+    else:
+        print('exists')
+    PYEOF
+    python3 /tmp/pocket-id-setup-admin.py
+  register: _pocket_id_admin
+  changed_when: "_pocket_id_admin.stdout == 'created'"
+  when: _app.name == "pocket-id"
+
+- name: "Ensure signups are enabled for initial Pocket ID setup"
+  shell: |
+    set -euo pipefail
+    python3 -c "import sqlite3; conn = sqlite3.connect('/data/pocket-id/pocket-id.db'); c = conn.cursor(); c.execute(\"INSERT OR REPLACE INTO app_config_variables (key, value) VALUES ('allowUserSignups', 'true')\"); conn.commit()"
+  when:
+    - _app.name == "pocket-id"
+    - _pocket_id_admin.stdout | default('') == 'created'
+
+- name: "Restart Pocket ID after initial setup"
+  command: docker restart pocket-id
+  when:
+    - _app.name == "pocket-id"
+    - _pocket_id_admin.stdout | default('') == 'created'
