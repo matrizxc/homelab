@@ -182,7 +182,8 @@ class InventoryModule(BaseInventoryPlugin):
             "ansible_ssh_common_args",
             (
                 f"-o ProxyJump=root@{proxmox_bastion_ip} "
-                "-o StrictHostKeyChecking=accept-new "
+                "-o StrictHostKeyChecking=no "
+                "-o UserKnownHostsFile=/dev/null "
                 "-o ControlMaster=no "
                 "-o ControlPersist=no "
                 "-o ConnectTimeout=15 "
@@ -194,7 +195,8 @@ class InventoryModule(BaseInventoryPlugin):
             "ansible_ssh_common_args",
             (
                 f"-o ProxyJump=root@{proxmox_bastion_ip} "
-                "-o StrictHostKeyChecking=accept-new "
+                "-o StrictHostKeyChecking=no "
+                "-o UserKnownHostsFile=/dev/null "
                 "-o ControlMaster=no "
                 "-o ControlPersist=no "
                 "-o ConnectTimeout=15 "

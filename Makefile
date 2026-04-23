@@ -9,7 +9,11 @@ ANSIBLE_LOCAL_TEMP := $(TMP_DIR)/ansible-local
 PYTHON_RUN := $(shell command -v uv >/dev/null 2>&1 && echo uv run --with PyYAML --with jinja2 python || echo python3)
 PYTEST := $(shell command -v uv >/dev/null 2>&1 && echo uv run --with pytest --with PyYAML --with jinja2 pytest || echo python3 -m pytest)
 
-.PHONY: docs docs-check route-lock opencode-update opencode-update-latest test validate
+.PHONY: deploy docs docs-check route-lock opencode-update opencode-update-latest test validate
+
+deploy:
+	cd terraform && tofu apply -auto-approve
+	cd ansible && ansible-playbook -i inventory.yml site.yml
 
 nixos-template-build:
 	nix build ./nixos#proxmox-image

@@ -1,4 +1,16 @@
 ---
+# Disable man-db trigger processing — saves RAM/CPU during apt in headless LXCs.
+# None of our containers need man pages; this prevents OOMs on small guests.
+
+- name: Disable man-db trigger processing
+  shell: |
+    set -euo pipefail
+    if [ ! -L /usr/bin/mandb ]; then
+      dpkg-divert --add --rename --divert /usr/bin/mandb.real /usr/bin/mandb
+      ln -sf /bin/true /usr/bin/mandb
+    fi
+  changed_when: not ansible_check_mode
+
 - name: Update apt cache
   apt:
     update_cache: yes

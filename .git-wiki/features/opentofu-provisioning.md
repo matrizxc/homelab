@@ -27,9 +27,14 @@ OpenTofu provisions Debian 13 LXCs on Proxmox VE, driven entirely by `infrastruc
 
 ## Key Details
 
-**Provider** (`terraform/main.tf`): Uses `bpg/proxmox` provider, authenticates via `root@pam` with password. SSH agent enabled for Proxmox host access. Self-signed cert accepted (`insecure = true`).
+**Provider** (`terraform/main.tf`): Uses `bpg/proxmox` provider, authenticates via `root@pam` with password. SSH agent enabled for Proxmox host access. TLS validation is dynamic: disabled when the endpoint is an IP address (bootstrap-safe), enabled when using a Traefik-routed domain.
 
-**Single source of truth**: `locals { infrastructure = yamldecode(file("${path.module}/../infrastructure.yml")) }` at `main.tf:29`. All LXC resources read from this local.
+**Endpoint resolution** (`terraform/main.tf`): The Proxmox API endpoint is resolved in priority order:
+1. `var.proxmox_endpoint` — explicit override
+2. `var.public_domain` — Traefik-routed domain with valid TLS (`https://pve.<public_domain>`)
+3. `local.proxmox_ip` from `infrastructure.yml` — direct IP connection (`https://<hosts.pve.ip>:8006`), used when DNS/infra is down
+
+**Single source of truth**: `locals { infrastructure = yamldecode(file("${path.module}/../infrastructure.yml")) }` at `main.tf:29`. All LXC resources read from this local, including the Proxmox host IP for fallback endpoint resolution.
 
 **LXC resource** (`terraform/lxc.tf`): Single `proxmox_virtual_environment_container.lxc` resource with `for_each = local.lxc_hosts`. Filters to hosts with a `vmid` and static IP. Each container gets:
 - Debian 13 template (auto-downloaded via `proxmox_download_file.debian_13`)
@@ -39,11 +44,11 @@ OpenTofu provisions Debian 13 LXCs on Proxmox VE, driven entirely by `infrastruc
 - Unprivileged flag from `privileged` (inverted: `unprivileged = !privileged`)
 - Swap defaults to `min(1024, max(256, ram/2))`
 
-**Inputs** (`terraform/variables.tf`): Only `proxmox_endpoint`, `proxmox_password` (sensitive), and `node_name`. All host data comes from `infrastructure.yml`.
+**Inputs** (`terraform/variables.tf`): `proxmox_endpoint` (optional override), `public_domain` (optional, for Traefik-routed TLS), `proxmox_password` (sensitive), and `node_name`. All host data comes from `infrastructure.yml`.
 
 **Validation note** (`terraform/validation.tf`): Terraform intentionally delegates canonical model validation to `ansible/validate_infrastructure.py`; Terraform consumes the already-validated model.
 
-**Operator input template** (`terraform/terraform.tfvars.example`): Documents the three required local inputs and reminds operators not to commit real `terraform.tfvars`.
+**Operator input template** (`terraform/terraform.tfvars.example`): Documents the endpoint priority order and reminds operators not to commit real `terraform.tfvars`.
 
 **Outputs** (`terraform/outputs.tf`): Maps of LXC IPs and VMIDs keyed by hostname, plus backward-compatible individual outputs.
 

@@ -24,10 +24,12 @@ locals {
     if host.group == "proxmox_host"
   }
   proxmox_hostname = try(keys(local.proxmox_hosts)[0], "")
+  proxmox_ip       = try(local.infrastructure.hosts.pve.ip, "")
 
   proxmox_endpoint = (
     var.proxmox_endpoint != "" ? var.proxmox_endpoint :
     var.public_domain != "" ? "https://${local.proxmox_hostname}.${var.public_domain}" :
+    local.proxmox_ip != "" ? "https://${local.proxmox_ip}:8006" :
     ""
   )
 }
@@ -43,6 +45,7 @@ resource "terraform_data" "proxmox_host_validation" {
 
 provider "proxmox" {
   endpoint = local.proxmox_endpoint
+  insecure = can(regex("^https://\\d+\\.\\d+\\.\\d+\\.\\d+", local.proxmox_endpoint))
   username = "root@pam"
   password = var.proxmox_password
   # TLS is validated — use Traefik-routed domain endpoint for valid certs.
@@ -59,5 +62,5 @@ resource "proxmox_download_file" "debian_13" {
   content_type = "vztmpl"
   datastore_id = "local"
   node_name    = var.node_name
-  url          = "https://download.proxmox.com/images/system/debian-13-standard_13.1-2_amd64.tar.zst"
+  url          = "http://download.proxmox.com/images/system/debian-13-standard_13.1-2_amd64.tar.zst"
 }
