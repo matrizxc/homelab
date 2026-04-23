@@ -9,6 +9,7 @@ source_paths:
   - ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2
   - ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2
   - ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2
+  - ansible/roles/docker-app/tasks/main.yml
   - ansible/roles/docker-app/files/setup-pocket-id-clients.py
   - ansible/roles/docker-app/files/setup-pocket-id-clients.json
   - ansible/group_vars/all/vars.yml
@@ -49,6 +50,8 @@ Client metadata is stored in `setup-pocket-id-clients.json` and applied via `set
 
 **Integration pattern — Gitea**:
 The `gitea-init` sidecar container registers Pocket ID as an OAuth2 auth source via `gitea admin auth add-oauth --provider openidConnect`. It uses the auto-discovery URL at `https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration` and requests `openid profile email` scopes. On subsequent runs, it updates the existing auth source instead of creating a duplicate.
+
+**SSH Access**: Gitea's SSH server runs on port 2222. The `docker-app` role adds an iptables DNAT+MASQUERADE rule on the infra host (`192.168.1.120:2222 -> 192.168.2.115:2222`) so `git clone ssh://git@git.1110836.xyz:2222/...` works from remote machines. Rules are persisted with `iptables-persistent`.
 
 Operational note (as of 2026-04-19): the Pocket ID client secret and `vault_gitea_oidc_client_secret` must remain synchronized; a mismatch causes token exchange failures with `invalid client secret` during `/api/oidc/token`.
 
