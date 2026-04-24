@@ -269,6 +269,23 @@ hosts:
           - path: /opt/bifrost/data
             owner: "1000"
             group: "1000"
+      - name: circles-proxy
+        source: git
+        repo_url: ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git
+        ref: main
+        discovery_service: circles-proxy
+        homepage:
+          name: Circles Proxy
+          group: AI
+          icon: circles.png
+          description: Circles AI Store proxy (OpenAI-compatible)
+        env:
+          LOCAL_API_KEYS: "{{ vault_circles_local_api_keys }}"
+          HOST: "0.0.0.0"
+          PORT: "4141"
+          CIRCLES_COMPLETIONS_URL: "https://aistore-api.circles.life/v1/sgcircles/aistore/chatbot/completions"
+          CIRCLES_SESSION_COOKIE: "{{ vault_circles_session_cookie }}"
+          CIRCLES_REFRESH_COOKIE: "{{ vault_circles_refresh_cookie }}"
     services: {}
 
   garage:

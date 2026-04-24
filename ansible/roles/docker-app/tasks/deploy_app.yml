@@ -30,12 +30,6 @@
         if _app.source == 'git'
         else (docker_app_base_dir ~ '/' ~ _app.name)
       }}
-    _docker_app_compose_file: >-
-      {{
-        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src/' ~ _docker_app_resolved_compose_path)
-        if _app.source == 'git'
-        else (docker_app_base_dir ~ '/' ~ _app.name ~ '/docker-compose.yml')
-      }}
     _docker_app_discovery_service: >-
       {{
         _app.get('discovery_service')
@@ -46,6 +40,15 @@
             ),
             true
           )
+      }}
+
+- name: "Set compose file fact for {{ _app.name }}"
+  set_fact:
+    _docker_app_compose_file: >-
+      {{
+        (docker_app_base_dir ~ '/' ~ _app.name ~ '/src/' ~ _docker_app_resolved_compose_path)
+        if _app.source == 'git'
+        else (docker_app_base_dir ~ '/' ~ _app.name ~ '/docker-compose.yml')
       }}
 
 - name: "Clone repo for {{ _app.name }}"

@@ -184,6 +184,12 @@
 
 # === Per-app deployment ===
 
+- name: Ensure shared docker network exists
+  docker_network:
+    name: homelab_apps
+    driver: bridge
+    state: present
+
 - name: Deploy docker apps
   include_tasks: deploy_app.yml
   loop: "{{ _docker_apps }}"

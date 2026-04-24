@@ -4,7 +4,8 @@
     "ansible_roles": [],
     "description": "AI inference hub (Bifrost + custom proxies)",
     "docker_apps": [
-      "bifrost"
+      "bifrost",
+      "circles-proxy"
     ],
     "group": "apps",
     "hostname": "ai",
