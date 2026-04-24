@@ -7,7 +7,7 @@ import yaml
 
 
 class PackageAppError(ValueError):
-    """Raised when a package-backed Docker app declaration is invalid."""
+    """Raised when a package-backed Docker Compose declaration is invalid."""
 
 
 def load_yaml_mapping(path: Path) -> dict[str, Any]:

@@ -6,9 +6,9 @@
 
 - Managed hosts: 10
 - Declared services: 7
-- Docker routes: 7
+- Package routes: 7
 - Homepage bookmarks: 1
-- Docker app hosts: ai, gitea, immich, infra, opencloud
+- Package hosts: ai, gitea, immich, infra, opencloud
 
 ## Validation Workflow
 

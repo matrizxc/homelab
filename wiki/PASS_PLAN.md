@@ -50,7 +50,7 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 
 - Added generic current-host helpers in [ansible/infrastructure_helpers.py](../ansible/infrastructure_helpers.py) for host, service, mount list, and mount path access.
 - Exposed those helpers to Ansible/Jinja via [ansible/filter_plugins/homelab.py](../ansible/filter_plugins/homelab.py).
-- Replaced the repetitive current-host lookup chains in OpenCloud, Garage, Samba, Technitium, and Docker app templates where the helper layer made the role intent clearer.
+- Replaced the repetitive current-host lookup chains in OpenCloud, Garage, Samba, Technitium, and package Compose templates where the helper layer made the role intent clearer.
 - Kept service-specific behavior explicit rather than introducing broader generic role abstraction.
 - Synced repo docs and operator memory to the helper-expanded contract.
 
@@ -61,7 +61,7 @@ This file tracks the phased cleanup/refactor plan for the homelab repo so future
 Goal: add regression coverage for the declarative model.
 
 - Added `tests/conftest.py` with shared fixtures (`minimal_config`, `available_roles`, `full_config`) for all test files.
-- Added `tests/test_infrastructure_spec.py` with ~60 tests across 9 classes covering top-level, host, service, mount, docker_app, bookmark, role, DNS servers, and tags validation — both negative cases and positive acceptance cases.
+- Added `tests/test_infrastructure_spec.py` with ~60 tests across 9 classes covering top-level, host, service, mount, package, bookmark, role, DNS servers, and tags validation — both negative cases and positive acceptance cases.
 - Added `tests/test_infrastructure_helpers.py` with ~35 tests across 8 classes covering `service_hostname()`, host accessors, `service_hostnames()`, `service_urls()`, `primary_service_url()`, `host_dns_target_ip()`, `service_alias_records()`, `hostname_for_ip()`, and `homepage_bookmarks()`.
 - Added `tests/test_host_rename_scenarios.py` with ~11 tests confirming that host renames propagate through URLs, DNS targets, alias records, bookmarks, and that no hardcoded host lookups remain.
 - Wired `make test` into the Makefile (using `uv run pytest`) and added `test` as a dependency of `make validate`.
@@ -76,7 +76,7 @@ Goal: residual cleanup and hardening that the original multi-pass plan identifie
 
 Most items from the original 5-pass remediation plan are already complete:
 - Pass 1 (validation entrypoint): ✅ Done in Pass 1
-- Pass 2 (docker_app contract): ✅ `compose_url`/`compose_template` already enforced; `compose_source`, `compose_patch`, `pre_deploy_commands` already removed
+- Pass 2 (package contract): ✅ `compose_url`/package-template sources already enforced; `compose_source`, `compose_patch`, `pre_deploy_commands` already removed
 - Pass 3 (infrastructure.yml as SSOT): ✅ Gateway already read from infra spec; Python is canonical validator; Caddy role owns its build assets
 - Pass 4 (runtime correctness): ✅ Technitium aliases resolve to proxy IP; `no_log: true` on all credential tasks; versions pinned; targeted restarts
 - Pass 5 (operator/agent layer): ✅ `AGENTS.md` exists; generated docs exist; no `llmwiki`
@@ -101,9 +101,9 @@ Goal: enable GitHub project onboarding — clone a repo, deploy its compose file
 
 **Architecture changes:**
 
-1. **Route lock v2 pipeline**: Replaced `scripts/check_docker_app_route_lock.py` with `scripts/update_docker_app_route_lock.py` which generates the lock from infrastructure.yml by cloning git repos, fetching compose URLs, or rendering Jinja2 templates. Lock v2 format adds `compose_services` arrays tracking all services in each compose file. `make route-lock` generates it; `make validate` checks staleness.
+1. **Route lock v2 pipeline**: Replaced `scripts/check_docker_app_route_lock.py` with `scripts/update_docker_app_route_lock.py` which generates the lock from package assignments by cloning git repos, fetching compose URLs, or rendering Jinja2 templates. Lock v2 format adds `compose_services` arrays tracking all services in each compose file. `make route-lock` generates it; `make validate` checks staleness.
 
-2. **Three compose source modes**: `docker_app` entries support `source: git` (clone repo, auto-detect compose file), `source: compose_url` (download pinned file with sha256 verification), and `source: homelab_template` (render Jinja2 template). All three get `.env` generation and override compose deployment.
+2. **Three compose source modes**: Package metadata supports `source: git` (clone repo, auto-detect compose file), `source: compose_url` (download pinned file with sha256 verification), and `source: homelab_template` (render package-local Jinja2 template). All three get `.env` generation and override compose deployment.
 
 3. **Auto-detection**: `compose_path` is optional for `source: git` — the pipeline auto-detects from `compose.yml`, `compose.yaml`, `docker-compose.yml`, `docker-compose.yaml`. `discovery_service` defaults to the only routed service when unambiguous.
 
@@ -115,7 +115,7 @@ Goal: enable GitHub project onboarding — clone a repo, deploy its compose file
 
 7. **Technitium port from route lock**: Changed `_technitium_web_port` to derive from the route lock's `published_port` instead of the removed `dns-ui` service.
 
-8. **Homepage host uniqueness validation**: Infrastructure spec now validates that exactly one Homepage host exists when any Docker apps are declared, since Docker discovery requires a single Homepage instance.
+8. **Homepage host uniqueness validation**: Infrastructure spec now validates that exactly one Homepage host exists when any packages are declared, since Docker discovery requires a single Homepage instance.
 
 9. **Vault migration**: `opencloud_jwt_secret` → `opencloud_admin_password` with a temporary fallback to the legacy vault key during migration.
 

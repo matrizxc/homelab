@@ -3,10 +3,6 @@
     "ansible_common": true,
     "ansible_roles": [],
     "description": "AI inference hub (Bifrost + custom proxies)",
-    "docker_apps": [
-      "bifrost",
-      "circles-proxy"
-    ],
     "group": "apps",
     "hostname": "ai",
     "ip": "192.168.2.116",
@@ -15,6 +11,10 @@
         "host": "/mnt/tank-nvme/bifrost",
         "lxc": "/opt/bifrost/data"
       }
+    ],
+    "packages": [
+      "bifrost",
+      "circles-proxy"
     ],
     "services": [],
     "vmid": 116
@@ -25,7 +25,6 @@
       "garage"
     ],
     "description": "Garage S3-compatible object storage",
-    "docker_apps": [],
     "group": "nas",
     "hostname": "garage",
     "ip": "192.168.2.113",
@@ -35,6 +34,7 @@
         "lxc": "/data/garage"
       }
     ],
+    "packages": [],
     "services": [
       {
         "description": "Garage Admin API",
@@ -69,9 +69,6 @@
       "gitea"
     ],
     "description": "Gitea self-hosted Git forge",
-    "docker_apps": [
-      "gitea"
-    ],
     "group": "apps",
     "hostname": "gitea",
     "ip": "192.168.2.115",
@@ -80,6 +77,9 @@
         "host": "/mnt/tank-nvme/gitea",
         "lxc": "/data/gitea"
       }
+    ],
+    "packages": [
+      "gitea"
     ],
     "services": [],
     "vmid": 115
@@ -90,9 +90,6 @@
       "immich"
     ],
     "description": "Immich photo management (Google Photos replacement)",
-    "docker_apps": [
-      "immich"
-    ],
     "group": "media",
     "hostname": "immich",
     "ip": "192.168.2.112",
@@ -106,6 +103,9 @@
         "lxc": "/data/media"
       }
     ],
+    "packages": [
+      "immich"
+    ],
     "services": [],
     "vmid": 112
   },
@@ -117,12 +117,6 @@
       "traefik"
     ],
     "description": "Infrastructure services (DNS + Dashboard)",
-    "docker_apps": [
-      "technitium",
-      "homepage",
-      "traefik",
-      "pocket-id"
-    ],
     "group": "infra",
     "hostname": "infra",
     "ip": "192.168.1.120",
@@ -140,6 +134,12 @@
         "lxc": "/opt/traefik/data"
       }
     ],
+    "packages": [
+      "technitium",
+      "homepage",
+      "traefik",
+      "pocket-id"
+    ],
     "services": [
       {
         "description": "Technitium DNS Server",
@@ -156,11 +156,11 @@
       "nixos"
     ],
     "description": "NixOS VM with CachyOS kernel",
-    "docker_apps": [],
     "group": "apps",
     "hostname": "nixos",
     "ip": "192.168.2.130",
     "mounts": [],
+    "packages": [],
     "services": [],
     "vmid": 130
   },
@@ -170,9 +170,6 @@
       "opencloud"
     ],
     "description": "OpenCloud file sync (oCIS fork)",
-    "docker_apps": [
-      "opencloud"
-    ],
     "group": "apps",
     "hostname": "opencloud",
     "ip": "192.168.2.111",
@@ -186,6 +183,9 @@
         "lxc": "/data/media"
       }
     ],
+    "packages": [
+      "opencloud"
+    ],
     "services": [],
     "vmid": 111
   },
@@ -196,11 +196,11 @@
       "sanoid"
     ],
     "description": "Proxmox VE hypervisor",
-    "docker_apps": [],
     "group": "proxmox_host",
     "hostname": "pve",
     "ip": "192.168.1.234",
     "mounts": [],
+    "packages": [],
     "services": [
       {
         "description": "Proxmox Web UI",
@@ -217,7 +217,6 @@
       "samba"
     ],
     "description": "Samba file server + shadow_copy2 + ZFS snapshots",
-    "docker_apps": [],
     "group": "nas",
     "hostname": "samba",
     "ip": "192.168.1.110",
@@ -231,6 +230,7 @@
         "lxc": "/data/media"
       }
     ],
+    "packages": [],
     "services": [
       {
         "description": "Samba file shares",
@@ -247,11 +247,11 @@
       "tailscale"
     ],
     "description": "Tailscale subnet router",
-    "docker_apps": [],
     "group": "network",
     "hostname": "tailscale",
     "ip": "192.168.1.100",
     "mounts": [],
+    "packages": [],
     "services": [],
     "vmid": 100
   }

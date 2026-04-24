@@ -101,7 +101,7 @@
   {
     "backend_port": 8080,
     "compose_service": "bifrost",
-    "description": "Docker route for bifrost",
+    "description": "Package route for bifrost",
     "group": "apps",
     "host": "ai",
     "port": 8080,
@@ -119,7 +119,7 @@
   {
     "backend_port": 3000,
     "compose_service": "gitea",
-    "description": "Docker route for gitea",
+    "description": "Package route for gitea",
     "group": "apps",
     "host": "gitea",
     "port": 3000,
@@ -137,7 +137,7 @@
   {
     "backend_port": 2283,
     "compose_service": "immich-server",
-    "description": "Docker route for immich",
+    "description": "Package route for immich",
     "group": "media",
     "host": "immich",
     "port": 2283,
@@ -155,7 +155,7 @@
   {
     "backend_port": 3000,
     "compose_service": "homepage",
-    "description": "Docker route for homepage",
+    "description": "Package route for homepage",
     "group": "infra",
     "host": "infra",
     "port": 3000,
@@ -173,7 +173,7 @@
   {
     "backend_port": 1411,
     "compose_service": "pocket-id",
-    "description": "Docker route for pocket-id",
+    "description": "Package route for pocket-id",
     "group": "infra",
     "host": "infra",
     "port": 1411,
@@ -191,7 +191,7 @@
   {
     "backend_port": 5380,
     "compose_service": "dns-server",
-    "description": "Docker route for technitium",
+    "description": "Package route for technitium",
     "group": "infra",
     "host": "infra",
     "port": 5380,
@@ -209,7 +209,7 @@
   {
     "backend_port": 9200,
     "compose_service": "opencloud",
-    "description": "Docker route for opencloud",
+    "description": "Package route for opencloud",
     "group": "apps",
     "host": "opencloud",
     "port": 9200,

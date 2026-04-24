@@ -125,7 +125,7 @@ def build_host_inventory(config: dict) -> list[dict]:
                 "vmid": host.get("vmid"),
                 "ansible_roles": normalized_host_roles(host),
                 "ansible_common": ansible_common,
-                "docker_apps": [app["name"] for app in host.get("packages", [])],
+                "packages": [app["name"] for app in host.get("packages", [])],
                 "mounts": host.get("mounts", []),
                 "services": [
                     {
@@ -190,7 +190,7 @@ def build_service_catalog(config: dict, route_lock: dict) -> list[dict]:
                 "host": route["host"],
                 "service": route["app"],
                 "group": config["hosts"][route["host"]]["group"],
-                "description": f"Docker route for {route['app']}",
+                "description": f"Package route for {route['app']}",
                 "proto": "http",
                 "port": route["published_port"],
                 "proxy": True,
@@ -387,12 +387,12 @@ def render_package_catalog_markdown(package_catalog: list[dict]) -> str:
 def render_operator_runbook(config: dict, route_lock: dict) -> str:
     service_count = sum(len(host.get("services", {})) for host in config["hosts"].values())
     homepage_bookmark_count = len(config.get("homepage", {}).get("bookmarks", []))
-    docker_hosts = sorted(
+    package_hosts = sorted(
         hostname
         for hostname, host in config["hosts"].items()
         if host.get("packages")
     )
-    docker_route_count = len(docker_app_route_entries(route_lock))
+    package_route_count = len(docker_app_route_entries(route_lock))
     return "\n".join(
         [
             "# Generated Operator Runbook",
@@ -403,9 +403,9 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
             "",
             f"- Managed hosts: {len(config['hosts'])}",
             f"- Declared services: {service_count}",
-            f"- Docker routes: {docker_route_count}",
+            f"- Package routes: {package_route_count}",
             f"- Homepage bookmarks: {homepage_bookmark_count}",
-            f"- Docker app hosts: {', '.join(docker_hosts) if docker_hosts else 'none'}",
+            f"- Package hosts: {', '.join(package_hosts) if package_hosts else 'none'}",
             "",
             "## Validation Workflow",
             "",
@@ -452,8 +452,8 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
 
 
 def rendered_files(config: dict) -> dict[Path, str]:
-    has_docker_apps = any(bool(host.get("packages")) for host in config["hosts"].values())
-    route_lock = load_docker_app_route_lock() if has_docker_apps else empty_docker_app_route_lock()
+    has_packages = any(bool(host.get("packages")) for host in config["hosts"].values())
+    route_lock = load_docker_app_route_lock() if has_packages else empty_docker_app_route_lock()
     service_catalog = build_service_catalog(config, route_lock)
     host_inventory = build_host_inventory(config)
     dns_proxy_map = build_dns_proxy_map(config, route_lock)

@@ -66,7 +66,7 @@ def test_build_service_catalog_resolves_internal_tls_routes():
             "host": "infra",
             "service": "app",
             "group": "infra",
-            "description": "Docker route for app",
+            "description": "Package route for app",
             "proto": "http",
             "port": 3000,
             "proxy": True,
@@ -91,7 +91,7 @@ def test_build_host_inventory_normalizes_string_role_values(full_config):
     assert infra["ansible_roles"] == ["homepage"]
 
 
-def test_rendered_files_skips_route_lock_when_no_docker_apps(monkeypatch):
+def test_rendered_files_skips_route_lock_when_no_packages(monkeypatch):
     def _fail_load() -> dict:
         raise AssertionError("route lock should not be loaded")
 

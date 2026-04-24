@@ -37,7 +37,7 @@ If only docs changed, run `make docs` to regenerate `generated/`.
 
 - Render the inventory graph: `cd ansible && ansible-inventory -i inventory.yml --graph`
 - Re-run only post-Docker API roles with tags, for example `cd ansible && ansible-playbook -i inventory.yml site.yml --tags technitium`
-- Inspect Docker apps on a host with `docker compose ps` from `/opt/<app-name>`
+- Inspect package apps on a host with `docker compose ps` from `/opt/<app-name>`
 - Inspect service state with `systemctl status <service>` for non-Docker services
 - If route or bookmark output looks wrong, inspect `ansible/infrastructure_helpers.py` before patching individual templates
 - Prefer the current-host helper filters before adding new `infrastructure_config.hosts[inventory_hostname]...` chains in roles or templates
