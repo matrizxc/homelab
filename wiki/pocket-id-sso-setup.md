@@ -8,7 +8,7 @@ Pocket ID is the central OIDC provider for all homelab services. It provides pas
 - **Host**: infra (192.168.1.120)
 - **Image**: `ghcr.io/pocket-id/pocket-id:v2`
 - **Database**: SQLite at `/data/pocket-id/pocket-id.db` (persisted on ZFS mount)
-- **Compose template**: `ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2`
+- **Compose template**: `packages/pocket-id/compose.yml.j2`
 - **Client setup script**: `/opt/pocket-id/scripts/setup-pocket-id-clients.py`
 - **Client config**: `/opt/pocket-id/scripts/setup-pocket-id-clients.json`
 
@@ -47,7 +47,7 @@ This is idempotent — it updates existing clients in place and preserves existi
 
 ### OpenCloud
 
-Compose template: `ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2`
+Compose template: `packages/opencloud/compose.yml.j2`
 
 Key env vars:
 ```yaml
@@ -65,7 +65,7 @@ Key env vars:
 
 ### Immich
 
-Compose template: `ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2`
+Compose template: `packages/immich/compose.yml.j2`
 
 OIDC is configured via a mounted JSON config file (`immich-config.json`) referenced by `IMMICH_CONFIG_FILE` env var:
 
@@ -83,11 +83,11 @@ OIDC is configured via a mounted JSON config file (`immich-config.json`) referen
 }
 ```
 
-The config file is rendered from `ansible/roles/docker-app/templates/apps/immich/immich-config.json.j2` and mounted read-only into the container.
+The config file is rendered from `packages/immich/immich-config.json.j2` by the package pre-deploy hook and mounted read-only into the container.
 
 ### Gitea
 
-Compose template: `ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2`
+Compose template: `packages/gitea/compose.yml.j2`
 
 Key env vars:
 ```yaml

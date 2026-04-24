@@ -9,7 +9,7 @@ Gitea is the self-hosted Git forge for the homelab. It provides Git repository h
 - **Image**: `gitea/gitea:1.25.5-rootless`
 - **Database**: PostgreSQL 16 (Alpine) — `gitea-db` container
 - **Compose file**: `/data/gitea/docker-compose.yml` on host
-- **Compose template**: `ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2`
+- **Compose template**: `packages/gitea/compose.yml.j2`
 
 ## Architecture
 
