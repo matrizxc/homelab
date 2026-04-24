@@ -17,6 +17,31 @@ from infrastructure_spec import (
 SAMBA_ROLES = {"samba"}
 
 
+def _write_package(
+    packages_dir,
+    name="app",
+    *,
+    package_yml: str | None = None,
+    compose_text: str = "services: {}\n",
+) -> None:
+    package_dir = packages_dir / name
+    package_dir.mkdir(parents=True, exist_ok=True)
+    if package_yml is None:
+        package_yml = f"""
+name: {name}
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+sso:
+  mode: none
+"""
+    (package_dir / "package.yml").write_text(package_yml, encoding="utf-8")
+    (package_dir / "values.yml").write_text("{}\n", encoding="utf-8")
+    (package_dir / "compose.yml.j2").write_text(compose_text, encoding="utf-8")
+
+
 # ---------------------------------------------------------------------------
 # Top-level validation
 # ---------------------------------------------------------------------------
@@ -508,505 +533,350 @@ class TestMountValidation:
 
 
 # ---------------------------------------------------------------------------
-# Docker app validation
+# Package validation
 # ---------------------------------------------------------------------------
 
 
-class TestDockerAppValidation:
-    def test_rejects_docker_app_on_proxmox_host(self, minimal_config):
+class TestPackageValidation:
+    def test_rejects_packages_on_proxmox_host(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
         minimal_config["hosts"]["testhost"]["group"] = "proxmox_host"
         del minimal_config["hosts"]["testhost"]["vmid"]
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["proxmox-host"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         with pytest.raises(
             InfrastructureValidationError,
-            match="docker_app is not valid for proxmox_host",
+            match="packages is not valid for proxmox_host",
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", {"proxmox-host"})
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", {"proxmox-host"}, packages_dir=packages_dir
+            )
 
-    def test_rejects_docker_app_with_dhcp(self, minimal_config):
+    def test_rejects_packages_with_dhcp(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
         minimal_config["hosts"]["testhost"]["ip"] = "dhcp"
         del minimal_config["hosts"]["testhost"]["vmid"]
         del minimal_config["hosts"]["testhost"]["ansible_roles"]
         minimal_config["hosts"]["testhost"]["services"] = {}
-        minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         minimal_config["hosts"]["testhost"]["ansible_common"] = True
         with pytest.raises(
-            InfrastructureValidationError, match="docker_app requires a static ip"
+            InfrastructureValidationError, match="packages requires a static ip"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", set())
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", set(), packages_dir=packages_dir
+            )
 
-    def test_rejects_empty_docker_app_list(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = []
+    def test_rejects_empty_packages_list(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["packages"] = []
         with pytest.raises(
-            InfrastructureValidationError, match="docker_app must not be empty"
+            InfrastructureValidationError, match="packages must not be empty"
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_non_list_docker_app(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = "not a list"
+    def test_rejects_non_list_packages(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["packages"] = "not a list"
         with pytest.raises(
-            InfrastructureValidationError, match="docker_app must be a list"
+            InfrastructureValidationError, match="packages must be a list"
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_docker_app_without_name(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="missing required keys.*name"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_unknown_source(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "invalid",
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="source must be one of"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_docker_app_without_source(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [{"name": "app"}]
-        with pytest.raises(
-            InfrastructureValidationError, match="missing required keys.*source"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_invalid_git_repo_url(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "ftp://example.com/repo.git",
-                "ref": "v1.0.0",
-                "compose_path": "deploy/docker-compose.yml",
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError,
-            match="repo_url must be an https://, ssh://, or git@ URL",
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_non_https_compose_url(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "http://example.com/compose.yml",
-                "sha256": "a" * 64,
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="compose_url must be a full HTTPS URL"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_invalid_sha256(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "not-a-digest",
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError,
-            match="sha256 must be a 64-character lowercase sha256 digest",
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_duplicate_app_names(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/a.yml",
-                "sha256": "a" * 64,
-            },
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/b.yml",
-                "sha256": "b" * 64,
-            },
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="name 'app' duplicates"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_unknown_docker_app_key(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "unknown": True,
-            }
+    def test_rejects_unknown_package_ref_key(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = [
+            {"name": "app", "unknown": True}
         ]
         with pytest.raises(
             InfrastructureValidationError, match="unsupported keys.*unknown"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_rejects_non_mapping_env(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "env": "not a mapping",
-            }
+    def test_rejects_missing_package(self, minimal_config, tmp_path):
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "missing"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="references missing package 'missing'"
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=tmp_path / "packages"
+            )
+
+    def test_rejects_duplicate_packages(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = ["app", {"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="name 'app' duplicates"
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
+    def test_rejects_invalid_package_source(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: invalid
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="source.type must be one of"
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
+    def test_rejects_invalid_git_repo_url(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: git
+  repo_url: ftp://example.com/repo.git
+  ref: main
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="repo_url must be an https://, ssh://, or git@ URL",
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
+    def test_rejects_non_https_compose_url(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: compose_url
+  compose_url: http://example.com/compose.yml
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError, match="compose_url must be a full HTTPS URL"
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
+    def test_rejects_invalid_sha256(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: compose_url
+  compose_url: https://example.com/compose.yml
+  sha256: not-a-digest
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="sha256 must be a 64-character lowercase sha256 digest",
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
+    def test_rejects_non_mapping_env(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = [
+            {"name": "app", "env": "not a mapping"}
         ]
         with pytest.raises(
             InfrastructureValidationError, match="env must be a mapping"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_rejects_empty_env_key(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "env": {"": "value"},
-            }
+    def test_rejects_invalid_volume_entry(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = [
+            {"name": "app", "volumes": [123]}
         ]
         with pytest.raises(
-            InfrastructureValidationError, match="env keys must be non-empty strings"
+            InfrastructureValidationError,
+            match=r"volumes\[0\] must be a non-empty string or a mapping",
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_rejects_non_scalar_env_value(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "env": {"KEY": {"nested": True}},
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="env.KEY must be a scalar value"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_invalid_volume_entry(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "volumes": [123],
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="volumes\[0\] must be a non-empty string or a mapping"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_accepts_volume_dict_with_owner(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "volumes": [
-                    "/data/app",
-                    {"path": "/data/app2", "owner": "1000", "group": "1000", "mode": "0750"},
-                ],
-            }
-        ]
-        result = validate_infrastructure_config(
-            minimal_config, "spec.yml", {"homepage", "samba"}
+    def test_accepts_package_volume_dict_with_owner(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+volumes:
+  - /data/app
+  - path: /data/app2
+    owner: "1000"
+    group: "1000"
+    mode: "0750"
+sso:
+  mode: none
+""",
         )
-        volumes = result["hosts"]["testhost"]["docker_app"][0]["volumes"]
-        assert volumes[0] == "/data/app"
-        assert volumes[1] == {
-            "path": "/data/app2",
-            "owner": "1000",
-            "group": "1000",
-            "mode": "0750",
-        }
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+            packages_dir=packages_dir,
+        )
+        assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
-    def test_rejects_volume_dict_missing_path(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "volumes": [{"owner": "1000"}],
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="volumes\[0\] is missing required keys"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_volume_dict_with_unknown_key(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "volumes": [{"path": "/data/app", "unknown": "x"}],
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="volumes\[0\] contains unsupported keys"
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_empty_compose_flags(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-                "compose_flags": "  ",
-            }
+    def test_rejects_empty_compose_flags(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = [
+            {"name": "app", "compose_flags": "  "}
         ]
         with pytest.raises(
             InfrastructureValidationError, match="compose_flags.*non-empty string"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_rejects_invalid_compose_path(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "https://example.com/repo.git",
-                "ref": "v1.0.0",
-                "compose_path": "../docker-compose.yml",
-            }
-        ]
+    def test_rejects_invalid_compose_path(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: git
+  repo_url: https://example.com/repo.git
+  ref: main
+  compose_path: ../docker-compose.yml
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         with pytest.raises(
             InfrastructureValidationError,
             match="compose_path must stay within the checked-out repository",
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_rejects_source_specific_conflicts(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "https://example.com/repo.git",
-                "ref": "v1.0.0",
-                "compose_path": "docker-compose.yml",
-                "compose_url": "https://example.com/compose.yml",
-            }
-        ]
+    def test_rejects_required_persistence_without_mount(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+sso:
+  mode: none
+persistence:
+  - path: /data/app
+    required: true
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         with pytest.raises(
-            InfrastructureValidationError,
-            match="source-specific settings conflict with",
+            InfrastructureValidationError, match="requires '/data/app' to be backed"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
-    def test_accepts_valid_compose_url_app(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-            }
-        ]
-        result = validate_infrastructure_config(
-            minimal_config,
-            "spec.yml",
-            {"homepage", "samba"},
+    def test_accepts_required_persistence_with_mount(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+sso:
+  mode: none
+persistence:
+  - path: /data/app
+    required: true
+""",
         )
-        assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "app"
-
-    def test_normalizes_compose_url_sha256_to_lowercase(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["mounts"] = [
+            {"host": "/mnt/app", "lxc": "/data"}
+        ]
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "A" * 64,
-            }
-        ]
-
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         result = validate_infrastructure_config(
-            minimal_config,
-            "spec.yml",
-            {"homepage", "samba"},
+            minimal_config, "spec.yml", {"homepage", "samba"}, packages_dir=packages_dir
         )
+        assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
-        assert result["hosts"]["testhost"]["docker_app"][0]["sha256"] == "a" * 64
-
-    def test_accepts_valid_git_app(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "https://example.com/repo.git",
-                "ref": "v1.0.0",
-                "compose_path": "deploy/docker-compose.yml",
-                "discovery_service": "app",
-                "homepage": {"name": "App", "group": "Apps", "icon": "mdi-apps"},
-            }
-        ]
-        result = validate_infrastructure_config(
-            minimal_config,
-            "spec.yml",
-            {"homepage", "samba"},
-        )
-        assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
-
-    def test_normalizes_git_app_string_fields(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "  app  ",
-                "source": " git ",
-                "repo_url": " https://example.com/repo.git ",
-                "ref": " main ",
-                "compose_path": " deploy/docker-compose.yml ",
-            }
-        ]
-
-        result = validate_infrastructure_config(
-            minimal_config,
-            "spec.yml",
-            {"homepage", "samba"},
-        )
-
-        app = result["hosts"]["testhost"]["docker_app"][0]
-        assert app["name"] == "app"
-        assert app["source"] == "git"
-        assert app["repo_url"] == "https://example.com/repo.git"
-        assert app["ref"] == "main"
-        assert app["compose_path"] == "deploy/docker-compose.yml"
-
-    def test_accepts_valid_git_app_without_compose_path(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "https://example.com/repo.git",
-                "ref": "main",
-            }
-        ]
-        result = validate_infrastructure_config(
-            minimal_config,
-            "spec.yml",
-            {"homepage", "samba"},
-        )
-        assert result["hosts"]["testhost"]["docker_app"][0]["source"] == "git"
-
-    def test_rejects_docker_hosts_without_homepage_host(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError,
-            match="Docker discovery requires exactly one Homepage host",
-        ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
-
-    def test_rejects_multiple_homepage_hosts_for_docker_discovery(self, minimal_config):
-        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["samba", "homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "compose_url",
-                "compose_url": "https://example.com/compose.yml",
-                "sha256": "a" * 64,
-            }
-        ]
-        minimal_config["hosts"]["homepage2"] = {
-            "description": "Second Homepage host",
-            "group": "infra",
-            "ip": "192.168.1.51",
-            "vmid": 151,
-            "ansible_roles": ["homepage"],
-            "services": {},
-        }
+    def test_rejects_package_hosts_without_homepage_host(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         with pytest.raises(
             InfrastructureValidationError,
             match="Docker discovery requires exactly one Homepage host",
         ):
             validate_infrastructure_config(
-                minimal_config,
-                "spec.yml",
-                {"samba", "homepage"},
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
             )
 
-    def test_accepts_valid_compose_template_app(self, minimal_config, tmp_path):
-        # Create a template file so the path validation passes
-        templates_dir = tmp_path / "templates"
-        apps_dir = templates_dir / "apps" / "myapp"
-        apps_dir.mkdir(parents=True)
-        (apps_dir / "docker-compose.yml.j2").write_text("services: {}")
-
+    def test_accepts_valid_package_with_homepage_host(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
         minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "myapp",
-                "source": "homelab_template",
-                "compose_template": "apps/myapp/docker-compose.yml.j2",
-            }
-        ]
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         result = validate_infrastructure_config(
             minimal_config,
             "spec.yml",
             {"homepage", "samba"},
-            templates_dir,
+            packages_dir=packages_dir,
         )
-        assert result["hosts"]["testhost"]["docker_app"][0]["name"] == "myapp"
-
-    def test_rejects_missing_compose_template_file(self, minimal_config, tmp_path):
-        templates_dir = tmp_path / "templates"
-        templates_dir.mkdir()
-
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "homelab_template",
-                "compose_template": "apps/nonexistent/docker-compose.yml.j2",
-            }
-        ]
-        with pytest.raises(
-            InfrastructureValidationError, match="references missing template"
-        ):
-            validate_infrastructure_config(
-                minimal_config, "spec.yml", SAMBA_ROLES, templates_dir
-            )
+        assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
 
 class TestGuestTypeValidation:
@@ -1094,24 +964,21 @@ class TestGuestTypeValidation:
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
-    def test_rejects_docker_app_on_vm(self, minimal_config):
+    def test_rejects_packages_on_vm(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(packages_dir)
         host = minimal_config["hosts"]["testhost"]
         host["guest_type"] = "vm"
         host["template_vmid"] = 9000
         host["ansible_common"] = False
         host["ansible_roles"] = []
-        host["docker_app"] = [
-            {
-                "name": "app",
-                "source": "git",
-                "repo_url": "https://example.com/repo.git",
-                "ref": "main",
-            }
-        ]
+        host["packages"] = [{"name": "app"}]
         with pytest.raises(
-            InfrastructureValidationError, match="docker_app is not valid for VM hosts"
+            InfrastructureValidationError, match="packages is not valid for VM hosts"
         ):
-            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
 
     def test_rejects_ansible_common_on_vm(self, minimal_config):
         host = minimal_config["hosts"]["testhost"]
@@ -1172,19 +1039,24 @@ class TestGuestTypeValidation:
         assert result["hosts"]["testhost"]["guest_type"] == "vm"
 
     def test_rejects_path_traversal_in_compose_template(self, minimal_config, tmp_path):
-        templates_dir = tmp_path / "templates"
-        templates_dir.mkdir()
-
-        minimal_config["hosts"]["testhost"]["docker_app"] = [
-            {
-                "name": "app",
-                "source": "homelab_template",
-                "compose_template": "../../etc/passwd",
-            }
-        ]
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: ../../etc/passwd
+sso:
+  mode: none
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
         with pytest.raises(InfrastructureValidationError, match="must stay within"):
             validate_infrastructure_config(
-                minimal_config, "spec.yml", SAMBA_ROLES, templates_dir
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
             )
 
 

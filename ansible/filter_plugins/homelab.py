@@ -36,6 +36,10 @@ from docker_app_routes import (  # noqa: E402
     resolve_hostname_template,
     route_primary_url,
 )
+from package_apps import (  # noqa: E402
+    load_package_values,
+    package_app_spec,
+)
 
 
 class FilterModule:
@@ -66,4 +70,6 @@ class FilterModule:
             "homelab_unprivileged_mount_hosts": unprivileged_mount_hosts,
             "homelab_zfs_datasets": zfs_datasets_from_mounts,
             "homelab_bind_mount_ownership": bind_mount_ownership,
+            "homelab_package_app_spec": package_app_spec,
+            "homelab_package_values": load_package_values,
         }

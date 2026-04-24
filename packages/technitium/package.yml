@@ -1,0 +1,23 @@
+name: technitium
+runtime: docker-compose
+description: Technitium DNS Web UI
+source:
+  type: homelab_template
+  repo_url: https://github.com/TechnitiumSoftware/DnsServer
+compose_template: compose.yml.j2
+discovery_service: dns-server
+homepage:
+  name: Technitium DNS
+  group: Infra
+  icon: technitium.png
+  description: Technitium DNS Web UI
+sso:
+  mode: forward_auth
+  provider: pocket-id
+secrets:
+  - vault_technitium_admin_password
+persistence:
+  - path: /opt/technitium/data
+    required: true
+volumes:
+  - /opt/technitium/data

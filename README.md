@@ -24,18 +24,18 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 
 ### Single Source of Truth
 
-`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, Docker Compose deployments, and host-level Ansible metadata. It is consumed by:
+`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, package assignments, and host-level Ansible metadata. App implementation details live in `packages/<name>/`. These inputs are consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
-- **docker-app role** — deploys Docker Compose projects from git, pinned upstream compose URLs, or repo-managed templates, with env/override generation. Auto-installs Docker Engine and a read-only Docker socket proxy on Docker hosts, now firewalled so only the Homepage host can reach it.
+- **docker-app role** — deploys package-backed Docker Compose projects from `packages/<name>/`, upstream git repos, or pinned compose URLs, with env/override generation. Auto-installs Docker Engine and a read-only Docker socket proxy on package hosts, firewalled so only the Homepage host can reach it.
 - **Shared helper layer** — `ansible/infrastructure_helpers.py` canonicalizes service URLs, proxy hostnames, DNS alias targets, Homepage bookmarks, and current-host service/mount lookups for templates and generated docs
 - **Host-local role resolution** — service-specific roles and compose templates resolve the current host from `inventory_hostname` instead of hardcoding names like `infra` or `opencloud`
-- **Generated operator docs** — `scripts/render_homelab_docs.py` turns the infrastructure model into machine-readable JSON and operator runbooks under `generated/`
+- **Generated operator docs** — `scripts/render_homelab_docs.py` turns the infrastructure/package model into machine-readable JSON, package catalogs, and operator runbooks under `generated/`
 - **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
-  - **Technitium DNS** — A records created via HTTP API, web UI port from the Docker app route lock
+  - **Technitium DNS** — A records created via HTTP API, web UI port from the package route lock
   - **Homepage** — Static tiles for non-Docker services, Docker discovery via `docker.yaml`, and management bookmarks from `homepage.bookmarks`
-  - **Traefik** — Dynamic proxy config for non-Docker services plus Docker-app routes derived from the checked-in route lock
-  - **Immich** — Docker port binding, labels, and volume mounts from its homelab Compose template and `immich.mounts`
+  - **Traefik** — Dynamic proxy config for non-Docker services plus package routes derived from the checked-in route lock
+  - **Immich** — Docker port binding, labels, and volume mounts from `packages/immich/compose.yml.j2` and `immich.mounts`
   - **Samba** — Share definitions from `samba.mounts` (each mount → one share)
   - **OpenCloud** — Docker Compose template derived from the official OpenCloud Compose docs/repo, with persistent config/data/apps paths from `opencloud.mounts`
   - **Garage** — S3/RPC/Admin ports from `garage.services.*.port`, data path from `garage.mounts`
@@ -46,13 +46,13 @@ Host-level Ansible behavior can be declared in `infrastructure.yml`:
 - `ansible_roles: [role1, role2]` — explicit role stack for that host (service-specific config like DNS records, Traefik config, etc.)
 - `ansible_common: true|false` — whether to run the `common` role for that host
 - `cpu_type: host|x86-64-v3|...` — optional Proxmox CPU model override for VM hosts (useful when software requires AVX/AVX2 in nested virtualization)
-- `docker_app: [...]` — list of Docker Compose projects to deploy (`source: git|compose_url|homelab_template`, env generation, optional volume creation, Homepage discovery metadata)
+- `packages: [{name: app}]` — list of app packages from `packages/<name>/`; package metadata declares source, SSO mode, secrets, persistence, Homepage discovery, and volumes
 
 Top-level spec behavior can also be declared in `infrastructure.yml`:
 - `homepage.bookmarks: [...]` — declarative Homepage management bookmarks, resolved through the same route helper logic used by DNS/proxy/docs consumers
 - `homepage.bookmarks` entries must target an `http`/`https` service or a proxied service so Homepage always gets a real URL
 
-To add a new Docker-based service, the preferred path is: use the upstream GitHub repo directly if it already fits → otherwise create a pinned fork or thin wrapper repo with the final Compose file and Traefik labels → add a `docker_app` entry in `infrastructure.yml` → run `make route-lock` → run `make validate` → `tofu apply` → `ansible-playbook site.yml`. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
+To add a new Docker-based service, create `packages/<name>/package.yml` with source, SSO, secrets, persistence, and Homepage metadata, add `compose.yml.j2` when using a repo-managed Compose template, add `{name: <name>}` to the target host's `packages:` list, run `make route-lock`, `make docs`, and `make validate`, then deploy. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
 Pull requests are gated by [.github/workflows/validate.yml](.github/workflows/validate.yml), which bootstraps CI-safe placeholder inputs and runs the same `make validate` contract used locally.
 
 ## Prerequisites
@@ -117,7 +117,7 @@ chmod 600 .vault_password
 
 # Edit vault with your real passwords/secrets
 ansible-vault edit group_vars/all/vault.yml
-# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_gitea_oidc_client_id (optional), vault_gitea_oidc_client_secret (optional), vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_opencloud_oidc_client_id, vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret
+# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_gitea_oidc_client_id (optional), vault_gitea_oidc_client_secret (optional), vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_opencloud_oidc_client_id, vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret, vault_circles_local_api_keys, vault_circles_session_cookie, vault_circles_refresh_cookie
 ```
 
 ### 3. Configure Services
@@ -130,10 +130,10 @@ cd ..
 # Validate the full repo contract
 make validate
 
-# Refresh generated operator docs after spec changes
+# Refresh generated operator docs after spec/package changes
 make docs
 
-# Refresh docker app route metadata after changing docker_app sources
+# Refresh package route metadata after changing package sources/routes
 make route-lock
 
 # Deploy everything (vault password file is configured in ansible.cfg)
@@ -149,57 +149,62 @@ ansible-playbook -i inventory.yml site.yml --tags infra       # Technitium DNS +
 ansible-playbook -i inventory.yml site.yml --tags docker-app  # All Docker Compose deployments
 ```
 
-### 4. Adding a Docker App
+### 4. Adding a Package
 
-Add a `docker_app` entry to the desired host in `infrastructure.yml`:
+Create `packages/myapp/package.yml`:
+
+```yaml
+name: myapp
+runtime: docker-compose
+description: My packaged app
+source:
+  type: homelab_template # homelab_template | git | compose_url
+  repo_url: https://github.com/org/repo
+compose_template: compose.yml.j2
+sso:
+  mode: forward_auth # native_oidc | forward_auth | none
+  provider: pocket-id
+secrets:
+  - vault_my_secret
+persistence:
+  - path: /data/myapp
+    required: true
+volumes:
+  - /data/myapp
+```
+
+Then add the package to the desired host in `infrastructure.yml`:
 
 ```yaml
 myhost:
   # ...existing host config...
-  docker_app:
+  packages:
     - name: myapp
-      repo_url: https://github.com/org/repo
-      source: git
-      ref: v1.2.3
-      # compose_path is optional when the repo has exactly one default compose filename
-      # compose_path: deploy/docker-compose.yml
-      # discovery_service is optional when exactly one routed service exists
-      # discovery_service: app
-      # or:
-      # source: compose_url
-      # compose_url: https://raw.githubusercontent.com/org/repo/v1.2.3/docker-compose.yml
-      # sha256: <sha256-of-compose-file>
-      # or:
-      # source: homelab_template
-      # compose_template: apps/myapp/docker-compose.yml.j2
-      env:
-        MY_SECRET: "{{ vault_my_secret }}"
-      volumes:
-        - /data/myapp
 ```
 
-| Key | Required | Description |
+| `package.yml` Key | Required | Description |
 |---|---|---|
-| `name` | ✅ | Unique app name on this host (used for directory and handler) |
-| `source` | ✅ | `git`, `compose_url`, or `homelab_template` |
-| `repo_url` | ❌ | Optional upstream project reference; required for `source: git`; preferred provenance field for wrapper repos |
-| `ref` | ✅* | Required git ref for `source: git` |
-| `compose_path` | ❌* | Optional relative compose path for `source: git`; auto-detected from `compose.yml`, `compose.yaml`, `docker-compose.yml`, or `docker-compose.yaml` when unambiguous |
-| `compose_url` | ✅* | Pinned upstream compose URL (`https://...`) for `source: compose_url` |
-| `sha256` | ✅* | Required SHA256 digest for `source: compose_url` |
-| `compose_template` | ✅* | Repo-managed template under `ansible/roles/docker-app/templates/` for `source: homelab_template` |
-| `discovery_service` | ❌ | Compose service to annotate for Homepage Docker discovery; defaults to the only routed service when exactly one service exposes Traefik routes |
-| `env` | ❌ | Dict of literal env vars written to `.env` |
-| `volumes` | ❌ | List of host paths to pre-create as directories |
+| `name` | ✅ | Unique package name, matching `packages/<name>/` |
+| `runtime` | ✅ | Currently `docker-compose` |
+| `source.type` | ✅ | `git`, `compose_url`, or `homelab_template` |
+| `source.repo_url` | ❌ | Upstream project reference; required for `git` |
+| `source.ref` | ✅* | Required git ref for `git` |
+| `source.compose_url` | ✅* | Pinned upstream compose URL for `compose_url` |
+| `source.sha256` | ✅* | Required SHA256 digest for `compose_url` |
+| `compose_template` | ✅* | Package-local template, usually `compose.yml.j2`, for `homelab_template` |
+| `sso.mode` | ✅ | `native_oidc`, `forward_auth`, or `none` |
+| `secrets` | ❌ | Vault variables required by the package |
+| `persistence` | ❌ | Important paths and whether they must survive LXC rebuilds |
+| `volumes` | ❌ | Host paths to pre-create as directories |
 
 \* Source-specific field depends on the chosen `source`.
 
-Apps deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. Role stacks are split into pre-Docker and post-Docker phases so build assets/config files exist before `docker compose up`, while API-driven roles such as Technitium still run after the container is live.
+Packages deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. Role stacks are split into pre-Docker and post-Docker phases so build assets/config files exist before `docker compose up`, while API-driven roles such as Technitium still run after the container is live.
 
 The intended operator workflow for GitHub apps is:
 1. Use the upstream repo directly when its Compose file already publishes the routed port and carries supported Traefik `Host(...)` labels.
-2. Otherwise create a pinned fork or wrapper repo that contains the final Compose file for your homelab.
-3. Add the `docker_app` entry, run `make route-lock`, validate, then deploy.
+2. Otherwise create a pinned fork or wrapper package with the final Compose file for your homelab.
+3. Add or update `packages/<name>/`, add it to `infrastructure.yml`, run `make route-lock`, `make docs`, validate, then deploy.
 
 ### 5. Post-Deploy
 
@@ -276,7 +281,8 @@ To remove browser warnings for `.internal`, install the generated CA cert (`/opt
 
 ```
 homelab/
-├── infrastructure.yml  # Declarative infrastructure spec — hosts, services, and role metadata
+├── infrastructure.yml  # Declarative infrastructure spec — hosts, services, packages, and role metadata
+├── packages/           # App package catalog — source, SSO, secrets, persistence, values, compose templates
 ├── terraform/          # OpenTofu — guest provisioning (LXC + VM)
 │   ├── main.tf         # Provider config + Debian template + locals (reads infrastructure.yml)
 │   ├── variables.tf    # Input variables
@@ -306,15 +312,15 @@ homelab/
 │       ├── common/       # Base packages + auto-updates (LXCs)
 │       ├── samba/        # Samba + shadow_copy2 config
 │       ├── opencloud/    # OpenCloud storage prep for the Docker Compose stack
-│       ├── immich/       # Immich service-specific hooks (compose lives in docker-app templates)
+│       ├── immich/       # Immich service-specific hooks (compose lives in packages/immich)
 │       ├── garage/       # Garage S3-compatible storage (Rust)
 │       ├── technitium/   # Technitium DNS — API-driven record management
 │       ├── homepage/     # Homepage dashboard — static service tiles + Docker discovery + bookmarks
 │       ├── traefik/      # Traefik reverse proxy — dynamic file provider generated from infrastructure + route lock
-│       └── docker-app/   # Generic Docker Compose deployment (git, compose_url, or homelab_template)
+│       └── docker-app/   # Generic package-backed Docker Compose deployment
 ├── scripts/
-│   ├── render_homelab_docs.py # Generated JSON/Markdown operator docs from infrastructure.yml
-│   └── update_docker_app_route_lock.py # Generated Docker app route metadata from compose inputs
+│   ├── render_homelab_docs.py # Generated JSON/Markdown operator docs from infrastructure.yml + packages/
+│   └── update_docker_app_route_lock.py # Generated package route metadata from compose inputs
 ├── generated/           # Generated operator and agent artifacts (do not edit manually)
 ├── Makefile             # Repo-level validation and docs entrypoints
 ├── wiki/                # Operator and long-form runbooks
@@ -329,11 +335,12 @@ homelab/
 
 ## Documentation
 
-- `infrastructure.yml` — Declarative infrastructure spec for hosts, services, and role mapping
+- `infrastructure.yml` — Declarative infrastructure spec for hosts, services, package assignments, and role mapping
+- `packages/` — Package-local source, SSO, secrets, persistence, values, and Compose templates
 - `wiki/AGENTS.md` — Agent/operator workflow, validation entrypoint, generated-state map
 - `wiki/PASS_PLAN.md` — Canonical pass-by-pass roadmap; use this when continuing phased refactor work
 - `wiki/context.md` — Current-state memory for operators and agents, aligned with the current spec contract
-- `generated/` — Machine-readable service/host/DNS/mount maps plus generated runbooks
+- `generated/` — Machine-readable service/host/package/DNS/mount maps plus generated runbooks
 - `wiki/hardware.md` — Physical hardware inventory
 - `storage.md` — ZFS pools, datasets, Proxmox datastores
 - `services.md` — Guest inventory, service roadmap, backup strategy

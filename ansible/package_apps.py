@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Mapping
+
+import yaml
+
+
+class PackageAppError(ValueError):
+    """Raised when a package-backed Docker app declaration is invalid."""
+
+
+def load_yaml_mapping(path: Path) -> dict[str, Any]:
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except FileNotFoundError as exc:
+        raise PackageAppError(f"{path} does not exist") from exc
+    except yaml.YAMLError as exc:
+        raise PackageAppError(f"{path} is not valid YAML: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise PackageAppError(f"{path} must contain a YAML mapping")
+    return raw
+
+
+def normalize_package_ref(raw_ref: Any, context: str) -> dict[str, Any]:
+    if isinstance(raw_ref, str):
+        name = raw_ref.strip()
+        if not name:
+            raise PackageAppError(f"{context} must be a non-empty package name")
+        return {"name": name}
+    if not isinstance(raw_ref, dict):
+        raise PackageAppError(f"{context} must be a package name or mapping")
+    name = str(raw_ref.get("name", "")).strip()
+    if not name:
+        raise PackageAppError(f"{context}.name must be a non-empty string")
+    normalized = dict(raw_ref)
+    normalized["name"] = name
+    return normalized
+
+
+def package_dir(packages_dir: str | Path, package_name: str) -> Path:
+    return Path(packages_dir).resolve() / package_name
+
+
+def load_package_metadata(packages_dir: str | Path, package_name: str) -> dict[str, Any]:
+    return load_yaml_mapping(package_dir(packages_dir, package_name) / "package.yml")
+
+
+def load_package_values(packages_dir: str | Path, package_name: str) -> dict[str, Any]:
+    values_path = package_dir(packages_dir, package_name) / "values.yml"
+    if not values_path.exists():
+        return {}
+    return load_yaml_mapping(values_path)
+
+
+def package_app_spec(
+    packages_dir: str | Path,
+    package_ref: Mapping[str, Any],
+) -> dict[str, Any]:
+    package_name = str(package_ref["name"])
+    package_root = package_dir(packages_dir, package_name)
+    metadata = load_package_metadata(packages_dir, package_name)
+
+    declared_name = str(metadata.get("name", "")).strip()
+    if declared_name and declared_name != package_name:
+        raise PackageAppError(
+            f"{package_root / 'package.yml'} declares name '{declared_name}', expected '{package_name}'"
+        )
+
+    source = metadata.get("source")
+    if not isinstance(source, Mapping):
+        raise PackageAppError(f"{package_root / 'package.yml'}.source must be a mapping")
+    source_type = str(source.get("type", "")).strip()
+    if not source_type:
+        raise PackageAppError(f"{package_root / 'package.yml'}.source.type is required")
+
+    app_spec: dict[str, Any] = {
+        "name": package_name,
+        "source": source_type,
+        "package_dir": str(package_root),
+    }
+
+    for key in ("repo_url", "ref", "compose_path", "compose_url", "sha256"):
+        if key in source:
+            app_spec[key] = source[key]
+
+    if source_type == "homelab_template":
+        compose_template = str(metadata.get("compose_template", "compose.yml.j2")).strip()
+        if not compose_template:
+            raise PackageAppError(
+                f"{package_root / 'package.yml'}.compose_template must be a non-empty string"
+            )
+        app_spec["compose_template"] = f"packages/{package_name}/{compose_template}"
+        app_spec["compose_template_src"] = str((package_root / compose_template).resolve())
+
+    pre_deploy_tasks = package_root / "pre-deploy.yml"
+    if pre_deploy_tasks.is_file():
+        app_spec["pre_deploy_tasks"] = str(pre_deploy_tasks.resolve())
+
+    post_deploy_tasks = package_root / "post-deploy.yml"
+    if post_deploy_tasks.is_file():
+        app_spec["post_deploy_tasks"] = str(post_deploy_tasks.resolve())
+
+    for key in ("discovery_service", "homepage", "volumes", "compose_flags"):
+        if key in metadata:
+            app_spec[key] = metadata[key]
+
+    env = {}
+    if isinstance(metadata.get("env"), Mapping):
+        env.update(metadata["env"])
+    if isinstance(package_ref.get("env"), Mapping):
+        env.update(package_ref["env"])
+    if env:
+        app_spec["env"] = env
+
+    if "volumes" in package_ref:
+        app_spec["volumes"] = package_ref["volumes"]
+    if "compose_flags" in package_ref:
+        app_spec["compose_flags"] = package_ref["compose_flags"]
+    if "discovery_service" in package_ref:
+        app_spec["discovery_service"] = package_ref["discovery_service"]
+
+    return app_spec
+
+
+def host_package_app_specs(
+    packages_dir: str | Path,
+    host: Mapping[str, Any],
+    *,
+    context: str,
+) -> list[dict[str, Any]]:
+    raw_packages = host.get("packages", [])
+    if not raw_packages:
+        return []
+    if not isinstance(raw_packages, list):
+        raise PackageAppError(f"{context}.packages must be a list")
+    app_specs = []
+    for index, raw_ref in enumerate(raw_packages):
+        package_ref = normalize_package_ref(raw_ref, f"{context}.packages[{index}]")
+        app_specs.append(package_app_spec(packages_dir, package_ref))
+    return app_specs

@@ -1,8 +1,8 @@
 ---
 # docker-app role — generic Docker Compose deployment
 #
-# Reads docker_app list from infrastructure_config for the current host.
-# Each entry in the list is a separate Docker Compose project.
+# Reads package list from infrastructure_config for the current host.
+# Each entry references packages/<name>/package.yml.
 # Handles: Docker install, compose file download, env generation, volume
 # creation, optional compose patching, and docker compose up.
 #

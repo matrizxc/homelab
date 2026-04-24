@@ -4,7 +4,7 @@
 # Everything reads from this file:
 #   - OpenTofu                   → provisions guests with the declared IPs/VMIDs
 #   - Ansible inventory plugin   → derives hosts/groups and validates role stacks
-#   - docker-app role            → deploys Docker Compose projects from git, pinned compose URLs, or homelab templates
+#   - docker-app role            → deploys package-backed Docker Compose projects
 #   - Technitium role            → creates DNS A records via HTTP API
 #   - Homepage role              → renders dashboard config and Docker discovery
 #   - Traefik role               → generates reverse proxy routes
@@ -20,25 +20,17 @@
 #   subnet: 192.168.2.0/24          # Optional per-host routed subnet (requires gateway)
 #   gateway: 192.168.2.1            # Optional per-host gateway (requires subnet)
 #
-# Docker Compose deployment (docker_app):
-#   docker_app:                    # List of Docker Compose projects for this host
-#     - name: myapp                # Unique name for this compose project
-#       source: git|compose_url|homelab_template
-#       repo_url: <url>            # Optional upstream project repo/reference
-#       ref: <git-ref>             # Required for source: git
-#       compose_path: <path>       # Optional for source: git (auto-detected when omitted)
-#       compose_url: <url>         # Required for source: compose_url (HTTPS only)
-#       sha256: <digest>           # Required for source: compose_url
-#       compose_template: <path>   # Required for source: homelab_template
-#       discovery_service: <name>  # Optional; defaults to the only routed service when unambiguous
-#       env:                       # Optional env vars written to .env
+# Docker Compose package deployment:
+#   packages:                     # List of app packages from packages/<name>/
+#     - name: myapp               # Package name; package.yml owns routes, SSO, secrets, and persistence metadata
+#       env:                      # Optional host-level env overrides written to .env
 #         KEY: value
-#       volumes: [/path/to/dir]    # Optional host paths to create
+#       volumes: [/path/to/dir]   # Optional host-level volume override
 #
 # GitHub project onboarding workflow:
-#   1. Prefer source: git for upstream repos, pinned forks, or thin wrapper repos.
-#   2. Put the final Compose file and Traefik labels in that repo.
-#   3. Add the docker_app entry here.
+#   1. Create packages/<name>/package.yml with source, routes, SSO, secrets, and persistence metadata.
+#   2. Add compose.yml.j2 for repo-managed Compose, or point package.yml source at an upstream git repo.
+#   3. Add the package name to the target host's packages list.
 #   4. Run make route-lock, then make validate, then deploy.
 
 domain: internal
@@ -151,20 +143,8 @@ hosts:
       - host: /mnt/tank-nvme/media
         lxc: /data/media
     tags: [nas, opencloud]
-    docker_app:
+    packages:
       - name: opencloud
-        source: homelab_template
-        repo_url: https://github.com/opencloud-eu/opencloud-compose
-        compose_template: apps/opencloud/docker-compose.yml.j2
-        homepage:
-          name: OpenCloud
-          group: Apps
-          icon: opencloud.png
-          description: OpenCloud file sync
-        volumes:
-          - /data/opencloud/config
-          - /data/opencloud/data
-          - /data/opencloud/apps
     services: {}
 
   immich:
@@ -187,20 +167,8 @@ hosts:
       - host: /mnt/tank-nvme/media
         lxc: /data/media
     tags: [media, immich]
-    docker_app:
+    packages:
       - name: immich
-        source: homelab_template
-        repo_url: https://github.com/immich-app/immich
-        compose_template: apps/immich/docker-compose.yml.j2
-        discovery_service: immich-server
-        homepage:
-          name: Immich
-          group: Media
-          icon: immich.png
-          description: Immich photo management
-        volumes:
-          - /data/immich/upload
-          - /data/immich/postgres
     services: {}
 
   gitea:
@@ -221,19 +189,8 @@ hosts:
       - host: /mnt/tank-nvme/gitea
         lxc: /data/gitea
     tags: [apps, git, gitea]
-    docker_app:
+    packages:
       - name: gitea
-        source: homelab_template
-        repo_url: https://github.com/go-gitea/gitea
-        compose_template: apps/gitea/docker-compose.yml.j2
-        homepage:
-          name: Gitea
-          icon: gitea.png
-          description: Self-hosted Git forge
-        volumes:
-          - /data/gitea/data
-          - /data/gitea/config
-          - /data/gitea/postgres
     services: {}
 
   ai:
@@ -254,31 +211,9 @@ hosts:
     mounts:
       - host: /mnt/tank-nvme/bifrost
         lxc: /opt/bifrost/data
-    docker_app:
+    packages:
       - name: bifrost
-        source: homelab_template
-        repo_url: https://github.com/maximhq/bifrost
-        compose_template: apps/bifrost/docker-compose.yml.j2
-        discovery_service: bifrost
-        homepage:
-          name: Bifrost
-          group: AI
-          icon: bifrost.png
-          description: AI gateway (OpenAI-compatible API)
-        volumes:
-          - path: /opt/bifrost/data
-            owner: "1000"
-            group: "1000"
       - name: circles-proxy
-        source: git
-        repo_url: ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git
-        ref: main
-        discovery_service: circles-proxy
-        homepage:
-          name: Circles Proxy
-          group: AI
-          icon: circles.png
-          description: Circles AI Store proxy (OpenAI-compatible)
         env:
           LOCAL_API_KEYS: "{{ vault_circles_local_api_keys }}"
           HOST: "0.0.0.0"
@@ -339,51 +274,16 @@ hosts:
     mounts:
       - host: /mnt/tank-nvme/pocket-id
         lxc: /data/pocket-id
+      - host: /mnt/tank-nvme/technitium
+        lxc: /opt/technitium/data
+      - host: /mnt/tank-nvme/traefik
+        lxc: /opt/traefik/data
     tags: [infra, dns, dashboard]
-    docker_app:
+    packages:
       - name: technitium
-        source: homelab_template
-        repo_url: https://github.com/TechnitiumSoftware/DnsServer
-        compose_template: apps/technitium/docker-compose.yml.j2
-        discovery_service: dns-server
-        homepage:
-          name: Technitium DNS
-          group: Infra
-          icon: technitium.png
-          description: Technitium DNS Web UI
-        volumes:
-          - /opt/technitium/data
       - name: homepage
-        source: homelab_template
-        repo_url: https://github.com/gethomepage/homepage
-        compose_template: apps/homepage/docker-compose.yml.j2
-        discovery_service: homepage
-        homepage:
-          name: Homepage
-          group: Infra
-          icon: homepage.png
-          description: Homelab dashboard
-        volumes:
-          - /opt/homepage/config
       - name: traefik
-        source: homelab_template
-        repo_url: https://github.com/traefik/traefik
-        compose_template: apps/traefik/docker-compose.yml.j2
-        volumes:
-          - /opt/traefik/config
-          - /opt/traefik/config/dynamic
-          - /opt/traefik/data
       - name: pocket-id
-        source: homelab_template
-        repo_url: https://github.com/pocket-id/pocket-id
-        compose_template: apps/pocket-id/docker-compose.yml.j2
-        homepage:
-          name: Pocket ID
-          group: Infra
-          icon: pocket-id.png
-          description: SSO / OIDC provider
-        volumes:
-          - /data/pocket-id
     services:
       dns:
         port: 53

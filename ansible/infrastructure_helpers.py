@@ -252,7 +252,7 @@ def homepage_hosts(config: Mapping[str, Any]) -> list[str]:
             continue
         if any(
             isinstance(app, Mapping) and app.get("name") == "homepage"
-            for app in host.get("docker_app", [])
+            for app in host.get("packages", [])
         ):
             hosts.append(str(hostname))
     return sorted(set(hosts))

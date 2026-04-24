@@ -1,0 +1,25 @@
+name: homepage
+runtime: docker-compose
+description: Homelab dashboard
+source:
+  type: homelab_template
+  repo_url: https://github.com/gethomepage/homepage
+compose_template: compose.yml.j2
+discovery_service: homepage
+homepage:
+  name: Homepage
+  group: Infra
+  icon: homepage.png
+  description: Homelab dashboard
+sso:
+  mode: forward_auth
+  provider: pocket-id
+secrets:
+  - vault_homepage_proxmox_token
+  - vault_homepage_proxmox_secret
+persistence:
+  - path: /opt/homepage/config
+    required: false
+    class: generated
+volumes:
+  - /opt/homepage/config

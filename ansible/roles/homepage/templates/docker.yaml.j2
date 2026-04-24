@@ -3,7 +3,7 @@
 # Containers with homepage.* labels appear as services automatically.
 # Proxmox integration (proxmox.yaml) provides LXC power state alongside this.
 {% for hostname, host in infrastructure_config.hosts.items() %}
-{% if host.docker_app is defined and host.docker_app | length > 0 %}
+{% if host.packages is defined and host.packages | length > 0 %}
 {{ hostname }}:
   host: {{ host.ip }}
   port: {{ docker_socket_proxy_port }}

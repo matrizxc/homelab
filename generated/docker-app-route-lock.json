@@ -5,7 +5,7 @@
       "compose_services": [
         "bifrost"
       ],
-      "compose_template": "apps/bifrost/docker-compose.yml.j2",
+      "compose_template": "packages/bifrost/compose.yml.j2",
       "host": "ai",
       "routes": [
         {
@@ -45,7 +45,7 @@
         "gitea",
         "gitea-init"
       ],
-      "compose_template": "apps/gitea/docker-compose.yml.j2",
+      "compose_template": "packages/gitea/compose.yml.j2",
       "host": "gitea",
       "routes": [
         {
@@ -74,7 +74,7 @@
         "immich-server",
         "redis"
       ],
-      "compose_template": "apps/immich/docker-compose.yml.j2",
+      "compose_template": "packages/immich/compose.yml.j2",
       "host": "immich",
       "routes": [
         {
@@ -100,7 +100,7 @@
       "compose_services": [
         "homepage"
       ],
-      "compose_template": "apps/homepage/docker-compose.yml.j2",
+      "compose_template": "packages/homepage/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -126,7 +126,7 @@
       "compose_services": [
         "pocket-id"
       ],
-      "compose_template": "apps/pocket-id/docker-compose.yml.j2",
+      "compose_template": "packages/pocket-id/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -152,7 +152,7 @@
       "compose_services": [
         "dns-server"
       ],
-      "compose_template": "apps/technitium/docker-compose.yml.j2",
+      "compose_template": "packages/technitium/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -178,7 +178,7 @@
       "compose_services": [
         "traefik"
       ],
-      "compose_template": "apps/traefik/docker-compose.yml.j2",
+      "compose_template": "packages/traefik/compose.yml.j2",
       "host": "infra",
       "routes": [],
       "source": "homelab_template"
@@ -188,7 +188,7 @@
       "compose_services": [
         "opencloud"
       ],
-      "compose_template": "apps/opencloud/docker-compose.yml.j2",
+      "compose_template": "packages/opencloud/compose.yml.j2",
       "host": "opencloud",
       "routes": [
         {

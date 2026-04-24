@@ -72,7 +72,7 @@ def test_build_service_catalog_resolves_internal_tls_routes():
             "proxy": True,
             "proxy_hostname": "app.internal",
             "tls": "internal",
-            "route_source": "docker_app",
+            "route_source": "package",
             "router": "app",
             "compose_service": "app",
             "backend_port": 3000,
@@ -115,4 +115,4 @@ def test_rendered_files_skips_route_lock_when_no_docker_apps(monkeypatch):
         }
     )
 
-    assert len(files) == 6
+    assert len(files) == 8

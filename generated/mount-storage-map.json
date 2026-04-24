@@ -88,5 +88,25 @@
       }
     ],
     "host_path": "/mnt/tank-nvme/pocket-id"
+  },
+  {
+    "consumers": [
+      {
+        "group": "infra",
+        "host": "infra",
+        "lxc_path": "/opt/technitium/data"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/technitium"
+  },
+  {
+    "consumers": [
+      {
+        "group": "infra",
+        "host": "infra",
+        "lxc_path": "/opt/traefik/data"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/traefik"
   }
 ]

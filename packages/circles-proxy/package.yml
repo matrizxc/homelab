@@ -1,0 +1,19 @@
+name: circles-proxy
+runtime: docker-compose
+description: Circles AI Store proxy (OpenAI-compatible)
+source:
+  type: git
+  repo_url: ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git
+  ref: main
+discovery_service: circles-proxy
+homepage:
+  name: Circles Proxy
+  group: AI
+  icon: circles.png
+  description: Circles AI Store proxy (OpenAI-compatible)
+sso:
+  mode: none
+secrets:
+  - vault_circles_local_api_keys
+  - vault_circles_session_cookie
+  - vault_circles_refresh_cookie

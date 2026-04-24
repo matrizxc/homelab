@@ -1,0 +1,268 @@
+[
+  {
+    "description": "AI gateway (OpenAI-compatible API)",
+    "host": "ai",
+    "package": "bifrost",
+    "persistence": [
+      {
+        "path": "/opt/bifrost/data",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [],
+    "source": {
+      "repo_url": "https://github.com/maximhq/bifrost",
+      "type": "homelab_template"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [
+      "https://ai.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "bifrost_version": "v1.5.0-prerelease5"
+    }
+  },
+  {
+    "description": "Circles AI Store proxy (OpenAI-compatible)",
+    "host": "ai",
+    "package": "circles-proxy",
+    "persistence": [],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_circles_local_api_keys",
+      "vault_circles_session_cookie",
+      "vault_circles_refresh_cookie"
+    ],
+    "source": {
+      "ref": "main",
+      "repo_url": "ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git",
+      "type": "git"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [],
+    "versions": {}
+  },
+  {
+    "description": "Self-hosted Git forge",
+    "host": "gitea",
+    "package": "gitea",
+    "persistence": [
+      {
+        "path": "/data/gitea/data",
+        "required": true
+      },
+      {
+        "path": "/data/gitea/config",
+        "required": true
+      },
+      {
+        "path": "/data/gitea/postgres",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_gitea_db_password",
+      "vault_gitea_oidc_client_id",
+      "vault_gitea_oidc_client_secret"
+    ],
+    "source": {
+      "repo_url": "https://github.com/go-gitea/gitea",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://git.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "gitea_version": "1.26.0-rootless"
+    }
+  },
+  {
+    "description": "Immich photo management",
+    "host": "immich",
+    "package": "immich",
+    "persistence": [
+      {
+        "path": "/data/immich/upload",
+        "required": true
+      },
+      {
+        "path": "/data/immich/postgres",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_immich_db_password",
+      "vault_immich_oidc_client_id",
+      "vault_immich_oidc_client_secret"
+    ],
+    "source": {
+      "repo_url": "https://github.com/immich-app/immich",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://immich.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "immich_redis_version": "6.2.14-alpine",
+      "immich_version": "v2.7.5"
+    }
+  },
+  {
+    "description": "Technitium DNS Web UI",
+    "host": "infra",
+    "package": "technitium",
+    "persistence": [
+      {
+        "path": "/opt/technitium/data",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_technitium_admin_password"
+    ],
+    "source": {
+      "repo_url": "https://github.com/TechnitiumSoftware/DnsServer",
+      "type": "homelab_template"
+    },
+    "sso_mode": "forward_auth",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://dns.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "technitium_version": "14.0.0"
+    }
+  },
+  {
+    "description": "Homelab dashboard",
+    "host": "infra",
+    "package": "homepage",
+    "persistence": [
+      {
+        "class": "generated",
+        "path": "/opt/homepage/config",
+        "required": false
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_homepage_proxmox_token",
+      "vault_homepage_proxmox_secret"
+    ],
+    "source": {
+      "repo_url": "https://github.com/gethomepage/homepage",
+      "type": "homelab_template"
+    },
+    "sso_mode": "forward_auth",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://home.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "homepage_version": "v1.8.0"
+    }
+  },
+  {
+    "description": "Traefik reverse proxy",
+    "host": "infra",
+    "package": "traefik",
+    "persistence": [
+      {
+        "class": "generated",
+        "path": "/opt/traefik/config",
+        "required": false
+      },
+      {
+        "path": "/opt/traefik/data",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_cloudflare_api_token"
+    ],
+    "source": {
+      "repo_url": "https://github.com/traefik/traefik",
+      "type": "homelab_template"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [],
+    "versions": {
+      "traefik_version": "v3.5.0"
+    }
+  },
+  {
+    "description": "SSO / OIDC provider",
+    "host": "infra",
+    "package": "pocket-id",
+    "persistence": [
+      {
+        "path": "/data/pocket-id",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_pocket_id_encryption_key"
+    ],
+    "source": {
+      "repo_url": "https://github.com/pocket-id/pocket-id",
+      "type": "homelab_template"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [
+      "https://auth.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "pocket_id_version": "v2.5.0"
+    }
+  },
+  {
+    "description": "OpenCloud file sync",
+    "host": "opencloud",
+    "package": "opencloud",
+    "persistence": [
+      {
+        "path": "/data/opencloud/config",
+        "required": true
+      },
+      {
+        "path": "/data/opencloud/data",
+        "required": true
+      },
+      {
+        "path": "/data/opencloud/apps",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_opencloud_admin_password",
+      "vault_opencloud_oidc_client_id"
+    ],
+    "source": {
+      "repo_url": "https://github.com/opencloud-eu/opencloud-compose",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://opencloud.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "opencloud_version": "4.0.5"
+    }
+  }
+]

@@ -30,6 +30,7 @@ from docker_app_routes import (  # pyright: ignore[reportMissingImports]
     resolve_hostname_template,
     route_primary_url,
 )
+from package_apps import load_package_metadata, load_package_values  # pyright: ignore[reportMissingImports]
 
 
 def discover_available_roles(ansible_dir: Path) -> set[str]:
@@ -56,7 +57,7 @@ def load_config(spec_path: Path) -> dict:
     return load_infrastructure_config(
         spec_path,
         discover_available_roles(ANSIBLE_DIR),
-        ANSIBLE_DIR / "roles" / "docker-app" / "templates",
+        packages_dir=REPO_ROOT / "packages",
     )
 
 
@@ -124,7 +125,7 @@ def build_host_inventory(config: dict) -> list[dict]:
                 "vmid": host.get("vmid"),
                 "ansible_roles": normalized_host_roles(host),
                 "ansible_common": ansible_common,
-                "docker_apps": [app["name"] for app in host.get("docker_app", [])],
+                "docker_apps": [app["name"] for app in host.get("packages", [])],
                 "mounts": host.get("mounts", []),
                 "services": [
                     {
@@ -195,7 +196,7 @@ def build_service_catalog(config: dict, route_lock: dict) -> list[dict]:
                 "proxy": True,
                 "proxy_hostname": resolved_hostnames[0],
                 "tls": route_tls_mode,
-                "route_source": "docker_app",
+                "route_source": "package",
                 "router": route["router"],
                 "compose_service": route["compose_service"],
                 "backend_port": route["service_port"],
@@ -289,6 +290,48 @@ def build_mount_storage_map(config: dict) -> list[dict]:
     return [grouped[path] for path in sorted(grouped)]
 
 
+def build_package_catalog(config: dict, route_lock: dict) -> list[dict]:
+    routes_by_package: dict[tuple[str, str], list[str]] = {}
+    for route in docker_app_route_entries(route_lock):
+        routes_by_package.setdefault((route["host"], route["app"]), []).append(
+            route_primary_url(route, str(config["domain"]), PUBLIC_DOMAIN_PLACEHOLDER)
+        )
+
+    packages: list[dict] = []
+    packages_dir = REPO_ROOT / "packages"
+    for hostname in sorted(config["hosts"]):
+        host = config["hosts"][hostname]
+        for package_ref in host.get("packages", []):
+            package_name = package_ref["name"]
+            metadata = load_package_metadata(packages_dir, package_name)
+            values = load_package_values(packages_dir, package_name)
+            version_values = {
+                key: value
+                for key, value in values.items()
+                if str(key).endswith("_version") or str(key).endswith("_tag")
+            }
+            sso = metadata.get("sso", {}) if isinstance(metadata.get("sso"), dict) else {}
+            persistence = metadata.get("persistence", [])
+            if not isinstance(persistence, list):
+                persistence = []
+            packages.append(
+                {
+                    "host": hostname,
+                    "package": package_name,
+                    "description": metadata.get("description", ""),
+                    "runtime": metadata.get("runtime", ""),
+                    "source": metadata.get("source", {}),
+                    "sso_mode": sso.get("mode", "none"),
+                    "sso_provider": sso.get("provider"),
+                    "secrets": metadata.get("secrets", []),
+                    "persistence": persistence,
+                    "versions": version_values,
+                    "urls": sorted(routes_by_package.get((hostname, package_name), [])),
+                }
+            )
+    return packages
+
+
 def render_service_catalog_markdown(service_catalog: list[dict]) -> str:
     lines = [
         "# Generated Service Catalog",
@@ -300,12 +343,42 @@ def render_service_catalog_markdown(service_catalog: list[dict]) -> str:
     ]
     for entry in service_catalog:
         route_source = entry.get("route_source", "service")
-        route = "docker-app" if route_source == "docker_app" else (
+        route = "package" if route_source == "package" else (
             "proxied" if entry["proxy"] else "direct"
         )
         urls = "<br>".join(entry["urls"]) if entry["urls"] else "-"
         lines.append(
             f"| {entry['host']} | {entry['service']} | {entry['proto']} | {entry['port']} | {route} | {urls} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_package_catalog_markdown(package_catalog: list[dict]) -> str:
+    lines = [
+        "# Generated Package Catalog",
+        "",
+        "> Auto-generated from `infrastructure.yml` and `packages/`. Public-domain entries use a placeholder because the real value lives in vault.",
+        "",
+        "| Host | Package | Version(s) | SSO | Persistence | Secrets | URLs |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for entry in package_catalog:
+        versions = ", ".join(
+            f"{key}={value}" for key, value in sorted(entry["versions"].items())
+        ) or "-"
+        persistence = "<br>".join(
+            str(item.get("path", ""))
+            for item in entry["persistence"]
+            if isinstance(item, dict)
+        ) or "-"
+        secrets = "<br>".join(str(secret) for secret in entry["secrets"]) or "-"
+        urls = "<br>".join(entry["urls"]) or "-"
+        sso = entry["sso_mode"]
+        if entry.get("sso_provider"):
+            sso = f"{sso} ({entry['sso_provider']})"
+        lines.append(
+            f"| {entry['host']} | {entry['package']} | {versions} | {sso} | {persistence} | {secrets} | {urls} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -317,7 +390,7 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
     docker_hosts = sorted(
         hostname
         for hostname, host in config["hosts"].items()
-        if host.get("docker_app")
+        if host.get("packages")
     )
     docker_route_count = len(docker_app_route_entries(route_lock))
     return "\n".join(
@@ -367,7 +440,9 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
             "- `generated/host-inventory.json`",
             "- `generated/dns-proxy-map.json`",
             "- `generated/mount-storage-map.json`",
+            "- `generated/package-catalog.json`",
             "- `generated/service-catalog.md`",
+            "- `generated/package-catalog.md`",
             "- `generated/operator-runbook.md`",
             "",
             "These files are derived from `infrastructure.yml` and should not be edited manually.",
@@ -377,12 +452,13 @@ def render_operator_runbook(config: dict, route_lock: dict) -> str:
 
 
 def rendered_files(config: dict) -> dict[Path, str]:
-    has_docker_apps = any(bool(host.get("docker_app")) for host in config["hosts"].values())
+    has_docker_apps = any(bool(host.get("packages")) for host in config["hosts"].values())
     route_lock = load_docker_app_route_lock() if has_docker_apps else empty_docker_app_route_lock()
     service_catalog = build_service_catalog(config, route_lock)
     host_inventory = build_host_inventory(config)
     dns_proxy_map = build_dns_proxy_map(config, route_lock)
     mount_storage_map = build_mount_storage_map(config)
+    package_catalog = build_package_catalog(config, route_lock)
 
     return {
         GENERATED_DIR / "service-catalog.json": json.dumps(
@@ -401,8 +477,15 @@ def rendered_files(config: dict) -> dict[Path, str]:
             mount_storage_map, indent=2, sort_keys=True
         )
         + "\n",
+        GENERATED_DIR / "package-catalog.json": json.dumps(
+            package_catalog, indent=2, sort_keys=True
+        )
+        + "\n",
         GENERATED_DIR / "service-catalog.md": render_service_catalog_markdown(
             service_catalog
+        ),
+        GENERATED_DIR / "package-catalog.md": render_package_catalog_markdown(
+            package_catalog
         ),
         GENERATED_DIR / "operator-runbook.md": render_operator_runbook(
             config,

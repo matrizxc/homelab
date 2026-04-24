@@ -56,6 +56,11 @@ from infrastructure_helpers import (  # pyright: ignore[reportMissingImports]
     service_hostnames,
     service_urls,
 )
+from package_apps import (  # pyright: ignore[reportMissingImports]
+    PackageAppError,
+    host_package_app_specs,
+    load_package_values,
+)
 from render_homelab_docs import load_config  # pyright: ignore[reportMissingImports]
 
 
@@ -65,7 +70,7 @@ def _homepage_hostnames(config: Mapping[str, Any]) -> list[str]:
         has_role = "homepage" in normalized_host_roles(host)
         has_app = any(
             isinstance(app, Mapping) and app.get("name") == "homepage"
-            for app in host.get("docker_app", [])
+            for app in host.get("packages", [])
         )
         if has_role or has_app:
             hosts.append(str(hostname))
@@ -79,9 +84,9 @@ def load_group_vars() -> dict[str, Any]:
     return raw
 
 
-def _template_environment() -> Environment:
+def _template_environment(template_dir: Path = TEMPLATES_DIR) -> Environment:
     environment = Environment(
-        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        loader=FileSystemLoader(str(template_dir)),
         keep_trailing_newline=True,
     )
     environment.filters.update(
@@ -115,10 +120,20 @@ def render_homelab_template_compose(
     config: Mapping[str, Any],
     group_vars: Mapping[str, Any],
 ) -> str:
-    environment = _template_environment()
-    template = environment.get_template(str(app_spec["compose_template"]))
+    template_path = app_spec.get("compose_template_src")
+    if template_path:
+        resolved_template = Path(str(template_path))
+        environment = _template_environment(resolved_template.parent)
+        template = environment.get_template(resolved_template.name)
+    else:
+        environment = _template_environment()
+        template = environment.get_template(str(app_spec["compose_template"]))
+    package_values = {}
+    if app_spec.get("package_dir"):
+        package_values = load_package_values(Path(str(app_spec["package_dir"])).parent, str(app_spec["name"]))
     template_context = {
         **group_vars,
+        **package_values,
         "docker_app_route_lock": {
             "version": DOCKER_APP_ROUTE_LOCK_VERSION,
             "apps": [],
@@ -243,7 +258,12 @@ def generate_lock_data(config: Mapping[str, Any]) -> dict[str, Any]:
     group_vars = load_group_vars()
     entries: list[dict[str, Any]] = []
     for hostname, host in sorted(config["hosts"].items()):
-        for app_spec in host.get("docker_app", []):
+        package_app_specs = host_package_app_specs(
+            REPO_ROOT / "packages",
+            host,
+            context=f"infrastructure.yml.hosts.{hostname}",
+        )
+        for app_spec in package_app_specs:
             entries.append(build_lock_entry(hostname, app_spec, config, group_vars))
     return json.loads(dump_lock(entries))
 
@@ -252,7 +272,7 @@ def validate_lock_data(config: Mapping[str, Any], lock_data: Mapping[str, Any]) 
     docker_hosts = [
         hostname
         for hostname, host in config["hosts"].items()
-        if host.get("docker_app")
+        if host.get("packages")
     ]
     if docker_hosts:
         homepage_hosts = _homepage_hostnames(config)
@@ -263,7 +283,12 @@ def validate_lock_data(config: Mapping[str, Any], lock_data: Mapping[str, Any]) 
             )
 
     for hostname, host in config["hosts"].items():
-        for app_spec in host.get("docker_app", []):
+        package_app_specs = host_package_app_specs(
+            REPO_ROOT / "packages",
+            host,
+            context=f"infrastructure.yml.hosts.{hostname}",
+        )
+        for app_spec in package_app_specs:
             context = f"{hostname}/{app_spec['name']}"
             lock_entry = app_lock_entry(lock_data, hostname, str(app_spec["name"]))
             if lock_entry is None:
@@ -337,7 +362,7 @@ def main() -> int:
         config = load_config(Path(args.spec).resolve())
         lock_data = generate_lock_data(config)
         validate_lock_data(config, lock_data)
-    except DockerAppRouteError as exc:
+    except (DockerAppRouteError, PackageAppError) as exc:
         print(f"ERROR: {exc}")
         return 1
 

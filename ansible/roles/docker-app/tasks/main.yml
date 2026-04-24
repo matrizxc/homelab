@@ -1,29 +1,26 @@
 ---
 # docker-app — generic Docker Compose deployment role
 #
-# Deploys one or more Docker Compose projects based on the docker_app list
+# Deploys one or more Docker Compose projects based on the packages list
 # in infrastructure.yml for the current host.
 #
-# Each app entry has:
-#   name: unique name for this compose project on this host
-#   source: git | compose_url | homelab_template
-#   env: (optional) dict of environment variables written to .env
-#   volumes: (optional) list of host paths to ensure exist
+# Each package entry references packages/<name>/package.yml.
 
-- name: Validate docker_app block exists for {{ inventory_hostname }}
+- name: Validate packages block exists for {{ inventory_hostname }}
   assert:
     that:
       - infrastructure_config is defined
       - infrastructure_config.hosts is defined
       - inventory_hostname in infrastructure_config.hosts
-      - infrastructure_config.hosts[inventory_hostname].docker_app is defined
+      - infrastructure_config.hosts[inventory_hostname].packages is defined
     fail_msg: >
-      docker-app role requires a docker_app block in infrastructure.yml
+      docker-app role requires a packages block in infrastructure.yml
       for host '{{ inventory_hostname }}'
 
-- name: Set docker_app facts
+- name: Set package deployment facts
   set_fact:
-    _docker_apps: "{{ infrastructure_config.hosts[inventory_hostname].docker_app }}"
+    _docker_packages: "{{ infrastructure_config.hosts[inventory_hostname].packages }}"
+    _docker_package_dir: "{{ playbook_dir }}/../packages"
     _docker_socket_proxy_homepage_host: "{{ (infrastructure_config | homelab_homepage_hosts)[0] }}"
     _docker_socket_proxy_homepage_host_ip: >-
       {{
@@ -190,9 +187,9 @@
     driver: bridge
     state: present
 
-- name: Deploy docker apps
-  include_tasks: deploy_app.yml
-  loop: "{{ _docker_apps }}"
+- name: Deploy docker packages
+  include_tasks: deploy_package.yml
+  loop: "{{ _docker_packages }}"
   loop_control:
-    loop_var: _app
-    label: "{{ inventory_hostname }}/{{ _app.name }}"
+    loop_var: _package_ref
+    label: "{{ inventory_hostname }}/{{ _package_ref.name | default(_package_ref) }}"

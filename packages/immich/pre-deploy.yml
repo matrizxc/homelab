@@ -1,0 +1,7 @@
+---
+- name: "Render Immich OIDC config for {{ _app.name }}"
+  template:
+    src: "{{ _app.package_dir }}/immich-config.json.j2"
+    dest: "{{ docker_app_base_dir }}/{{ _app.name }}/immich-config.json"
+    mode: "0600"
+  when: immich_oidc_client_id | default('') | length > 0

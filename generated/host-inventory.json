@@ -130,6 +130,14 @@
       {
         "host": "/mnt/tank-nvme/pocket-id",
         "lxc": "/data/pocket-id"
+      },
+      {
+        "host": "/mnt/tank-nvme/technitium",
+        "lxc": "/opt/technitium/data"
+      },
+      {
+        "host": "/mnt/tank-nvme/traefik",
+        "lxc": "/opt/traefik/data"
       }
     ],
     "services": [

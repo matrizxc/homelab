@@ -162,14 +162,7 @@ def full_config() -> dict[str, Any]:
                     {"host": "/mnt/tank/immich", "lxc": "/data/immich"},
                     {"host": "/mnt/tank/media", "lxc": "/data/media"},
                 ],
-                "docker_app": [
-                    {
-                        "name": "immich",
-                        "source": "homelab_template",
-                        "compose_template": "apps/immich/docker-compose.yml.j2",
-                        "volumes": ["/data/immich/upload", "/data/immich/postgres"],
-                    }
-                ],
+                "packages": [{"name": "immich"}],
                 "services": {
                     "web": {
                         "port": 2283,

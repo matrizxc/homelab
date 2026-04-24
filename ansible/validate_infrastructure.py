@@ -102,7 +102,7 @@ def main() -> int:
         load_infrastructure_config(
             spec_path,
             discover_available_roles(ansible_dir),
-            ansible_dir / "roles" / "docker-app" / "templates",
+            packages_dir=ansible_dir.parent / "packages",
         )
     except InfrastructureValidationError as exc:
         print(f"ERROR: {exc}")

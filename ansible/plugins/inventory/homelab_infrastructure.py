@@ -64,19 +64,14 @@ class InventoryModule(BaseInventoryPlugin):
             )
 
         available_roles = self._discover_available_roles(base_dir)
-        docker_app_templates_dir = os.path.join(
-            base_dir, "roles", "docker-app", "templates"
-        )
         try:
             data = load_infrastructure_config(
                 infrastructure_file,
                 available_roles,
-                docker_app_templates_dir,
+                packages_dir=os.path.normpath(os.path.join(base_dir, "..", "packages")),
             )
             docker_hosts = [
-                hostname
-                for hostname, host in data["hosts"].items()
-                if bool(host.get("docker_app"))
+                hostname for hostname, host in data["hosts"].items() if bool(host.get("packages"))
             ]
             route_lock = (
                 load_docker_app_route_lock()
@@ -166,7 +161,7 @@ class InventoryModule(BaseInventoryPlugin):
             self.inventory.set_variable(
                 hostname,
                 "homelab_docker_app",
-                bool(host.get("docker_app")),
+                bool(host.get("packages")),
             )
 
         if proxmox_bastion_ip is None and guest_hosts_present:

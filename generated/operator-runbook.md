@@ -43,7 +43,9 @@ systemctl status <service>
 - `generated/host-inventory.json`
 - `generated/dns-proxy-map.json`
 - `generated/mount-storage-map.json`
+- `generated/package-catalog.json`
 - `generated/service-catalog.md`
+- `generated/package-catalog.md`
 - `generated/operator-runbook.md`
 
 These files are derived from `infrastructure.yml` and should not be edited manually.

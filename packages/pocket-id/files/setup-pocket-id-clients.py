@@ -3,23 +3,17 @@
 Setup script for Pocket ID OIDC clients.
 
 Reads client configuration from a local JSON file and applies it to the
-Pocket ID SQLite database.  This is idempotent: running it again updates
+Pocket ID SQLite database. This is idempotent: running it again updates
 existing clients in place.
-
-Usage (on the infra LXC):
-    python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
-
-The companion config file (setup-pocket-id-clients.json) lives next to this
-script and is the single source of truth for client metadata including
-launch URLs, callback URLs, PKCE settings, etc.
 """
 
-import json
-import sqlite3
 import datetime
+import json
 import pathlib
-import bcrypt
 import secrets
+import sqlite3
+
+import bcrypt
 
 DB_PATH = "/data/pocket-id/pocket-id.db"
 CONFIG_PATH = pathlib.Path(__file__).with_suffix(".json")
@@ -33,7 +27,7 @@ DEFAULT_CONFIG = {
             "callback_urls": ["https://opencloud.1110836.xyz/oidc-callback.html"],
             "launch_url": "https://opencloud.1110836.xyz",
             "is_public": True,
-            "pkce_enabled": True
+            "pkce_enabled": True,
         },
         {
             "id": "ad022846-a0fb-4b65-a891-ce2cd101aa1d",
@@ -41,7 +35,7 @@ DEFAULT_CONFIG = {
             "callback_urls": ["https://git.1110836.xyz/user/oauth2/pocket-id/callback"],
             "launch_url": "https://git.1110836.xyz",
             "is_public": False,
-            "pkce_enabled": False
+            "pkce_enabled": False,
         },
         {
             "id": "38060de1-be9d-43c8-9e5f-86a8efbebab4",
@@ -49,7 +43,7 @@ DEFAULT_CONFIG = {
             "callback_urls": ["https://pve.1110836.xyz"],
             "launch_url": "https://pve.1110836.xyz",
             "is_public": False,
-            "pkce_enabled": False
+            "pkce_enabled": False,
         },
         {
             "id": "98901e95-95f3-473c-bf0b-52d7ad320832",
@@ -57,8 +51,8 @@ DEFAULT_CONFIG = {
             "callback_urls": ["https://immich.1110836.xyz/auth/login"],
             "launch_url": "https://immich.1110836.xyz",
             "is_public": False,
-            "pkce_enabled": True
-        }
+            "pkce_enabled": True,
+        },
     ]
 }
 
@@ -78,21 +72,19 @@ def get_admin_user_id(conn: sqlite3.Connection) -> str:
     raise RuntimeError("No admin user found in Pocket ID database.")
 
 
-def upsert_client(conn: sqlite3.Connection, client: dict, admin_id: str):
+def upsert_client(conn: sqlite3.Connection, client: dict, admin_id: str) -> None:
     c = conn.cursor()
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    # Preserve existing secret hash if client already exists
     c.execute("SELECT secret FROM oidc_clients WHERE id = ?", (client["id"],))
     row = c.fetchone()
     if row and row[0]:
         secret_hash = row[0]
     else:
-        # Generate a new random secret and bcrypt-hash it
         raw_secret = secrets.token_urlsafe(32)
         secret_hash = bcrypt.hashpw(raw_secret.encode(), bcrypt.gensalt(rounds=10)).decode()
         print(f"  Generated new secret for {client['name']}: {raw_secret}")
-        print(f"  -> Add this to your Ansible vault as appropriate.")
+        print("  -> Add this to your Ansible vault as appropriate.")
 
     c.execute(
         """
@@ -124,7 +116,7 @@ def upsert_client(conn: sqlite3.Connection, client: dict, admin_id: str):
     print(f"  Upserted {client['name']} (launch_url={client.get('launch_url')})")
 
 
-def main():
+def main() -> None:
     print(f"Using database: {DB_PATH}")
     print(f"Using config:   {CONFIG_PATH}")
 

@@ -1,0 +1,19 @@
+---
+# deploy_package.yml — resolve a package into a Docker app spec, then deploy it.
+# Called from main.yml with loop_var: _package_ref
+
+- name: "Resolve package name for {{ _package_ref.name | default(_package_ref) }}"
+  set_fact:
+    _package_name: "{{ _package_ref.name | default(_package_ref) }}"
+    _package_root: "{{ _docker_package_dir }}/{{ _package_ref.name | default(_package_ref) }}"
+
+- name: "Load package values for {{ _package_name }}"
+  include_vars:
+    file: "{{ _package_root }}/values.yml"
+
+- name: "Resolve package app spec for {{ _package_name }}"
+  set_fact:
+    _app: "{{ _docker_package_dir | homelab_package_app_spec(_package_ref) }}"
+
+- name: "Deploy package {{ _package_name }}"
+  include_tasks: deploy_app.yml

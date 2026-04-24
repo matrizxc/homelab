@@ -1,0 +1,21 @@
+name: traefik
+runtime: docker-compose
+description: Traefik reverse proxy
+source:
+  type: homelab_template
+  repo_url: https://github.com/traefik/traefik
+compose_template: compose.yml.j2
+sso:
+  mode: none
+secrets:
+  - vault_cloudflare_api_token
+persistence:
+  - path: /opt/traefik/config
+    required: false
+    class: generated
+  - path: /opt/traefik/data
+    required: true
+volumes:
+  - /opt/traefik/config
+  - /opt/traefik/config/dynamic
+  - /opt/traefik/data

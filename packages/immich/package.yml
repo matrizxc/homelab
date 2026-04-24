@@ -1,0 +1,28 @@
+name: immich
+runtime: docker-compose
+description: Immich photo management
+source:
+  type: homelab_template
+  repo_url: https://github.com/immich-app/immich
+compose_template: compose.yml.j2
+discovery_service: immich-server
+homepage:
+  name: Immich
+  group: Media
+  icon: immich.png
+  description: Immich photo management
+sso:
+  mode: native_oidc
+  provider: pocket-id
+secrets:
+  - vault_immich_db_password
+  - vault_immich_oidc_client_id
+  - vault_immich_oidc_client_secret
+persistence:
+  - path: /data/immich/upload
+    required: true
+  - path: /data/immich/postgres
+    required: true
+volumes:
+  - /data/immich/upload
+  - /data/immich/postgres

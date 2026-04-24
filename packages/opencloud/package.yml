@@ -1,0 +1,29 @@
+name: opencloud
+runtime: docker-compose
+description: OpenCloud file sync
+source:
+  type: homelab_template
+  repo_url: https://github.com/opencloud-eu/opencloud-compose
+compose_template: compose.yml.j2
+homepage:
+  name: OpenCloud
+  group: Apps
+  icon: opencloud.png
+  description: OpenCloud file sync
+sso:
+  mode: native_oidc
+  provider: pocket-id
+secrets:
+  - vault_opencloud_admin_password
+  - vault_opencloud_oidc_client_id
+persistence:
+  - path: /data/opencloud/config
+    required: true
+  - path: /data/opencloud/data
+    required: true
+  - path: /data/opencloud/apps
+    required: true
+volumes:
+  - /data/opencloud/config
+  - /data/opencloud/data
+  - /data/opencloud/apps

@@ -1,0 +1,22 @@
+name: bifrost
+runtime: docker-compose
+description: AI gateway (OpenAI-compatible API)
+source:
+  type: homelab_template
+  repo_url: https://github.com/maximhq/bifrost
+compose_template: compose.yml.j2
+discovery_service: bifrost
+homepage:
+  name: Bifrost
+  group: AI
+  icon: bifrost.png
+  description: AI gateway (OpenAI-compatible API)
+sso:
+  mode: none
+persistence:
+  - path: /opt/bifrost/data
+    required: true
+volumes:
+  - path: /opt/bifrost/data
+    owner: "1000"
+    group: "1000"

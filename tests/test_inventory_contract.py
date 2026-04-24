@@ -25,7 +25,7 @@ def _load_config(spec_path: Path) -> dict:
     return load_infrastructure_config(
         spec_path,
         available_roles,
-        ansible_dir / "roles" / "docker-app" / "templates",
+        packages_dir=spec_path.parent / "packages",
     )
 
 

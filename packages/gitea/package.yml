@@ -1,0 +1,29 @@
+name: gitea
+runtime: docker-compose
+description: Self-hosted Git forge
+source:
+  type: homelab_template
+  repo_url: https://github.com/go-gitea/gitea
+compose_template: compose.yml.j2
+homepage:
+  name: Gitea
+  icon: gitea.png
+  description: Self-hosted Git forge
+sso:
+  mode: native_oidc
+  provider: pocket-id
+secrets:
+  - vault_gitea_db_password
+  - vault_gitea_oidc_client_id
+  - vault_gitea_oidc_client_secret
+persistence:
+  - path: /data/gitea/data
+    required: true
+  - path: /data/gitea/config
+    required: true
+  - path: /data/gitea/postgres
+    required: true
+volumes:
+  - /data/gitea/data
+  - /data/gitea/config
+  - /data/gitea/postgres

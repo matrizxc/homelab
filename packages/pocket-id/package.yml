@@ -1,0 +1,21 @@
+name: pocket-id
+runtime: docker-compose
+description: SSO / OIDC provider
+source:
+  type: homelab_template
+  repo_url: https://github.com/pocket-id/pocket-id
+compose_template: compose.yml.j2
+homepage:
+  name: Pocket ID
+  group: Infra
+  icon: pocket-id.png
+  description: SSO / OIDC provider
+sso:
+  mode: none
+secrets:
+  - vault_pocket_id_encryption_key
+persistence:
+  - path: /data/pocket-id
+    required: true
+volumes:
+  - /data/pocket-id

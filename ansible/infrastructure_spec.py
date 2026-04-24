@@ -6,6 +6,8 @@ from typing import Any
 
 import yaml
 
+from package_apps import PackageAppError, normalize_package_ref
+
 
 class InfrastructureValidationError(ValueError):
     """Raised when the declarative infrastructure spec is invalid."""
@@ -47,13 +49,13 @@ ALLOWED_HOST_KEYS = {
     "description",
     "disk",
     "dns_servers",
-    "docker_app",
     "guest_type",
     "gateway",
     "group",
     "interface_name",
     "ip",
     "mounts",
+    "packages",
     "nesting",
     "privileged",
     "ram",
@@ -84,32 +86,42 @@ ALLOWED_SERVICE_KEYS = {
 REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
 ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
-ALLOWED_DOCKER_APP_KEYS = {
-    "compose_flags",
-    "compose_path",
+ALLOWED_DOCKER_APP_VOLUME_KEYS = {"group", "mode", "owner", "path"}
+ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
+ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
+ALLOWED_PACKAGE_REF_KEYS = {"compose_flags", "discovery_service", "env", "name", "volumes"}
+ALLOWED_PACKAGE_METADATA_KEYS = {
     "compose_template",
-    "compose_url",
+    "description",
     "discovery_service",
     "env",
     "homepage",
     "name",
+    "persistence",
+    "runtime",
+    "secrets",
+    "source",
+    "sso",
+    "volumes",
+}
+ALLOWED_PACKAGE_SOURCE_KEYS = {
+    "compose_path",
+    "compose_url",
     "ref",
     "repo_url",
     "sha256",
-    "source",
-    "volumes",
+    "type",
 }
-ALLOWED_DOCKER_APP_VOLUME_KEYS = {"group", "mode", "owner", "path"}
-REQUIRED_DOCKER_APP_KEYS = {"name", "source"}
-ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
-ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
+ALLOWED_PACKAGE_SSO_KEYS = {"mode", "provider"}
+ALLOWED_PACKAGE_SSO_MODES = {"forward_auth", "native_oidc", "none"}
+ALLOWED_PACKAGE_PERSISTENCE_KEYS = {"class", "path", "required"}
 ALLOWED_GUEST_TYPES = {"lxc", "vm"}
 
 
 def load_infrastructure_config(
     path: str | Path,
     available_roles: set[str],
-    docker_app_templates_dir: str | Path | None = None,
+    packages_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     spec_path = Path(path)
     try:
@@ -125,7 +137,7 @@ def load_infrastructure_config(
         raw,
         str(spec_path),
         available_roles,
-        docker_app_templates_dir,
+        packages_dir,
     )
 
 
@@ -133,7 +145,7 @@ def validate_infrastructure_config(
     raw: Any,
     source_path: str,
     available_roles: set[str],
-    docker_app_templates_dir: str | Path | None = None,
+    packages_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     data = _expect_mapping(raw, source_path)
     _reject_unknown_keys(data, ALLOWED_TOP_LEVEL_KEYS, source_path)
@@ -153,9 +165,11 @@ def validate_infrastructure_config(
             f"{source_path}.gateway must be within {global_subnet}"
         )
 
-    templates_dir = None
-    if docker_app_templates_dir is not None:
-        templates_dir = Path(docker_app_templates_dir).resolve()
+    package_catalog_dir = None
+    if packages_dir is not None:
+        package_catalog_dir = Path(packages_dir).resolve()
+    else:
+        package_catalog_dir = Path(source_path).resolve().parent / "packages"
 
     hosts = _expect_mapping(data["hosts"], f"{source_path}.hosts")
     static_ips: dict[str, str] = {}
@@ -398,174 +412,34 @@ def validate_infrastructure_config(
                     mount_spec["lxc"], f"{mount_path}.lxc"
                 )
 
-        if "docker_app" in host:
+        if "packages" in host:
             if group == "proxmox_host":
                 raise InfrastructureValidationError(
-                    f"{host_path}.docker_app is not valid for proxmox_host entries"
+                    f"{host_path}.packages is not valid for proxmox_host entries"
                 )
             if guest_type == "vm":
                 raise InfrastructureValidationError(
-                    f"{host_path}.docker_app is not valid for VM hosts"
+                    f"{host_path}.packages is not valid for VM hosts"
                 )
             if ip_value == "dhcp":
                 raise InfrastructureValidationError(
-                    f"{host_path}.docker_app requires a static ip"
+                    f"{host_path}.packages requires a static ip"
                 )
-            docker_apps = host["docker_app"]
-            if not isinstance(docker_apps, list):
+            if package_catalog_dir is None:
                 raise InfrastructureValidationError(
-                    f"{host_path}.docker_app must be a list"
+                    f"{host_path}.packages requires a package catalog directory"
                 )
-            if not docker_apps:
-                raise InfrastructureValidationError(
-                    f"{host_path}.docker_app must not be empty"
-                )
-            seen_app_names: set[str] = set()
-            for app_index, app in enumerate(docker_apps):
-                app_path = f"{host_path}.docker_app[{app_index}]"
-                app_spec = _expect_mapping(app, app_path)
-                _reject_unknown_keys(app_spec, ALLOWED_DOCKER_APP_KEYS, app_path)
-                _require_keys(app_spec, REQUIRED_DOCKER_APP_KEYS, app_path)
-
-                app_name = _require_non_empty_string(
-                    app_spec["name"], f"{app_path}.name"
-                )
-                app_spec["name"] = app_name
-                if app_name in seen_app_names:
-                    raise InfrastructureValidationError(
-                        f"{app_path}.name '{app_name}' duplicates another app on this host"
-                    )
-                seen_app_names.add(app_name)
-
-                source = _require_non_empty_string(
-                    app_spec["source"], f"{app_path}.source"
-                )
-                app_spec["source"] = source
-                if source not in ALLOWED_DOCKER_APP_SOURCES:
-                    raise InfrastructureValidationError(
-                        f"{app_path}.source must be one of "
-                        f"{', '.join(sorted(ALLOWED_DOCKER_APP_SOURCES))}"
-                    )
-
-                if "repo_url" in app_spec:
-                    repo_url = _require_non_empty_string(
-                        app_spec["repo_url"], f"{app_path}.repo_url"
-                    )
-                    app_spec["repo_url"] = repo_url
-                    if not (
-                        repo_url.startswith("https://")
-                        or repo_url.startswith("ssh://")
-                        or repo_url.startswith("git@")
-                    ):
-                        raise InfrastructureValidationError(
-                            f"{app_path}.repo_url must be an https://, ssh://, or git@ URL"
-                        )
-
-                if source == "git":
-                    _require_keys(
-                        app_spec,
-                        {"ref", "repo_url"},
-                        app_path,
-                    )
-                    if "compose_path" in app_spec:
-                        app_spec["compose_path"] = _validate_relative_compose_path(
-                            _require_non_empty_string(
-                                app_spec["compose_path"], f"{app_path}.compose_path"
-                            ),
-                            f"{app_path}.compose_path",
-                        )
-                    app_spec["ref"] = _require_non_empty_string(
-                        app_spec["ref"], f"{app_path}.ref"
-                    )
-                    _reject_source_conflicts(
-                        app_spec,
-                        {"compose_template", "compose_url", "sha256"},
-                        app_path,
-                    )
-
-                if source == "compose_url":
-                    _require_keys(app_spec, {"compose_url", "sha256"}, app_path)
-                    compose_url = _require_non_empty_string(
-                        app_spec["compose_url"], f"{app_path}.compose_url"
-                    )
-                    app_spec["compose_url"] = compose_url
-                    if not compose_url.startswith("https://"):
-                        raise InfrastructureValidationError(
-                            f"{app_path}.compose_url must be a full HTTPS URL"
-                        )
-                    app_spec["sha256"] = _validate_sha256(
-                        app_spec["sha256"], f"{app_path}.sha256"
-                    )
-                    _reject_source_conflicts(
-                        app_spec,
-                        {"compose_path", "compose_template", "ref"},
-                        app_path,
-                    )
-
-                if source == "homelab_template":
-                    _require_keys(app_spec, {"compose_template"}, app_path)
-                    compose_template = _require_non_empty_string(
-                        app_spec["compose_template"], f"{app_path}.compose_template"
-                    )
-                    app_spec["compose_template"] = compose_template
-                    if templates_dir is not None:
-                        _validate_relative_template_path(
-                            compose_template,
-                            templates_dir,
-                            f"{app_path}.compose_template",
-                        )
-                    _reject_source_conflicts(
-                        app_spec,
-                        {"compose_path", "compose_url", "ref", "sha256"},
-                        app_path,
-                    )
-
-                if "env" in app_spec:
-                    env = app_spec["env"]
-                    if not isinstance(env, dict):
-                        raise InfrastructureValidationError(
-                            f"{app_path}.env must be a mapping"
-                        )
-                    for env_key in env:
-                        if not isinstance(env_key, str) or not env_key.strip():
-                            raise InfrastructureValidationError(
-                                f"{app_path}.env keys must be non-empty strings"
-                            )
-                    for env_key, env_value in env.items():
-                        _validate_env_value(
-                            env_value,
-                            f"{app_path}.env.{env_key}",
-                        )
-
-                if "volumes" in app_spec:
-                    app_spec["volumes"] = _validate_docker_app_volumes(
-                        app_spec["volumes"], f"{app_path}.volumes"
-                    )
-
-                if "compose_flags" in app_spec:
-                    app_spec["compose_flags"] = _require_non_empty_string(
-                        app_spec["compose_flags"], f"{app_path}.compose_flags"
-                    )
-
-                if "discovery_service" in app_spec:
-                    app_spec["discovery_service"] = _require_non_empty_string(
-                        app_spec["discovery_service"],
-                        f"{app_path}.discovery_service",
-                    )
-
-                if "homepage" in app_spec:
-                    homepage_config = _expect_mapping(
-                        app_spec["homepage"], f"{app_path}.homepage"
-                    )
-                    _reject_unknown_keys(
-                        homepage_config,
-                        ALLOWED_DOCKER_APP_HOMEPAGE_KEYS,
-                        f"{app_path}.homepage",
-                    )
-                    for field_name, field_value in homepage_config.items():
-                        homepage_config[field_name] = _require_non_empty_string(
-                            field_value, f"{app_path}.homepage.{field_name}"
-                        )
+            host["packages"] = _validate_host_packages(
+                host["packages"],
+                host_path,
+                package_catalog_dir,
+            )
+            _validate_required_package_persistence(
+                host["packages"],
+                host.get("mounts", []),
+                host_path,
+                package_catalog_dir,
+            )
 
         services = host["services"]
         if not isinstance(services, dict):
@@ -664,9 +538,7 @@ def validate_infrastructure_config(
             f"found {len(proxmox_hosts)} ({', '.join(proxmox_hosts)})"
         )
 
-    docker_hosts = [
-        hostname for hostname, host in hosts.items() if bool(host.get("docker_app"))
-    ]
+    docker_hosts = [hostname for hostname, host in hosts.items() if bool(host.get("packages"))]
     if docker_hosts:
         homepage_hosts = sorted(
             hostname
@@ -674,7 +546,7 @@ def validate_infrastructure_config(
             if "homepage" in roles
             or any(
                 isinstance(app, dict) and app.get("name") == "homepage"
-                for app in hosts[hostname].get("docker_app", [])
+                for app in hosts[hostname].get("packages", [])
             )
         )
         if len(homepage_hosts) != 1:
@@ -834,7 +706,7 @@ def _validate_string_list(value: Any, context: str) -> list[str]:
     ]
 
 
-def _validate_docker_app_volumes(value: Any, context: str) -> list[Any]:
+def _validate_app_volumes(value: Any, context: str) -> list[Any]:
     if not isinstance(value, list):
         raise InfrastructureValidationError(f"{context} must be a list")
     validated = []
@@ -862,6 +734,262 @@ def _validate_docker_app_volumes(value: Any, context: str) -> list[Any]:
                 f"keys {', '.join(sorted(ALLOWED_DOCKER_APP_VOLUME_KEYS))}"
             )
     return validated
+
+
+def _validate_host_packages(
+    value: Any,
+    host_path: str,
+    packages_dir: Path,
+) -> list[dict[str, Any]]:
+    context = f"{host_path}.packages"
+    if not isinstance(value, list):
+        raise InfrastructureValidationError(f"{context} must be a list")
+    if not value:
+        raise InfrastructureValidationError(f"{context} must not be empty")
+
+    validated = []
+    seen_names: set[str] = set()
+    for index, raw_ref in enumerate(value):
+        ref_path = f"{context}[{index}]"
+        try:
+            package_ref = normalize_package_ref(raw_ref, ref_path)
+        except PackageAppError as exc:
+            raise InfrastructureValidationError(str(exc)) from exc
+        _reject_unknown_keys(package_ref, ALLOWED_PACKAGE_REF_KEYS, ref_path)
+
+        package_name = package_ref["name"]
+        if package_name in seen_names:
+            raise InfrastructureValidationError(
+                f"{ref_path}.name '{package_name}' duplicates another package on this host"
+            )
+        seen_names.add(package_name)
+
+        package_root = packages_dir / package_name
+        metadata_path = package_root / "package.yml"
+        values_path = package_root / "values.yml"
+        if not metadata_path.is_file():
+            raise InfrastructureValidationError(
+                f"{ref_path}.name references missing package '{package_name}'"
+            )
+        if not values_path.is_file():
+            raise InfrastructureValidationError(
+                f"{ref_path}.name package '{package_name}' is missing values.yml"
+            )
+
+        metadata = _load_package_metadata(metadata_path)
+        _validate_package_metadata(metadata, metadata_path, package_name, package_root)
+
+        if "env" in package_ref:
+            env = package_ref["env"]
+            if not isinstance(env, dict):
+                raise InfrastructureValidationError(f"{ref_path}.env must be a mapping")
+            for env_key, env_value in env.items():
+                if not isinstance(env_key, str) or not env_key.strip():
+                    raise InfrastructureValidationError(
+                        f"{ref_path}.env keys must be non-empty strings"
+                    )
+                _validate_env_value(env_value, f"{ref_path}.env.{env_key}")
+
+        if "volumes" in package_ref:
+            package_ref["volumes"] = _validate_app_volumes(
+                package_ref["volumes"], f"{ref_path}.volumes"
+            )
+        if "compose_flags" in package_ref:
+            package_ref["compose_flags"] = _require_non_empty_string(
+                package_ref["compose_flags"], f"{ref_path}.compose_flags"
+            )
+        if "discovery_service" in package_ref:
+            package_ref["discovery_service"] = _require_non_empty_string(
+                package_ref["discovery_service"], f"{ref_path}.discovery_service"
+            )
+
+        validated.append(package_ref)
+    return validated
+
+
+def _load_package_metadata(path: Path) -> dict[str, Any]:
+    try:
+        metadata = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise InfrastructureValidationError(f"{path} is not valid YAML: {exc}") from exc
+    return _expect_mapping(metadata, str(path))
+
+
+def _validate_package_metadata(
+    metadata: dict[str, Any],
+    metadata_path: Path,
+    package_name: str,
+    package_root: Path,
+) -> None:
+    context = str(metadata_path)
+    _reject_unknown_keys(metadata, ALLOWED_PACKAGE_METADATA_KEYS, context)
+    _require_keys(metadata, {"description", "name", "runtime", "source"}, context)
+
+    declared_name = _require_non_empty_string(metadata["name"], f"{context}.name")
+    if declared_name != package_name:
+        raise InfrastructureValidationError(
+            f"{context}.name must be '{package_name}', got '{declared_name}'"
+        )
+    runtime = _require_non_empty_string(metadata["runtime"], f"{context}.runtime")
+    if runtime != "docker-compose":
+        raise InfrastructureValidationError(f"{context}.runtime must be docker-compose")
+    metadata["description"] = _require_non_empty_string(
+        metadata["description"], f"{context}.description"
+    )
+
+    source = _expect_mapping(metadata["source"], f"{context}.source")
+    _reject_unknown_keys(source, ALLOWED_PACKAGE_SOURCE_KEYS, f"{context}.source")
+    _require_keys(source, {"type"}, f"{context}.source")
+    source_type = _require_non_empty_string(source["type"], f"{context}.source.type")
+    if source_type not in ALLOWED_DOCKER_APP_SOURCES:
+        raise InfrastructureValidationError(
+            f"{context}.source.type must be one of {', '.join(sorted(ALLOWED_DOCKER_APP_SOURCES))}"
+        )
+    if "repo_url" in source:
+        repo_url = _require_non_empty_string(source["repo_url"], f"{context}.source.repo_url")
+        if not (
+            repo_url.startswith("https://")
+            or repo_url.startswith("ssh://")
+            or repo_url.startswith("git@")
+        ):
+            raise InfrastructureValidationError(
+                f"{context}.source.repo_url must be an https://, ssh://, or git@ URL"
+            )
+
+    if source_type == "homelab_template":
+        compose_template = _require_non_empty_string(
+            metadata.get("compose_template", "compose.yml.j2"),
+            f"{context}.compose_template",
+        )
+        _validate_relative_package_path(
+            compose_template,
+            package_root,
+            f"{context}.compose_template",
+        )
+        _reject_source_conflicts(source, {"compose_path", "compose_url", "ref", "sha256"}, f"{context}.source")
+    elif source_type == "git":
+        _require_keys(source, {"ref", "repo_url"}, f"{context}.source")
+        source["ref"] = _require_non_empty_string(source["ref"], f"{context}.source.ref")
+        if "compose_path" in source:
+            _validate_relative_compose_path(
+                _require_non_empty_string(source["compose_path"], f"{context}.source.compose_path"),
+                f"{context}.source.compose_path",
+            )
+        _reject_source_conflicts(source, {"compose_url", "sha256"}, f"{context}.source")
+    elif source_type == "compose_url":
+        _require_keys(source, {"compose_url", "sha256"}, f"{context}.source")
+        compose_url = _require_non_empty_string(source["compose_url"], f"{context}.source.compose_url")
+        if not compose_url.startswith("https://"):
+            raise InfrastructureValidationError(
+                f"{context}.source.compose_url must be a full HTTPS URL"
+            )
+        _validate_sha256(source["sha256"], f"{context}.source.sha256")
+        _reject_source_conflicts(source, {"compose_path", "ref"}, f"{context}.source")
+
+    if "homepage" in metadata:
+        homepage_config = _expect_mapping(metadata["homepage"], f"{context}.homepage")
+        _reject_unknown_keys(
+            homepage_config,
+            ALLOWED_DOCKER_APP_HOMEPAGE_KEYS,
+            f"{context}.homepage",
+        )
+        for field_name, field_value in homepage_config.items():
+            homepage_config[field_name] = _require_non_empty_string(
+                field_value, f"{context}.homepage.{field_name}"
+            )
+
+    if "sso" in metadata:
+        sso = _expect_mapping(metadata["sso"], f"{context}.sso")
+        _reject_unknown_keys(sso, ALLOWED_PACKAGE_SSO_KEYS, f"{context}.sso")
+        _require_keys(sso, {"mode"}, f"{context}.sso")
+        mode = _require_non_empty_string(sso["mode"], f"{context}.sso.mode")
+        if mode not in ALLOWED_PACKAGE_SSO_MODES:
+            raise InfrastructureValidationError(
+                f"{context}.sso.mode must be one of {', '.join(sorted(ALLOWED_PACKAGE_SSO_MODES))}"
+            )
+        if mode != "none":
+            sso["provider"] = _require_non_empty_string(
+                sso.get("provider"), f"{context}.sso.provider"
+            )
+
+    if "secrets" in metadata:
+        metadata["secrets"] = _validate_string_list(metadata["secrets"], f"{context}.secrets")
+
+    if "persistence" in metadata:
+        _validate_package_persistence(metadata["persistence"], f"{context}.persistence")
+
+    if "volumes" in metadata:
+        metadata["volumes"] = _validate_app_volumes(
+            metadata["volumes"], f"{context}.volumes"
+        )
+    if "env" in metadata:
+        env = metadata["env"]
+        if not isinstance(env, dict):
+            raise InfrastructureValidationError(f"{context}.env must be a mapping")
+        for env_key, env_value in env.items():
+            if not isinstance(env_key, str) or not env_key.strip():
+                raise InfrastructureValidationError(
+                    f"{context}.env keys must be non-empty strings"
+                )
+            _validate_env_value(env_value, f"{context}.env.{env_key}")
+
+
+def _validate_package_persistence(value: Any, context: str) -> None:
+    if not isinstance(value, list):
+        raise InfrastructureValidationError(f"{context} must be a list")
+    for index, item in enumerate(value):
+        item_path = f"{context}[{index}]"
+        spec = _expect_mapping(item, item_path)
+        _reject_unknown_keys(spec, ALLOWED_PACKAGE_PERSISTENCE_KEYS, item_path)
+        _require_keys(spec, {"path"}, item_path)
+        spec["path"] = _require_non_empty_string(spec["path"], f"{item_path}.path")
+        if "required" in spec:
+            spec["required"] = _validate_bool(spec["required"], f"{item_path}.required")
+        if "class" in spec:
+            spec["class"] = _require_non_empty_string(spec["class"], f"{item_path}.class")
+
+
+def _validate_required_package_persistence(
+    package_refs: list[dict[str, Any]],
+    mounts: Any,
+    host_path: str,
+    packages_dir: Path,
+) -> None:
+    mount_paths = []
+    if isinstance(mounts, list):
+        for mount in mounts:
+            if isinstance(mount, dict) and isinstance(mount.get("lxc"), str):
+                mount_paths.append(mount["lxc"].rstrip("/"))
+
+    for package_ref in package_refs:
+        package_name = str(package_ref["name"])
+        metadata = _load_package_metadata(packages_dir / package_name / "package.yml")
+        for index, persistence in enumerate(metadata.get("persistence", [])):
+            if not isinstance(persistence, dict):
+                continue
+            if not bool(persistence.get("required", False)):
+                continue
+            path = str(persistence.get("path", "")).rstrip("/")
+            if any(path == mount_path or path.startswith(f"{mount_path}/") for mount_path in mount_paths):
+                continue
+            raise InfrastructureValidationError(
+                f"{host_path}.packages[{package_name}].persistence[{index}] requires '{path}' "
+                "to be backed by a host mount"
+            )
+
+
+def _validate_relative_package_path(value: str, package_root: Path, context: str) -> Path:
+    relative_path = Path(value)
+    if relative_path.is_absolute() or any(part == ".." for part in relative_path.parts):
+        raise InfrastructureValidationError(f"{context} must stay within {package_root}")
+    resolved = (package_root / relative_path).resolve()
+    try:
+        resolved.relative_to(package_root.resolve())
+    except ValueError as exc:
+        raise InfrastructureValidationError(f"{context} must stay within {package_root}") from exc
+    if not resolved.is_file():
+        raise InfrastructureValidationError(f"{context} references missing file '{value}'")
+    return resolved
 
 
 def _validate_env_value(value: Any, context: str) -> Any:

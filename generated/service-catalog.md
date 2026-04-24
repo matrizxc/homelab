@@ -11,10 +11,10 @@
 | infra | dns | dns | 53 | direct | infra.internal:53/udp<br>infra.internal:53/tcp |
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
-| ai | bifrost | http | 8080 | docker-app | https://ai.<public-domain-from-vault> |
-| gitea | gitea | http | 3000 | docker-app | https://git.<public-domain-from-vault> |
-| immich | immich | http | 2283 | docker-app | https://immich.<public-domain-from-vault> |
-| infra | homepage | http | 3000 | docker-app | https://home.<public-domain-from-vault> |
-| infra | pocket-id | http | 1411 | docker-app | https://auth.<public-domain-from-vault> |
-| infra | technitium | http | 5380 | docker-app | https://dns.<public-domain-from-vault> |
-| opencloud | opencloud | http | 9200 | docker-app | https://opencloud.<public-domain-from-vault> |
+| ai | bifrost | http | 8080 | package | https://ai.<public-domain-from-vault> |
+| gitea | gitea | http | 3000 | package | https://git.<public-domain-from-vault> |
+| immich | immich | http | 2283 | package | https://immich.<public-domain-from-vault> |
+| infra | homepage | http | 3000 | package | https://home.<public-domain-from-vault> |
+| infra | pocket-id | http | 1411 | package | https://auth.<public-domain-from-vault> |
+| infra | technitium | http | 5380 | package | https://dns.<public-domain-from-vault> |
+| opencloud | opencloud | http | 9200 | package | https://opencloud.<public-domain-from-vault> |

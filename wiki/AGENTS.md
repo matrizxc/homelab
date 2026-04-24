@@ -4,12 +4,13 @@ This repo is designed so an agent can manage the homelab from one canonical mode
 
 ## Authoritative Inputs
 
-- `infrastructure.yml` is the infrastructure source of truth for hosts, services, ports, mounts, Docker app declarations, and Homepage bookmarks.
+- `infrastructure.yml` is the infrastructure source of truth for hosts, services, ports, mounts, package assignments, and Homepage bookmarks.
+- `packages/` is the app package catalog. Each package declares source, SSO mode, secrets, persistence, values, and Compose templates.
 - `PASS_PLAN.md` is the canonical phased roadmap; when a user says “continue from pass N”, start there instead of re-deriving the plan.
 - `ansible/infrastructure_spec.py` is the canonical validator for that model.
 - `ansible/infrastructure_helpers.py` is the canonical helper layer for service URLs, proxy hostnames, DNS alias targets, Homepage bookmark resolution, and current-host service/mount access.
-- Service-specific roles and Docker app templates resolve host-local spec data from `inventory_hostname`; do not reintroduce fixed host-name lookups like `hosts.infra` into those consumers.
-- Role-specific templates and runtime logic live under `ansible/roles/`; compose definitions for Docker apps live under `ansible/roles/docker-app/templates/apps/`.
+- Service-specific roles and package Compose templates resolve host-local spec data from `inventory_hostname`; do not reintroduce fixed host-name lookups like `hosts.infra` into those consumers.
+- Role-specific templates and runtime logic live under `ansible/roles/`; Compose definitions for packaged apps live under `packages/<name>/`.
 
 ## Validation Workflow
 
@@ -50,7 +51,9 @@ Generated operator and agent artifacts live under `generated/`:
 - `host-inventory.json`
 - `dns-proxy-map.json`
 - `mount-storage-map.json`
+- `package-catalog.json`
 - `service-catalog.md`
+- `package-catalog.md`
 - `operator-runbook.md`
 
-These files are derived from `infrastructure.yml` and should not be edited manually.
+These files are derived from `infrastructure.yml` and `packages/` and should not be edited manually.

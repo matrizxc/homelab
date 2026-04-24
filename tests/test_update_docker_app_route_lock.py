@@ -152,14 +152,7 @@ def test_validate_lock_data_requires_discovery_service_for_multi_route_app():
         "hosts": {
             "infra": {
                 "ansible_roles": ["homepage"],
-                "docker_app": [
-                    {
-                        "name": "stack",
-                        "source": "git",
-                        "repo_url": "https://example.com/stack.git",
-                        "ref": "main",
-                    }
-                ],
+                "packages": [{"name": "gitea"}],
                 "services": {},
             }
         }
@@ -169,11 +162,9 @@ def test_validate_lock_data_requires_discovery_service_for_multi_route_app():
         "apps": [
             {
                 "host": "infra",
-                "app": "stack",
-                "source": "git",
-                "repo_url": "https://example.com/stack.git",
-                "ref": "main",
-                "compose_path": "compose.yml",
+                "app": "gitea",
+                "source": "homelab_template",
+                "compose_template": "packages/gitea/compose.yml.j2",
                 "compose_services": ["api", "frontend"],
                 "routes": [
                     {
@@ -210,14 +201,7 @@ def test_validate_lock_data_accepts_single_route_without_discovery_service():
         "hosts": {
             "infra": {
                 "ansible_roles": ["homepage"],
-                "docker_app": [
-                    {
-                        "name": "stack",
-                        "source": "git",
-                        "repo_url": "https://example.com/stack.git",
-                        "ref": "main",
-                    }
-                ],
+                "packages": [{"name": "gitea"}],
                 "services": {},
             }
         }
@@ -227,11 +211,9 @@ def test_validate_lock_data_accepts_single_route_without_discovery_service():
         "apps": [
             {
                 "host": "infra",
-                "app": "stack",
-                "source": "git",
-                "repo_url": "https://example.com/stack.git",
-                "ref": "main",
-                "compose_path": "compose.yml",
+                "app": "gitea",
+                "source": "homelab_template",
+                "compose_template": "packages/gitea/compose.yml.j2",
                 "compose_services": ["app", "db"],
                 "routes": [
                     {
@@ -257,14 +239,7 @@ def test_validate_lock_data_accepts_homepage_role_as_string():
         "hosts": {
             "infra": {
                 "ansible_roles": "homepage",
-                "docker_app": [
-                    {
-                        "name": "stack",
-                        "source": "git",
-                        "repo_url": "https://example.com/stack.git",
-                        "ref": "main",
-                    }
-                ],
+                "packages": [{"name": "gitea"}],
                 "services": {},
             }
         }
@@ -274,11 +249,9 @@ def test_validate_lock_data_accepts_homepage_role_as_string():
         "apps": [
             {
                 "host": "infra",
-                "app": "stack",
-                "source": "git",
-                "repo_url": "https://example.com/stack.git",
-                "ref": "main",
-                "compose_path": "compose.yml",
+                "app": "gitea",
+                "source": "homelab_template",
+                "compose_template": "packages/gitea/compose.yml.j2",
                 "compose_services": ["app", "db"],
                 "routes": [
                     {
@@ -304,7 +277,7 @@ def test_validate_lock_data_rejects_ambiguous_homepage_hosts():
         "hosts": {
             "infra-a": {
                 "ansible_roles": ["homepage"],
-                "docker_app": [{"name": "app", "source": "compose_url"}],
+                "packages": [{"name": "gitea"}],
                 "services": {},
             },
             "infra-b": {
