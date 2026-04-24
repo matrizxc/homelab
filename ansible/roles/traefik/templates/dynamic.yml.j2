@@ -10,6 +10,15 @@ HostRegexp(`(?i)^{{ host | replace('.', '\\.') }}(:[0-9]+)?$`){% if not loop.las
 {%- endfor -%}
 {%- endmacro %}
 
+{% set forward_auth = namespace(host='') %}
+{% for hostname, host in infrastructure_config.hosts.items() %}
+{% for package in host.packages | default([]) %}
+{% if package.name == 'oauth2-proxy' %}
+{% set forward_auth.host = hostname %}
+{% endif %}
+{% endfor %}
+{% endfor %}
+
 http:
   routers:
 {% for hostname, host in infrastructure_config.hosts.items() %}
@@ -69,6 +78,11 @@ http:
         - {{ entrypoint }}
 {% endfor %}
       service: {{ route_name }}
+{% if route.sso_mode | default('none') == 'forward_auth' %}
+      middlewares:
+        - pocket-id-forward-auth
+        - pocket-id-forward-auth-errors
+{% endif %}
 {% if route.tls %}
       tls:
         certResolver: cloudflare
@@ -82,6 +96,11 @@ http:
         - {{ entrypoint }}
 {% endfor %}
       service: {{ route_name }}
+{% if route.sso_mode | default('none') == 'forward_auth' %}
+      middlewares:
+        - pocket-id-forward-auth
+        - pocket-id-forward-auth-errors
+{% endif %}
 {% if route.tls %}
       tls: {}
 {% endif %}
@@ -110,6 +129,24 @@ http:
         servers:
           - url: "http://{{ infrastructure_config.hosts[route.host].ip }}:{{ route.published_port }}"
 {% endfor %}
+{% if forward_auth.host %}
+  middlewares:
+    pocket-id-forward-auth:
+      forwardAuth:
+        address: "http://{{ infrastructure_config.hosts[forward_auth.host].ip }}:4180/oauth2/auth"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - Authorization
+          - X-Auth-Request-Email
+          - X-Auth-Request-Preferred-Username
+          - X-Auth-Request-User
+    pocket-id-forward-auth-errors:
+      errors:
+        status:
+          - "401-403"
+        service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+        query: "/oauth2/sign_in?rd={url}"
+{% endif %}
   serversTransports:
     proxmox-ca:
       rootCAs:

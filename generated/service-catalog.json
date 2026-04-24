@@ -171,6 +171,24 @@
     ]
   },
   {
+    "backend_port": 4180,
+    "compose_service": "oauth2-proxy",
+    "description": "Package route for oauth2-proxy",
+    "group": "infra",
+    "host": "infra",
+    "port": 4180,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "oauth.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "oauth2-proxy",
+    "service": "oauth2-proxy",
+    "tls": "dns",
+    "urls": [
+      "https://oauth.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 1411,
     "compose_service": "pocket-id",
     "description": "Package route for pocket-id",

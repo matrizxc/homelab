@@ -36,7 +36,16 @@ source:
 compose_template: compose.yml.j2
 sso:
   mode: none
+secrets: []
+persistence: []
 """
+    else:
+        if "sso:" not in package_yml:
+            package_yml += "\nsso:\n  mode: none\n"
+        if "secrets:" not in package_yml:
+            package_yml += "\nsecrets: []\n"
+        if "persistence:" not in package_yml:
+            package_yml += "\npersistence: []\n"
     (package_dir / "package.yml").write_text(package_yml, encoding="utf-8")
     (package_dir / "values.yml").write_text("{}\n", encoding="utf-8")
     (package_dir / "compose.yml.j2").write_text(compose_text, encoding="utf-8")

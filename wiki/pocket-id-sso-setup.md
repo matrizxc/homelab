@@ -32,6 +32,7 @@ Traefik routes `auth.1110836.xyz` to Pocket ID on port 1411. The route is define
 | Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | `https://immich.1110836.xyz` | No | Yes |
 | Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | `https://git.1110836.xyz` | No | No |
 | Proxmox VE | `vault_proxmox_oidc_client_id` | `https://pve.1110836.xyz` | `https://pve.1110836.xyz` | No | No |
+| OAuth2 Proxy | `vault_oauth2_proxy_client_id` | `https://oauth.1110836.xyz/oauth2/callback` | `https://oauth.1110836.xyz` | No | No |
 
 ### Re-creating clients (e.g. after LXC rebuild)
 
@@ -121,6 +122,9 @@ vault_gitea_oidc_client_id: "ad022846-a0fb-4b65-a891-ce2cd101aa1d"
 vault_gitea_oidc_client_secret: "<encrypted>"
 vault_proxmox_oidc_client_id: "<oidc-client-id>"
 vault_proxmox_oidc_client_secret: "<encrypted>"
+vault_oauth2_proxy_client_id: "<oidc-client-id>"
+vault_oauth2_proxy_client_secret: "<encrypted>"
+vault_oauth2_proxy_cookie_secret: "<base64-secret>"
 ```
 
 Mapped in `ansible/group_vars/all/vars.yml`:
@@ -132,6 +136,9 @@ gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id }}"
 gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret }}"
 proxmox_oidc_client_id: "{{ vault_proxmox_oidc_client_id | default('') }}"
 proxmox_oidc_client_secret: "{{ vault_proxmox_oidc_client_secret | default('') }}"
+oauth2_proxy_client_id: "{{ vault_oauth2_proxy_client_id | default('') }}"
+oauth2_proxy_client_secret: "{{ vault_oauth2_proxy_client_secret | default('') }}"
+oauth2_proxy_cookie_secret: "{{ vault_oauth2_proxy_cookie_secret | default('') }}"
 ```
 
 ## Troubleshooting

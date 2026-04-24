@@ -79,6 +79,8 @@ def lock_entry_identity(
         "app": str(app_spec["name"]),
         "source": str(app_spec["source"]),
     }
+    if isinstance(app_spec.get("sso"), Mapping):
+        identity["sso"] = dict(app_spec["sso"])
     if app_spec["source"] == "git":
         identity["repo_url"] = str(app_spec["repo_url"])
         identity["ref"] = str(app_spec["ref"])
@@ -107,6 +109,9 @@ def app_lock_entry(
 def docker_app_route_entries(lock_data: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     entries: list[Mapping[str, Any]] = []
     for app in lock_data.get("apps", []):
+        sso = app.get("sso", {})
+        if not isinstance(sso, Mapping):
+            sso = {}
         for route in app.get("routes", []):
             entries.append(
                 {
@@ -120,6 +125,8 @@ def docker_app_route_entries(lock_data: Mapping[str, Any]) -> list[Mapping[str, 
                     "published_port": route["published_port"],
                     "hostnames": route["hostnames"],
                     "entrypoints": route["entrypoints"],
+                    "sso_mode": str(sso.get("mode", "none")),
+                    "sso_provider": sso.get("provider"),
                     "tls": bool(route.get("tls", False)),
                 }
             )

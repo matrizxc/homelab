@@ -13,6 +13,7 @@ homepage:
   description: AI gateway (OpenAI-compatible API)
 sso:
   mode: none
+secrets: []
 persistence:
   - path: /opt/bifrost/data
     required: true

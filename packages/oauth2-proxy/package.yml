@@ -1,0 +1,21 @@
+name: oauth2-proxy
+runtime: docker-compose
+description: Forward-auth gateway for apps without native OIDC
+source:
+  type: homelab_template
+  repo_url: https://github.com/oauth2-proxy/oauth2-proxy
+compose_template: compose.yml.j2
+discovery_service: oauth2-proxy
+homepage:
+  name: OAuth2 Proxy
+  group: Infra
+  icon: oauth2-proxy.png
+  description: Forward-auth gateway for Pocket ID
+sso:
+  mode: none
+secrets:
+  - vault_oauth2_proxy_client_id
+  - vault_oauth2_proxy_client_secret
+  - vault_oauth2_proxy_cookie_secret
+persistence: []
+volumes: []

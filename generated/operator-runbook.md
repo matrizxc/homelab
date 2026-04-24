@@ -6,7 +6,7 @@
 
 - Managed hosts: 10
 - Declared services: 7
-- Package routes: 7
+- Package routes: 8
 - Homepage bookmarks: 1
 - Package hosts: ai, gitea, immich, infra, opencloud
 

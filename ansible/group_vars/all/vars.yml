@@ -19,6 +19,9 @@ cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
 homepage_proxmox_token: "{{ vault_homepage_proxmox_token }}"
 homepage_proxmox_secret: "{{ vault_homepage_proxmox_secret }}"
 tailscale_auth_key: "{{ vault_tailscale_auth_key | default('') }}"
+oauth2_proxy_client_id: "{{ vault_oauth2_proxy_client_id | default('') }}"
+oauth2_proxy_client_secret: "{{ vault_oauth2_proxy_client_secret | default('') }}"
+oauth2_proxy_cookie_secret: "{{ vault_oauth2_proxy_cookie_secret | default('') }}"
 
 # Docker app lifecycle
 docker_app_post_roles:

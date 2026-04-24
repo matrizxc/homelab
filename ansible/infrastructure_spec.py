@@ -554,6 +554,7 @@ def validate_infrastructure_config(
                 "Docker discovery requires exactly one Homepage host; "
                 f"found {len(homepage_hosts)} ({', '.join(homepage_hosts) or 'none'})"
             )
+        _validate_forward_auth_gateway(hosts, package_catalog_dir, source_path)
 
     if "homepage" in data:
         homepage = _expect_mapping(data["homepage"], f"{source_path}.homepage")
@@ -823,7 +824,11 @@ def _validate_package_metadata(
 ) -> None:
     context = str(metadata_path)
     _reject_unknown_keys(metadata, ALLOWED_PACKAGE_METADATA_KEYS, context)
-    _require_keys(metadata, {"description", "name", "runtime", "source"}, context)
+    _require_keys(
+        metadata,
+        {"description", "name", "persistence", "runtime", "secrets", "source", "sso"},
+        context,
+    )
 
     declared_name = _require_non_empty_string(metadata["name"], f"{context}.name")
     if declared_name != package_name:
@@ -976,6 +981,39 @@ def _validate_required_package_persistence(
                 f"{host_path}.packages[{package_name}].persistence[{index}] requires '{path}' "
                 "to be backed by a host mount"
             )
+
+
+def _validate_forward_auth_gateway(
+    hosts: dict[str, Any],
+    packages_dir: Path,
+    source_path: str,
+) -> None:
+    forward_auth_refs: list[str] = []
+    oauth2_proxy_hosts: list[str] = []
+    for hostname, host in hosts.items():
+        if not isinstance(host, dict):
+            continue
+        for package_ref in host.get("packages", []):
+            if not isinstance(package_ref, dict):
+                continue
+            package_name = str(package_ref.get("name", ""))
+            if package_name == "oauth2-proxy":
+                oauth2_proxy_hosts.append(str(hostname))
+            metadata = _load_package_metadata(packages_dir / package_name / "package.yml")
+            sso = metadata.get("sso", {})
+            if isinstance(sso, dict) and sso.get("mode") == "forward_auth":
+                forward_auth_refs.append(f"{hostname}/{package_name}")
+
+    if forward_auth_refs and not oauth2_proxy_hosts:
+        raise InfrastructureValidationError(
+            f"{source_path} packages use forward_auth ({', '.join(forward_auth_refs)}) "
+            "but no host declares package 'oauth2-proxy'"
+        )
+    if len(oauth2_proxy_hosts) > 1:
+        raise InfrastructureValidationError(
+            "forward_auth requires exactly one oauth2-proxy package host; "
+            f"found {len(oauth2_proxy_hosts)} ({', '.join(sorted(oauth2_proxy_hosts))})"
+        )
 
 
 def _validate_relative_package_path(value: str, package_root: Path, context: str) -> Path:

@@ -24,7 +24,10 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
     },
     {
       "app": "circles-proxy",
@@ -36,7 +39,10 @@
       "ref": "main",
       "repo_url": "ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git",
       "routes": [],
-      "source": "git"
+      "source": "git",
+      "sso": {
+        "mode": "none"
+      }
     },
     {
       "app": "gitea",
@@ -64,7 +70,11 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
     },
     {
       "app": "immich",
@@ -93,7 +103,11 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
     },
     {
       "app": "homepage",
@@ -119,7 +133,40 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "forward_auth",
+        "provider": "pocket-id"
+      }
+    },
+    {
+      "app": "oauth2-proxy",
+      "compose_services": [
+        "oauth2-proxy"
+      ],
+      "compose_template": "packages/oauth2-proxy/compose.yml.j2",
+      "host": "infra",
+      "routes": [
+        {
+          "compose_service": "oauth2-proxy",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "oauth.${PUBLIC_DOMAIN}",
+            "oauth.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 4180,
+          "router": "oauth2-proxy",
+          "service": "oauth2-proxy",
+          "service_port": 4180,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
     },
     {
       "app": "pocket-id",
@@ -145,7 +192,10 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
     },
     {
       "app": "technitium",
@@ -171,7 +221,11 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "forward_auth",
+        "provider": "pocket-id"
+      }
     },
     {
       "app": "traefik",
@@ -181,7 +235,10 @@
       "compose_template": "packages/traefik/compose.yml.j2",
       "host": "infra",
       "routes": [],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
     },
     {
       "app": "opencloud",
@@ -207,7 +264,11 @@
           "tls": true
         }
       ],
-      "source": "homelab_template"
+      "source": "homelab_template",
+      "sso": {
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
     }
   ],
   "version": 2

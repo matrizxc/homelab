@@ -1,0 +1,48 @@
+{
+  "clients": [
+    {
+      "id": "{{ opencloud_oidc_client_id | default('') }}",
+      "name": "OpenCloud",
+      "callback_urls": ["https://opencloud.{{ public_domain }}/oidc-callback.html"],
+      "launch_url": "https://opencloud.{{ public_domain }}",
+      "is_public": true,
+      "pkce_enabled": true
+    },
+    {
+      "id": "{{ gitea_oidc_client_id | default('') }}",
+      "name": "Gitea",
+      "secret": "{{ gitea_oidc_client_secret | default('') }}",
+      "callback_urls": ["https://git.{{ public_domain }}/user/oauth2/pocket-id/callback"],
+      "launch_url": "https://git.{{ public_domain }}",
+      "is_public": false,
+      "pkce_enabled": false
+    },
+    {
+      "id": "{{ proxmox_oidc_client_id | default('') }}",
+      "name": "Proxmox",
+      "secret": "{{ proxmox_oidc_client_secret | default('') }}",
+      "callback_urls": ["https://pve.{{ public_domain }}"],
+      "launch_url": "https://pve.{{ public_domain }}",
+      "is_public": false,
+      "pkce_enabled": false
+    },
+    {
+      "id": "{{ immich_oidc_client_id | default('') }}",
+      "name": "Immich",
+      "secret": "{{ immich_oidc_client_secret | default('') }}",
+      "callback_urls": ["https://immich.{{ public_domain }}/auth/login"],
+      "launch_url": "https://immich.{{ public_domain }}",
+      "is_public": false,
+      "pkce_enabled": true
+    },
+    {
+      "id": "{{ oauth2_proxy_client_id | default('') }}",
+      "name": "OAuth2 Proxy",
+      "secret": "{{ oauth2_proxy_client_secret | default('') }}",
+      "callback_urls": ["https://oauth.{{ public_domain }}/oauth2/callback"],
+      "launch_url": "https://oauth.{{ public_domain }}",
+      "is_public": false,
+      "pkce_enabled": false
+    }
+  ]
+}

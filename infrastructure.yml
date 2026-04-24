@@ -284,6 +284,7 @@ hosts:
       - name: homepage
       - name: traefik
       - name: pocket-id
+      - name: oauth2-proxy
     services:
       dns:
         port: 53

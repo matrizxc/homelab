@@ -11,16 +11,23 @@
     dest: "/opt/pocket-id/scripts/setup-pocket-id-clients.py"
     mode: "0755"
 
-- name: "Copy Pocket ID client setup config for {{ _app.name }}"
-  copy:
-    src: "{{ _app.package_dir }}/files/setup-pocket-id-clients.json"
+- name: "Render Pocket ID client setup config for {{ _app.name }}"
+  template:
+    src: "{{ _app.package_dir }}/files/setup-pocket-id-clients.json.j2"
     dest: "/opt/pocket-id/scripts/setup-pocket-id-clients.json"
-    mode: "0644"
+    mode: "0600"
 
-- name: "Run Pocket ID client setup script for {{ _app.name }}"
-  command: python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
-  register: _pocket_id_setup
-  changed_when: "'Upserted' in _pocket_id_setup.stdout"
+- name: "Wait for Pocket ID database for {{ _app.name }}"
+  shell: |
+    set -euo pipefail
+    for i in $(seq 1 60); do
+      if [ -f /data/pocket-id/pocket-id.db ]; then
+        exit 0
+      fi
+      sleep 2
+    done
+    exit 1
+  changed_when: false
 
 - name: "Ensure Pocket ID admin user exists for {{ _app.name }}"
   shell: |
@@ -55,3 +62,21 @@
 - name: "Restart Pocket ID after initial setup"
   command: docker restart pocket-id
   when: _pocket_id_admin.stdout | default('') == 'created'
+
+- name: "Wait for Pocket ID health after initial setup"
+  shell: |
+    set -euo pipefail
+    for i in $(seq 1 60); do
+      if docker exec pocket-id /app/pocket-id healthcheck >/dev/null 2>&1; then
+        exit 0
+      fi
+      sleep 2
+    done
+    exit 1
+  changed_when: false
+  when: _pocket_id_admin.stdout | default('') == 'created'
+
+- name: "Run Pocket ID client setup script for {{ _app.name }}"
+  command: python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
+  register: _pocket_id_setup
+  changed_when: "'Upserted' in _pocket_id_setup.stdout"

@@ -87,6 +87,14 @@
   },
   {
     "kind": "alias",
+    "record": "oauth.internal",
+    "service": "oauth2-proxy:oauth2-proxy",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
     "record": "auth.internal",
     "service": "pocket-id:pocket-id",
     "source_host": "infra",

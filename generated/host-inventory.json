@@ -138,7 +138,8 @@
       "technitium",
       "homepage",
       "traefik",
-      "pocket-id"
+      "pocket-id",
+      "oauth2-proxy"
     ],
     "services": [
       {

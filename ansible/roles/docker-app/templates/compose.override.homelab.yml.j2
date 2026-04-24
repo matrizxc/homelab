@@ -12,11 +12,6 @@ services:
 {% if _docker_app_lock_entry is defined and _docker_app_lock_entry and (_docker_app_lock_entry.routes | default([])) | length > 0 %}
       homepage.href: "{{ (_docker_app_lock_entry.routes[0]) | homelab_route_primary_url(infrastructure_config.domain, public_domain) }}"
 {% endif %}
-    networks:
-      - homelab_apps
-networks:
-  homelab_apps:
-    external: true
 {% else %}
 services: {}
 {% endif %}
