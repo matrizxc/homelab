@@ -68,7 +68,10 @@
                   };
                 };
                 zen-browser = zen-browser.packages.${prev.stdenv.hostPlatform.system}.default;
-                windsurf = inputs.nixpkgs-unstable.legacyPackages.${prev.stdenv.hostPlatform.system}.windsurf;
+                windsurf = (import inputs.nixpkgs-unstable {
+                  system = prev.stdenv.hostPlatform.system;
+                  config.allowUnfree = true;
+                }).windsurf;
               })
             ];
             boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-lts;
