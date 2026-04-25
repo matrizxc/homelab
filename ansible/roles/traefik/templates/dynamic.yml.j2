@@ -80,8 +80,8 @@ http:
       service: {{ route_name }}
 {% if route.sso_mode | default('none') == 'forward_auth' %}
       middlewares:
-        - pocket-id-forward-auth
         - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
 {% endif %}
 {% if route.tls %}
       tls:
@@ -98,8 +98,8 @@ http:
       service: {{ route_name }}
 {% if route.sso_mode | default('none') == 'forward_auth' %}
       middlewares:
-        - pocket-id-forward-auth
         - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
 {% endif %}
 {% if route.tls %}
       tls: {}

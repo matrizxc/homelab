@@ -72,6 +72,16 @@
       ],
       "source": "homelab_template",
       "sso": {
+        "client": {
+          "callback_urls": [
+            "https://git.${PUBLIC_DOMAIN}/user/oauth2/pocket-id/callback"
+          ],
+          "id": "ad022846-a0fb-4b65-a891-ce2cd101aa1d",
+          "is_public": false,
+          "launch_url": "https://git.${PUBLIC_DOMAIN}",
+          "name": "Gitea",
+          "pkce_enabled": false
+        },
         "mode": "native_oidc",
         "provider": "pocket-id"
       }
@@ -105,6 +115,16 @@
       ],
       "source": "homelab_template",
       "sso": {
+        "client": {
+          "callback_urls": [
+            "https://immich.${PUBLIC_DOMAIN}/auth/login"
+          ],
+          "id": "98901e95-95f3-473c-bf0b-52d7ad320832",
+          "is_public": false,
+          "launch_url": "https://immich.${PUBLIC_DOMAIN}",
+          "name": "Immich",
+          "pkce_enabled": true
+        },
         "mode": "native_oidc",
         "provider": "pocket-id"
       }
@@ -165,7 +185,18 @@
       ],
       "source": "homelab_template",
       "sso": {
-        "mode": "none"
+        "client": {
+          "callback_urls": [
+            "https://oauth.${PUBLIC_DOMAIN}/oauth2/callback"
+          ],
+          "id": "oauth2-proxy",
+          "is_public": false,
+          "launch_url": "https://oauth.${PUBLIC_DOMAIN}",
+          "name": "OAuth2 Proxy",
+          "pkce_enabled": false
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
       }
     },
     {
@@ -266,6 +297,16 @@
       ],
       "source": "homelab_template",
       "sso": {
+        "client": {
+          "callback_urls": [
+            "https://opencloud.${PUBLIC_DOMAIN}/oidc-callback.html"
+          ],
+          "id": "e881cd2b-f2f9-4595-83e7-c7bcb3b28c56",
+          "is_public": true,
+          "launch_url": "https://opencloud.${PUBLIC_DOMAIN}",
+          "name": "OpenCloud",
+          "pkce_enabled": true
+        },
         "mode": "native_oidc",
         "provider": "pocket-id"
       }

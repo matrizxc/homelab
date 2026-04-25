@@ -53,14 +53,10 @@ All secrets are in `ansible/group_vars/all/vault.yml`:
 | Variable | Purpose |
 |----------|---------|
 | `vault_gitea_db_password` | PostgreSQL password for Gitea |
-| `vault_gitea_oidc_client_id` | Pocket ID OIDC client ID |
-| `vault_gitea_oidc_client_secret` | Pocket ID OIDC client secret |
 
-Mapped to role variables in `ansible/group_vars/all/vars.yml`:
+Mapped to role variables in `ansible/group_vars/all/vars.yml`. Pocket ID OIDC client credentials are generated from `packages/gitea/package.yml` and persisted in `/data/pocket-id/generated-clients.json`:
 ```yaml
 gitea_db_password: "{{ vault_gitea_db_password }}"
-gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id }}"
-gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret }}"
 ```
 
 ## OIDC / SSO Integration

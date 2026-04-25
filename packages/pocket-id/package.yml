@@ -14,6 +14,7 @@ sso:
   mode: none
 secrets:
   - vault_pocket_id_encryption_key
+  - vault_pocket_id_api_key
 persistence:
   - path: /data/pocket-id
     required: true

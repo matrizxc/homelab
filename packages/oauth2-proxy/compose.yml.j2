@@ -1,3 +1,10 @@
+{% set _oauth2_cookie_secret_raw = oauth2_proxy_cookie_secret | default('') | trim %}
+{% if _oauth2_cookie_secret_raw | length in [16, 24, 32] %}
+{% set _oauth2_cookie_secret_effective = _oauth2_cookie_secret_raw %}
+{% else %}
+{% set _oauth2_cookie_secret_effective = _oauth2_cookie_secret_raw | replace('+', '-') | replace('/', '_') | replace('=', '') %}
+{% endif %}
+
 services:
   oauth2-proxy:
     container_name: oauth2-proxy
@@ -16,7 +23,7 @@ services:
       OAUTH2_PROXY_REDIRECT_URL: "https://oauth.${PUBLIC_DOMAIN}/oauth2/callback"
       OAUTH2_PROXY_CLIENT_ID: {{ oauth2_proxy_client_id | tojson }}
       OAUTH2_PROXY_CLIENT_SECRET: {{ oauth2_proxy_client_secret | tojson }}
-      OAUTH2_PROXY_COOKIE_SECRET: {{ oauth2_proxy_cookie_secret | tojson }}
+      OAUTH2_PROXY_COOKIE_SECRET: {{ _oauth2_cookie_secret_effective | tojson }}
       OAUTH2_PROXY_COOKIE_DOMAINS: ".${PUBLIC_DOMAIN}"
       OAUTH2_PROXY_COOKIE_SAMESITE: lax
       OAUTH2_PROXY_COOKIE_SECURE: "true"
@@ -30,4 +37,6 @@ services:
       OAUTH2_PROXY_WHITELIST_DOMAINS: ".${PUBLIC_DOMAIN}"
     ports:
       - "4180:4180"
+    extra_hosts:
+      - "auth.${PUBLIC_DOMAIN}:{{ infrastructure_config.dns_server }}"
     restart: unless-stopped

@@ -12,10 +12,16 @@ homepage:
 sso:
   mode: native_oidc
   provider: pocket-id
+  client:
+    id: ad022846-a0fb-4b65-a891-ce2cd101aa1d
+    name: Gitea
+    callback_urls:
+      - https://git.${PUBLIC_DOMAIN}/user/oauth2/pocket-id/callback
+    launch_url: https://git.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: false
 secrets:
   - vault_gitea_db_password
-  - vault_gitea_oidc_client_id
-  - vault_gitea_oidc_client_secret
 persistence:
   - path: /data/gitea/data
     required: true

@@ -11,6 +11,30 @@
   include_vars:
     file: "{{ _package_root }}/values.yml"
 
+- name: "Resolve generated Pocket ID client for {{ _package_name }}"
+  set_fact:
+    _package_generated_oidc_client: >-
+      {{
+        (pocket_id_generated_clients.clients | default({})).get(_package_name, {})
+      }}
+
+- name: "Expose generated Pocket ID client ID for {{ _package_name }}"
+  set_fact:
+    "{{ _package_name | replace('-', '_') }}_oidc_client_id": "{{ _package_generated_oidc_client.client_id }}"
+  when: _package_generated_oidc_client.client_id is defined
+
+- name: "Expose generated Pocket ID client secret for {{ _package_name }}"
+  set_fact:
+    "{{ _package_name | replace('-', '_') }}_oidc_client_secret": "{{ _package_generated_oidc_client.client_secret }}"
+  when: _package_generated_oidc_client.client_secret is defined
+
+- name: "Expose generated OAuth2 Proxy cookie secret"
+  set_fact:
+    oauth2_proxy_cookie_secret: "{{ _package_generated_oidc_client.cookie_secret }}"
+  when:
+    - _package_name == 'oauth2-proxy'
+    - _package_generated_oidc_client.cookie_secret is defined
+
 - name: "Resolve package app spec for {{ _package_name }}"
   set_fact:
     _app: "{{ _docker_package_dir | homelab_package_app_spec(_package_ref) }}"

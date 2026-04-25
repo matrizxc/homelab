@@ -14,10 +14,16 @@ homepage:
 sso:
   mode: native_oidc
   provider: pocket-id
+  client:
+    id: 98901e95-95f3-473c-bf0b-52d7ad320832
+    name: Immich
+    callback_urls:
+      - https://immich.${PUBLIC_DOMAIN}/auth/login
+    launch_url: https://immich.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: true
 secrets:
   - vault_immich_db_password
-  - vault_immich_oidc_client_id
-  - vault_immich_oidc_client_secret
 persistence:
   - path: /data/immich/upload
     required: true

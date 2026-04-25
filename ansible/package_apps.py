@@ -139,3 +139,92 @@ def host_package_app_specs(
         package_ref = normalize_package_ref(raw_ref, f"{context}.packages[{index}]")
         app_specs.append(package_app_spec(packages_dir, package_ref))
     return app_specs
+
+
+def package_hosts(config: Mapping[str, Any], package_name: str) -> list[str]:
+    hosts: list[str] = []
+    for hostname, host in config.get("hosts", {}).items():
+        if not isinstance(host, Mapping):
+            continue
+        for raw_ref in host.get("packages", []):
+            try:
+                package_ref = normalize_package_ref(
+                    raw_ref, f"infrastructure.hosts.{hostname}.packages[]"
+                )
+            except PackageAppError:
+                continue
+            if package_ref["name"] == package_name:
+                hosts.append(str(hostname))
+    return sorted(hosts)
+
+
+def _resolve_template_value(value: Any, config: Mapping[str, Any], public_domain: str) -> Any:
+    if isinstance(value, str):
+        return (
+            value.replace("${PUBLIC_DOMAIN}", public_domain)
+            .replace("${INTERNAL_DOMAIN}", str(config.get("domain", "")))
+        )
+    if isinstance(value, list):
+        return [_resolve_template_value(item, config, public_domain) for item in value]
+    if isinstance(value, dict):
+        return {
+            str(key): _resolve_template_value(item, config, public_domain)
+            for key, item in value.items()
+        }
+    return value
+
+
+def pocket_id_oidc_clients(
+    packages_dir: str | Path,
+    config: Mapping[str, Any],
+    public_domain: str,
+) -> list[dict[str, Any]]:
+    clients: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    for hostname in sorted(config.get("hosts", {})):
+        host = config["hosts"][hostname]
+        if not isinstance(host, Mapping):
+            continue
+        for app_spec in host_package_app_specs(
+            packages_dir,
+            host,
+            context=f"infrastructure.hosts.{hostname}",
+        ):
+            sso = app_spec.get("sso")
+            if not isinstance(sso, Mapping):
+                continue
+            if sso.get("provider") != "pocket-id":
+                continue
+            client = sso.get("client")
+            if not isinstance(client, Mapping):
+                continue
+
+            client_id = str(client["id"])
+            if client_id in seen_ids:
+                raise PackageAppError(f"duplicate Pocket ID OIDC client id '{client_id}'")
+            seen_ids.add(client_id)
+
+            clients.append(
+                {
+                    "id": client_id,
+                    "package": str(app_spec["name"]),
+                    "name": str(client["name"]),
+                    "callback_urls": _resolve_template_value(
+                        list(client.get("callback_urls", [])), config, public_domain
+                    ),
+                    "logout_callback_urls": _resolve_template_value(
+                        list(client.get("logout_callback_urls", [])), config, public_domain
+                    ),
+                    "launch_url": _resolve_template_value(
+                        client.get("launch_url", ""), config, public_domain
+                    ),
+                    "is_public": bool(client.get("is_public", False)),
+                    "pkce_enabled": bool(client.get("pkce_enabled", False)),
+                    "requires_reauthentication": bool(
+                        client.get("requires_reauthentication", False)
+                    ),
+                }
+            )
+
+    return clients

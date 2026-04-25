@@ -12,10 +12,16 @@ homepage:
   icon: oauth2-proxy.png
   description: Forward-auth gateway for Pocket ID
 sso:
-  mode: none
-secrets:
-  - vault_oauth2_proxy_client_id
-  - vault_oauth2_proxy_client_secret
-  - vault_oauth2_proxy_cookie_secret
+  mode: native_oidc
+  provider: pocket-id
+  client:
+    id: oauth2-proxy
+    name: OAuth2 Proxy
+    callback_urls:
+      - https://oauth.${PUBLIC_DOMAIN}/oauth2/callback
+    launch_url: https://oauth.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: false
+secrets: []
 persistence: []
 volumes: []

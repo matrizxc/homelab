@@ -76,7 +76,32 @@
   changed_when: false
   when: _pocket_id_admin.stdout | default('') == 'created'
 
+- name: "Wait for Pocket ID API health for {{ _app.name }}"
+  shell: |
+    set -euo pipefail
+    for i in $(seq 1 60); do
+      if docker exec pocket-id /app/pocket-id healthcheck >/dev/null 2>&1; then
+        exit 0
+      fi
+      sleep 2
+    done
+    exit 1
+  changed_when: false
+
+- name: "Validate Pocket ID API key for client reconciliation"
+  assert:
+    that:
+      - pocket_id_api_key | default('') | trim | length > 0
+    fail_msg: >-
+      Pocket ID OIDC client reconciliation requires vault_pocket_id_api_key.
+      Generate one in Pocket ID admin settings and add it to Ansible Vault.
+
 - name: "Run Pocket ID client setup script for {{ _app.name }}"
   command: python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
+  environment:
+    POCKET_ID_API_KEY: "{{ pocket_id_api_key }}"
   register: _pocket_id_setup
-  changed_when: "'Upserted' in _pocket_id_setup.stdout"
+  changed_when: >-
+    'Created' in _pocket_id_setup.stdout
+    or 'Generated' in _pocket_id_setup.stdout
+    or 'Updated' in _pocket_id_setup.stdout

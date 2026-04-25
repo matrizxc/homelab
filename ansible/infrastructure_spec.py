@@ -112,7 +112,17 @@ ALLOWED_PACKAGE_SOURCE_KEYS = {
     "sha256",
     "type",
 }
-ALLOWED_PACKAGE_SSO_KEYS = {"mode", "provider"}
+ALLOWED_PACKAGE_SSO_KEYS = {"client", "mode", "provider"}
+ALLOWED_PACKAGE_SSO_CLIENT_KEYS = {
+    "callback_urls",
+    "id",
+    "is_public",
+    "launch_url",
+    "logout_callback_urls",
+    "name",
+    "pkce_enabled",
+    "requires_reauthentication",
+}
 ALLOWED_PACKAGE_SSO_MODES = {"forward_auth", "native_oidc", "none"}
 ALLOWED_PACKAGE_PERSISTENCE_KEYS = {"class", "path", "required"}
 ALLOWED_GUEST_TYPES = {"lxc", "vm"}
@@ -916,6 +926,45 @@ def _validate_package_metadata(
             sso["provider"] = _require_non_empty_string(
                 sso.get("provider"), f"{context}.sso.provider"
             )
+        if "client" in sso:
+            client = _expect_mapping(sso["client"], f"{context}.sso.client")
+            _reject_unknown_keys(
+                client,
+                ALLOWED_PACKAGE_SSO_CLIENT_KEYS,
+                f"{context}.sso.client",
+            )
+            _require_keys(
+                client,
+                {"callback_urls", "id", "name"},
+                f"{context}.sso.client",
+            )
+            client["id"] = _require_non_empty_string(
+                client["id"], f"{context}.sso.client.id"
+            )
+            client["name"] = _require_non_empty_string(
+                client["name"], f"{context}.sso.client.name"
+            )
+            client["callback_urls"] = _validate_string_list(
+                client["callback_urls"], f"{context}.sso.client.callback_urls"
+            )
+            if "logout_callback_urls" in client:
+                client["logout_callback_urls"] = _validate_string_list(
+                    client["logout_callback_urls"],
+                    f"{context}.sso.client.logout_callback_urls",
+                )
+            if "launch_url" in client:
+                client["launch_url"] = _require_non_empty_string(
+                    client["launch_url"], f"{context}.sso.client.launch_url"
+                )
+            for bool_key in (
+                "is_public",
+                "pkce_enabled",
+                "requires_reauthentication",
+            ):
+                if bool_key in client:
+                    client[bool_key] = _validate_bool(
+                        client[bool_key], f"{context}.sso.client.{bool_key}"
+                    )
 
     if "secrets" in metadata:
         metadata["secrets"] = _validate_string_list(metadata["secrets"], f"{context}.secrets")

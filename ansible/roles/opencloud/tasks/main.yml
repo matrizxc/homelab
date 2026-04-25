@@ -12,15 +12,6 @@
     _opencloud_data_dir: "{{ _opencloud_root }}/data"
     _opencloud_apps_dir: "{{ _opencloud_root }}/apps"
 
-- name: Validate OpenCloud OIDC client ID is configured
-  assert:
-    that:
-      - opencloud_oidc_client_id | default('') | trim | length > 0
-      - opencloud_oidc_client_id != 'REPLACE_AFTER_OIDC_CLIENT_SETUP'
-    fail_msg: >-
-      opencloud_oidc_client_id is not configured. Set vault_opencloud_oidc_client_id
-      to the Pocket ID OpenCloud client ID before deploying.
-
 - name: Ensure OpenCloud persistent directories exist
   file:
     path: "{{ item }}"

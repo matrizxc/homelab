@@ -13,9 +13,16 @@ homepage:
 sso:
   mode: native_oidc
   provider: pocket-id
+  client:
+    id: e881cd2b-f2f9-4595-83e7-c7bcb3b28c56
+    name: OpenCloud
+    callback_urls:
+      - https://opencloud.${PUBLIC_DOMAIN}/oidc-callback.html
+    launch_url: https://opencloud.${PUBLIC_DOMAIN}
+    is_public: true
+    pkce_enabled: true
 secrets:
   - vault_opencloud_admin_password
-  - vault_opencloud_oidc_client_id
 persistence:
   - path: /data/opencloud/config
     required: true

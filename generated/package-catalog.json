@@ -65,9 +65,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_gitea_db_password",
-      "vault_gitea_oidc_client_id",
-      "vault_gitea_oidc_client_secret"
+      "vault_gitea_db_password"
     ],
     "source": {
       "repo_url": "https://github.com/go-gitea/gitea",
@@ -98,9 +96,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_immich_db_password",
-      "vault_immich_oidc_client_id",
-      "vault_immich_oidc_client_secret"
+      "vault_immich_db_password"
     ],
     "source": {
       "repo_url": "https://github.com/immich-app/immich",
@@ -214,7 +210,8 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_pocket_id_encryption_key"
+      "vault_pocket_id_encryption_key",
+      "vault_pocket_id_api_key"
     ],
     "source": {
       "repo_url": "https://github.com/pocket-id/pocket-id",
@@ -235,17 +232,13 @@
     "package": "oauth2-proxy",
     "persistence": [],
     "runtime": "docker-compose",
-    "secrets": [
-      "vault_oauth2_proxy_client_id",
-      "vault_oauth2_proxy_client_secret",
-      "vault_oauth2_proxy_cookie_secret"
-    ],
+    "secrets": [],
     "source": {
       "repo_url": "https://github.com/oauth2-proxy/oauth2-proxy",
       "type": "homelab_template"
     },
-    "sso_mode": "none",
-    "sso_provider": null,
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
     "urls": [
       "https://oauth.<public-domain-from-vault>"
     ],
@@ -273,8 +266,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_opencloud_admin_password",
-      "vault_opencloud_oidc_client_id"
+      "vault_opencloud_admin_password"
     ],
     "source": {
       "repo_url": "https://github.com/opencloud-eu/opencloud-compose",

@@ -18,3 +18,4 @@ docker_socket_proxy_firewall_unit_path: "/etc/systemd/system/docker-socket-proxy
 docker_socket_proxy_local_bridge_patterns:
   - "docker0"
   - "br-*"
+pocket_id_generated_clients_path: "/data/pocket-id/generated-clients.json"

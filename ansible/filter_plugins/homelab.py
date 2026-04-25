@@ -39,6 +39,8 @@ from docker_app_routes import (  # noqa: E402
 from package_apps import (  # noqa: E402
     load_package_values,
     package_app_spec,
+    package_hosts,
+    pocket_id_oidc_clients,
 )
 
 
@@ -71,5 +73,7 @@ class FilterModule:
             "homelab_zfs_datasets": zfs_datasets_from_mounts,
             "homelab_bind_mount_ownership": bind_mount_ownership,
             "homelab_package_app_spec": package_app_spec,
+            "homelab_package_hosts": package_hosts,
             "homelab_package_values": load_package_values,
+            "homelab_pocket_id_oidc_clients": pocket_id_oidc_clients,
         }

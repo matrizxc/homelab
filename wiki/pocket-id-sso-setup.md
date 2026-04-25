@@ -32,17 +32,17 @@ Traefik routes `auth.1110836.xyz` to Pocket ID on port 1411. The route is define
 | Immich | `98901e95-95f3-473c-bf0b-52d7ad320832` | `https://immich.1110836.xyz/auth/login` | `https://immich.1110836.xyz` | No | Yes |
 | Gitea | `ad022846-a0fb-4b65-a891-ce2cd101aa1d` | `https://git.1110836.xyz/user/oauth2/pocket-id/callback` | `https://git.1110836.xyz` | No | No |
 | Proxmox VE | `vault_proxmox_oidc_client_id` | `https://pve.1110836.xyz` | `https://pve.1110836.xyz` | No | No |
-| OAuth2 Proxy | `vault_oauth2_proxy_client_id` | `https://oauth.1110836.xyz/oauth2/callback` | `https://oauth.1110836.xyz` | No | No |
+| OAuth2 Proxy | `oauth2-proxy` | `https://oauth.1110836.xyz/oauth2/callback` | `https://oauth.1110836.xyz` | No | No |
 
 ### Re-creating clients (e.g. after LXC rebuild)
 
-Client metadata is stored in `/opt/pocket-id/scripts/setup-pocket-id-clients.json` and applied via the companion Python script:
+Client metadata is rendered from `packages/*/package.yml` into `/opt/pocket-id/scripts/setup-pocket-id-clients.json` and applied via the companion Python script:
 
 ```bash
 ssh root@192.168.1.120 'python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py'
 ```
 
-This is idempotent — it updates existing clients in place and preserves existing secret hashes. If a client is missing, the script generates a new secret and prints it so you can add it to the Ansible vault.
+This is idempotent — it updates existing clients through the Pocket ID API and persists generated client secrets in `/data/pocket-id/generated-clients.json` for Ansible to consume during package deployment. The only Pocket ID bootstrap secret kept in vault is `vault_pocket_id_api_key`.
 
 ## Service Configuration
 
@@ -112,33 +112,19 @@ See [proxmox-sso-pocket-id.md](proxmox-sso-pocket-id.md) for detailed setup. Key
 
 ## Vault Variables
 
-All OIDC secrets are stored in `ansible/group_vars/all/vault.yml`:
+Package OIDC clients are reconciled via the Pocket ID API. The generated client secrets live on the persistent Pocket ID dataset at `/data/pocket-id/generated-clients.json`. Vault only needs the API key used for reconciliation plus optional Proxmox OIDC values:
 
 ```yaml
-vault_opencloud_oidc_client_id: "e881cd2b-f2f9-4595-83e7-c7bcb3b28c56"
-vault_immich_oidc_client_id: "98901e95-95f3-473c-bf0b-52d7ad320832"
-vault_immich_oidc_client_secret: "<encrypted>"
-vault_gitea_oidc_client_id: "ad022846-a0fb-4b65-a891-ce2cd101aa1d"
-vault_gitea_oidc_client_secret: "<encrypted>"
+vault_pocket_id_api_key: "<api-key>"
 vault_proxmox_oidc_client_id: "<oidc-client-id>"
 vault_proxmox_oidc_client_secret: "<encrypted>"
-vault_oauth2_proxy_client_id: "<oidc-client-id>"
-vault_oauth2_proxy_client_secret: "<encrypted>"
-vault_oauth2_proxy_cookie_secret: "<base64-secret>"
 ```
 
 Mapped in `ansible/group_vars/all/vars.yml`:
 ```yaml
-opencloud_oidc_client_id: "{{ vault_opencloud_oidc_client_id }}"
-immich_oidc_client_id: "{{ vault_immich_oidc_client_id }}"
-immich_oidc_client_secret: "{{ vault_immich_oidc_client_secret }}"
-gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id }}"
-gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret }}"
+pocket_id_api_key: "{{ vault_pocket_id_api_key | default('') }}"
 proxmox_oidc_client_id: "{{ vault_proxmox_oidc_client_id | default('') }}"
 proxmox_oidc_client_secret: "{{ vault_proxmox_oidc_client_secret | default('') }}"
-oauth2_proxy_client_id: "{{ vault_oauth2_proxy_client_id | default('') }}"
-oauth2_proxy_client_secret: "{{ vault_oauth2_proxy_client_secret | default('') }}"
-oauth2_proxy_cookie_secret: "{{ vault_oauth2_proxy_cookie_secret | default('') }}"
 ```
 
 ## Troubleshooting
@@ -187,10 +173,9 @@ Open the returned URL in a browser to log in.
 
 ## Adding a New Service
 
-1. Create OIDC client in Pocket ID admin UI (`https://auth.1110836.xyz/settings/admin/oidc-clients`)
-2. Note the Client ID and Client Secret
-3. Add vault variables to `ansible/group_vars/all/vault.yml`
-4. Add var mappings to `ansible/group_vars/all/vars.yml`
-5. Update the service's compose template with OIDC env vars
-6. Deploy: `cd ansible && ansible-playbook -i inventory.yml site.yml --tags docker-app --limit <host>`
-7. Test the login flow
+1. Add `sso.client` metadata to `packages/<name>/package.yml` with the client ID, callback URLs, launch URL, public/private mode, and PKCE mode.
+2. Update the service's compose template or pre/post-deploy hook to consume `<package>_oidc_client_id` and `<package>_oidc_client_secret` facts.
+3. Run `make generate && make validate`.
+4. Deploy Pocket ID first if client metadata changed: `cd ansible && ansible-playbook -i inventory.yml site.yml --tags docker-app --limit infra`.
+5. Deploy the service package: `cd ansible && ansible-playbook -i inventory.yml site.yml --tags docker-app --limit <host>`.
+6. Test the login flow.

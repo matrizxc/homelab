@@ -6,6 +6,5 @@
       - oauth2_proxy_client_secret | default('') | trim | length > 0
       - oauth2_proxy_cookie_secret | default('') | trim | length > 0
     fail_msg: >-
-      oauth2-proxy requires vault_oauth2_proxy_client_id,
-      vault_oauth2_proxy_client_secret, and vault_oauth2_proxy_cookie_secret.
-      The cookie secret must be a valid oauth2-proxy cookie secret.
+      oauth2-proxy requires generated Pocket ID client credentials.
+      Deploy the pocket-id package first and ensure vault_pocket_id_api_key is set.

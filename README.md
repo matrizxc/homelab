@@ -52,7 +52,7 @@ Top-level spec behavior can also be declared in `infrastructure.yml`:
 - `homepage.bookmarks: [...]` — declarative Homepage management bookmarks, resolved through the same route helper logic used by DNS/proxy/docs consumers
 - `homepage.bookmarks` entries must target an `http`/`https` service or a proxied service so Homepage always gets a real URL
 
-To add a new Docker-based service, create `packages/<name>/package.yml` with source, SSO, secrets, persistence, and Homepage metadata, add `compose.yml.j2` when using a repo-managed Compose template, add `{name: <name>}` to the target host's `packages:` list, run `make route-lock`, `make docs`, and `make validate`, then deploy. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
+To add a new Docker-based service, create `packages/<name>/package.yml` with source, SSO, secrets, persistence, and Homepage metadata, add `compose.yml.j2` when using a repo-managed Compose template, add `{name: <name>}` to the target host's `packages:` list, run `make generate` and `make validate`, then deploy. DNS, dashboard discovery, generated docs, and proxy config all update from the same source of truth.
 Pull requests are gated by [.github/workflows/validate.yml](.github/workflows/validate.yml), which bootstraps CI-safe placeholder inputs and runs the same `make validate` contract used locally.
 
 ## Prerequisites
@@ -117,7 +117,7 @@ chmod 600 .vault_password
 
 # Edit vault with your real passwords/secrets
 ansible-vault edit group_vars/all/vault.yml
-# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_gitea_oidc_client_id (optional), vault_gitea_oidc_client_secret (optional), vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_opencloud_oidc_client_id, vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_oauth2_proxy_client_id, vault_oauth2_proxy_client_secret, vault_oauth2_proxy_cookie_secret, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret, vault_circles_local_api_keys, vault_circles_session_cookie, vault_circles_refresh_cookie
+# Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_pocket_id_api_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret, vault_circles_local_api_keys, vault_circles_session_cookie, vault_circles_refresh_cookie
 ```
 
 ### 3. Configure Services
@@ -130,11 +130,8 @@ cd ..
 # Validate the full repo contract
 make validate
 
-# Refresh generated operator docs after spec/package changes
-make docs
-
-# Refresh package route metadata after changing package sources/routes
-make route-lock
+# Refresh generated route metadata and operator docs after spec/package changes
+make generate
 
 # Deploy everything (vault password file is configured in ansible.cfg)
 cd ansible && ansible-playbook -i inventory.yml site.yml
@@ -204,7 +201,7 @@ Packages deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker En
 The intended operator workflow for GitHub apps is:
 1. Use the upstream repo directly when its Compose file already publishes the routed port and carries supported Traefik `Host(...)` labels.
 2. Otherwise create a pinned fork or wrapper package with the final Compose file for your homelab.
-3. Add or update `packages/<name>/`, add it to `infrastructure.yml`, run `make route-lock`, `make docs`, validate, then deploy.
+3. Add or update `packages/<name>/`, add it to `infrastructure.yml`, run `make generate`, validate, then deploy.
 
 ### 5. Post-Deploy
 

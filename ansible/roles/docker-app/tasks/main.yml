@@ -33,6 +33,7 @@
         inventory_hostname
         == (infrastructure_config | homelab_homepage_hosts)[0]
       }}
+    _docker_pocket_id_hosts: "{{ infrastructure_config | homelab_package_hosts('pocket-id') }}"
 
 - name: Install nftables for docker socket proxy allowlist
   apt:
@@ -181,9 +182,39 @@
 
 # === Per-app deployment ===
 
+- name: Resolve Pocket ID package host
+  set_fact:
+    _docker_pocket_id_host: "{{ (_docker_pocket_id_hosts | default([]) | first) | default('') }}"
+
+- name: Deploy Pocket ID package before dependent packages
+  include_tasks: deploy_package.yml
+  loop: "{{ _docker_packages }}"
+  loop_control:
+    loop_var: _package_ref
+    label: "{{ inventory_hostname }}/{{ _package_ref.name | default(_package_ref) }}"
+  when: (_package_ref.name | default(_package_ref)) == 'pocket-id'
+
+- name: Read generated Pocket ID clients
+  slurp:
+    src: "{{ pocket_id_generated_clients_path }}"
+  delegate_to: "{{ _docker_pocket_id_host }}"
+  run_once: true
+  register: _docker_pocket_id_generated_clients_raw
+  when: _docker_pocket_id_host | length > 0
+
+- name: Publish generated Pocket ID clients to package hosts
+  set_fact:
+    pocket_id_generated_clients: >-
+      {{
+        (_docker_pocket_id_generated_clients_raw.content | b64decode | from_json)
+        if (_docker_pocket_id_generated_clients_raw is defined and _docker_pocket_id_generated_clients_raw.content is defined)
+        else {'version': 1, 'clients': {}}
+      }}
+
 - name: Deploy docker packages
   include_tasks: deploy_package.yml
   loop: "{{ _docker_packages }}"
   loop_control:
     loop_var: _package_ref
     label: "{{ inventory_hostname }}/{{ _package_ref.name | default(_package_ref) }}"
+  when: (_package_ref.name | default(_package_ref)) != 'pocket-id'

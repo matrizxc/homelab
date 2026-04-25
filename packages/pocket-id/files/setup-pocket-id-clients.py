@@ -1,117 +1,162 @@
 #!/usr/bin/env python3
-"""
-Setup script for Pocket ID OIDC clients.
+from __future__ import annotations
 
-Reads client configuration from a local JSON file and applies it to the
-Pocket ID SQLite database. This is idempotent: running it again updates
-existing clients in place.
-"""
-
-import datetime
+import base64
 import json
+import os
 import pathlib
 import secrets
-import sqlite3
+import sys
+from typing import Any
+from urllib import error, request
 
-import bcrypt
-
-DB_PATH = "/data/pocket-id/pocket-id.db"
 CONFIG_PATH = pathlib.Path(__file__).with_suffix(".json")
-
-DEFAULT_CONFIG = {"clients": []}
-
-
-def ensure_config() -> dict:
-    if not CONFIG_PATH.exists():
-        CONFIG_PATH.write_text(json.dumps(DEFAULT_CONFIG, indent=2))
-    return json.loads(CONFIG_PATH.read_text())
+STATE_PATH = pathlib.Path("/data/pocket-id/generated-clients.json")
+API_URL = os.environ.get("POCKET_ID_API_URL", "http://127.0.0.1:1411").rstrip("/")
+API_KEY = os.environ.get("POCKET_ID_API_KEY", "").strip()
 
 
-def get_admin_user_id(conn: sqlite3.Connection) -> str:
-    c = conn.cursor()
-    c.execute("SELECT id FROM users WHERE is_admin = 1 LIMIT 1")
-    row = c.fetchone()
-    if row:
-        return row[0]
-    raise RuntimeError("No admin user found in Pocket ID database.")
+class ApiError(RuntimeError):
+    def __init__(self, status: int, body: str) -> None:
+        super().__init__(f"Pocket ID API returned HTTP {status}: {body}")
+        self.status = status
+        self.body = body
 
 
-def upsert_client(conn: sqlite3.Connection, client: dict, admin_id: str) -> None:
-    c = conn.cursor()
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+def load_json(path: pathlib.Path, default: dict[str, Any]) -> dict[str, Any]:
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
 
-    c.execute("SELECT secret FROM oidc_clients WHERE id = ?", (client["id"],))
-    row = c.fetchone()
-    configured_secret = str(client.get("secret", "")).strip()
-    if configured_secret:
-        if row and row[0] and bcrypt.checkpw(configured_secret.encode(), row[0].encode()):
-            secret_hash = row[0]
-        else:
-            secret_hash = bcrypt.hashpw(
-                configured_secret.encode(), bcrypt.gensalt(rounds=10)
-            ).decode()
-            print(f"  Updated secret hash for {client['name']} from config.")
-    elif row and row[0]:
-        secret_hash = row[0]
-    else:
-        raw_secret = secrets.token_urlsafe(32)
-        secret_hash = bcrypt.hashpw(raw_secret.encode(), bcrypt.gensalt(rounds=10)).decode()
-        print(f"  Generated new secret for {client['name']}: {raw_secret}")
-        print("  -> Add this to your Ansible vault as appropriate.")
 
-    c.execute(
-        """
-        INSERT INTO oidc_clients
-        (id, created_at, name, secret, callback_urls, launch_url,
-         is_public, pkce_enabled, created_by_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-            name=excluded.name,
-            secret=excluded.secret,
-            callback_urls=excluded.callback_urls,
-            launch_url=excluded.launch_url,
-            is_public=excluded.is_public,
-            pkce_enabled=excluded.pkce_enabled
-        """,
-        (
-            client["id"],
-            now,
-            client["name"],
-            secret_hash,
-            json.dumps(client["callback_urls"]),
-            client.get("launch_url", ""),
-            client.get("is_public", False),
-            client.get("pkce_enabled", False),
-            admin_id,
-        ),
+def write_json(path: pathlib.Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.chmod(0o600)
+
+
+def api_request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    if not API_KEY:
+        raise RuntimeError("POCKET_ID_API_KEY is required")
+
+    body = None
+    headers = {"X-API-KEY": API_KEY}
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    req = request.Request(
+        f"{API_URL}{path}",
+        data=body,
+        headers=headers,
+        method=method,
     )
-    conn.commit()
-    print(f"  Upserted {client['name']} (launch_url={client.get('launch_url')})")
+    try:
+        with request.urlopen(req, timeout=30) as response:  # noqa: S310
+            raw = response.read().decode("utf-8")
+    except error.HTTPError as exc:
+        raise ApiError(exc.code, exc.read().decode("utf-8")) from exc
+
+    if not raw:
+        return None
+    return json.loads(raw)
 
 
-def main() -> None:
-    print(f"Using database: {DB_PATH}")
+def client_payload(client: dict[str, Any], *, include_id: bool) -> dict[str, Any]:
+    payload = {
+        "name": client["name"],
+        "callbackURLs": client.get("callback_urls", []),
+        "logoutCallbackURLs": client.get("logout_callback_urls", []),
+        "isPublic": bool(client.get("is_public", False)),
+        "pkceEnabled": bool(client.get("pkce_enabled", False)),
+        "requiresReauthentication": bool(client.get("requires_reauthentication", False)),
+        "credentials": {},
+        "launchURL": client.get("launch_url") or None,
+        "hasLogo": False,
+        "hasDarkLogo": False,
+        "isGroupRestricted": False,
+    }
+    if include_id:
+        payload["id"] = client["id"]
+    return payload
+
+
+def ensure_client(client: dict[str, Any]) -> None:
+    client_id = client["id"]
+    try:
+        api_request("GET", f"/api/oidc/clients/{client_id}")
+    except ApiError as exc:
+        if exc.status != 404:
+            raise
+        api_request("POST", "/api/oidc/clients", client_payload(client, include_id=True))
+        print(f"  Created {client['name']} ({client_id}).")
+        return
+
+    api_request("PUT", f"/api/oidc/clients/{client_id}", client_payload(client, include_id=False))
+    print(f"  Updated {client['name']} ({client_id}).")
+
+
+def generate_client_secret(client_id: str) -> str:
+    response = api_request("POST", f"/api/oidc/clients/{client_id}/secret")
+    secret = str((response or {}).get("secret", "")).strip()
+    if not secret:
+        raise RuntimeError(f"Pocket ID did not return a secret for {client_id}")
+    return secret
+
+
+def cookie_secret() -> str:
+    return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("=")
+
+
+def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
+    clients = state.setdefault("clients", {})
+    client_id = client["id"]
+    package_name = client.get("package") or client_id
+    entry = clients.setdefault(package_name, {})
+    entry["client_id"] = client_id
+
+    if client.get("is_public", False):
+        entry.pop("client_secret", None)
+    elif not entry.get("client_secret"):
+        entry["client_secret"] = generate_client_secret(client_id)
+        print(f"  Generated secret for {client['name']}.")
+
+    if package_name == "oauth2-proxy" and not entry.get("cookie_secret"):
+        entry["cookie_secret"] = cookie_secret()
+        print("  Generated OAuth2 Proxy cookie secret.")
+
+
+def main() -> int:
+    config = load_json(CONFIG_PATH, {"clients": []})
+    state = load_json(STATE_PATH, {"version": 1, "clients": {}})
+    state["version"] = 1
+
+    clients = config.get("clients", [])
+    if not isinstance(clients, list):
+        raise RuntimeError(f"{CONFIG_PATH} clients must be a list")
+
+    print(f"Using API:      {API_URL}")
     print(f"Using config:   {CONFIG_PATH}")
+    print(f"Using state:    {STATE_PATH}")
 
-    config = ensure_config()
-    conn = sqlite3.connect(DB_PATH)
-
-    admin_id = get_admin_user_id(conn)
-    print(f"Admin user ID:  {admin_id}")
-
-    for client in config["clients"]:
+    for client in clients:
+        if not isinstance(client, dict):
+            raise RuntimeError("client entries must be objects")
         if not client.get("id"):
             print(f"Skipping {client.get('name', 'unnamed client')} (missing id).")
             continue
         print(f"Processing {client['name']} ...")
-        upsert_client(conn, client, admin_id)
+        ensure_client(client)
+        ensure_state_entry(state, client)
 
-    print("\nDone. Current clients:")
-    c = conn.cursor()
-    c.execute("SELECT name, launch_url FROM oidc_clients ORDER BY name")
-    for row in c.fetchall():
-        print(f"  {row[0]} -> {row[1]}")
+    write_json(STATE_PATH, state)
+    print("Done.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)
