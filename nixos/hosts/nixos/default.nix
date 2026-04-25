@@ -6,11 +6,29 @@
     ../../modules/dev/gui.nix
     ../../modules/dev/apps.nix
     ../../modules/dev/playwright.nix
+    ../../modules/services/windsurf-api.nix
     inputs.home-manager.nixosModules.home-manager
   ];
 
   networking.hostName = "nixos";
   time.timeZone = "Asia/Singapore";
+
+  # DNS configuration using dnsmasq for wildcard domain routing
+  # All *.1110836.xyz queries go to local DNS (192.168.1.120)
+  # Everything else goes to public DNS (1.1.1.1, 8.8.8.8)
+  networking.nameservers = [ "127.0.0.1" ];
+  services.resolved.enable = false;
+  services.dnsmasq = {
+    enable = true;
+    settings = {
+      server = [
+        "/1110836.xyz/192.168.1.120"
+        "1.1.1.1"
+        "8.8.8.8"
+      ];
+      no-resolv = true;
+    };
+  };
 
   services.openssh.enable = true;
   services.openssh.settings = {
