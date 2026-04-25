@@ -926,6 +926,10 @@ def _validate_package_metadata(
             sso["provider"] = _require_non_empty_string(
                 sso.get("provider"), f"{context}.sso.provider"
             )
+        if mode == "native_oidc" and "client" not in sso:
+            raise InfrastructureValidationError(
+                f"{context}.sso.client is required when sso.mode is native_oidc"
+            )
         if "client" in sso:
             client = _expect_mapping(sso["client"], f"{context}.sso.client")
             _reject_unknown_keys(

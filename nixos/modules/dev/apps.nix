@@ -6,6 +6,7 @@
     firefox
     opencode
     vscode
+    windsurf
     zen-browser
   ];
 }
