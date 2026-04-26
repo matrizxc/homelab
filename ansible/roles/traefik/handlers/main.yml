@@ -6,6 +6,7 @@
       - compose
       - up
       - -d
+      - --force-recreate
   args:
     chdir: "{{ traefik_base_dir }}"
 
