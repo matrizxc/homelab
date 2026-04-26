@@ -58,6 +58,7 @@
     version: "{{ _app.ref }}"
     update: true
     force: true
+    accept_hostkey: true
   when: _app.source == "git"
 
 - name: "Download compose file for {{ _app.name }}"
