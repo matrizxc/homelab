@@ -8,6 +8,7 @@
       url = "github:nix-community/home-manager/release-25.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    opencode.url = "github:anomalyco/opencode";
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     zen-browser = {
         url = "github:0xc000022070/zen-browser-flake";
@@ -22,6 +23,7 @@
     self,
     nixpkgs,
     home-manager,
+    opencode,
     nix-cachyos-kernel,
     zen-browser,
     ...
@@ -29,9 +31,6 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
-      opencodeVersion = "1.14.18";
-      opencodeTarballUrl = "https://github.com/anomalyco/opencode/releases/download/v${opencodeVersion}/opencode-linux-x64.tar.gz";
-      opencodeTarballHash = "sha256-HxtnN3uJj0d2koeTGCMvrlbby5z/k1jLFqYPlYD0dac=";
     in {
       nixosConfigurations.nixos = lib.nixosSystem {
         inherit system;
@@ -45,34 +44,17 @@
             nixpkgs.config.allowUnfree = true;
             nixpkgs.overlays = [
               nix-cachyos-kernel.overlays.pinned
-              (final: prev: {
-                opencode = final.stdenvNoCC.mkDerivation {
-                  pname = "opencode";
-                  version = opencodeVersion;
-                  src = final.fetchurl {
-                    url = opencodeTarballUrl;
-                    sha256 = opencodeTarballHash;
+              (final: prev:
+                let
+                  unstablePkgs = import inputs.nixpkgs-unstable {
+                    system = prev.stdenv.hostPlatform.system;
+                    config.allowUnfree = true;
                   };
-                  dontUnpack = true;
-                  nativeBuildInputs = [ final.gnutar ];
-                  installPhase = ''
-                    ${final.gnutar}/bin/tar -xzf "$src" -C "$TMPDIR"
-                    install -Dm755 "$TMPDIR/opencode" "$out/bin/opencode"
-                  '';
-                  meta = with final.lib; {
-                    description = "The open source coding agent";
-                    homepage = "https://opencode.ai/";
-                    license = licenses.mit;
-                    mainProgram = "opencode";
-                    platforms = platforms.linux;
-                  };
-                };
-                zen-browser = zen-browser.packages.${prev.stdenv.hostPlatform.system}.default;
-                windsurf = (import inputs.nixpkgs-unstable {
-                  system = prev.stdenv.hostPlatform.system;
-                  config.allowUnfree = true;
-                }).windsurf;
-              })
+                in {
+                  opencode = opencode.packages.${prev.stdenv.hostPlatform.system}.default;
+                  zen-browser = zen-browser.packages.${prev.stdenv.hostPlatform.system}.default;
+                  windsurf = unstablePkgs.windsurf;
+                })
             ];
             boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-lts;
           })

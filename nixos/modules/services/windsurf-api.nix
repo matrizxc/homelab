@@ -5,6 +5,8 @@ let
   stateDir = "/home/coder/.local/share/windsurf-api";
 in
 {
+  networking.firewall.allowedTCPPorts = [ 3003 ];
+
   systemd.tmpfiles.rules = [
     "d ${stateDir} 0750 coder users - -"
     "d ${stateDir}/data 0750 coder users - -"
