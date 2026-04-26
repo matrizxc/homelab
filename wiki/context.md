@@ -1,6 +1,6 @@
 # Homelab Master Context
 
-*Last updated: 2026-04-21*
+*Last updated: 2026-04-26*
 
 ## Current State
 
@@ -45,6 +45,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - **NanoKVM**: `kvm-f982` (100.100.34.47) — BIOS/console access
 - **Proxmox Web UI**: https://192.168.1.234:8006 (via subnet route)
 - Proxmox host does NOT have Tailscale installed (DNS conflict with LXCs)
+- **Ansible safety**: routine configure runs that must preserve remote access should exclude the Tailscale LXC with `cd ansible && ansible-playbook -i inventory.yml site.yml --limit 'all:!tailscale'`. Only target Tailscale intentionally with `--limit tailscale --tags tailscale`, because the role can restart `tailscaled` and `systemd-networkd` and may run `tailscale up --reset` on state drift.
 
 ### Networking Notes
 

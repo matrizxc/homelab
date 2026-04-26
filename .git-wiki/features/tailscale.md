@@ -2,7 +2,7 @@
 title: Tailscale Subnet Router
 type: feature
 status: active
-updated_at: "2026-04-23"
+updated_at: "2026-04-26"
 page_id: feature-tailscale
 source_paths:
   - ansible/roles/tailscale/tasks/main.yml
@@ -72,6 +72,24 @@ tailscale:
    - apt repository setup and Tailscale package installation
    - Service enablement
    - Idempotent `tailscale up` with auth key, advertised routes, exit node, and `--accept-dns=false --reset`
+
+## Operational Safety
+
+Routine Ansible runs should exclude the Tailscale LXC when the current remote access path must stay up:
+
+```bash
+cd ansible && ansible-playbook -i inventory.yml site.yml --limit 'all:!tailscale'
+```
+
+Use `--limit`, not only tags, because limiting prevents Ansible from targeting or gathering facts on the Tailscale LXC. The Tailscale role can restart `tailscaled` and `systemd-networkd`, and its collection-managed `tailscale up` state includes `--reset`, so targeting the host can cause a short VPN interruption.
+
+When intentionally changing Tailscale, run it explicitly:
+
+```bash
+cd ansible && ansible-playbook -i inventory.yml site.yml --limit tailscale --tags tailscale
+```
+
+If VMID 100 reboots during `tofu apply` or `make deploy`, check `terraform/tailscale-tun.tf`: the TUN passthrough provisioner runs `pct reboot 100` when that resource is created or replaced so `/dev/net/tun` device rules take effect.
 
 ## Role Variables
 

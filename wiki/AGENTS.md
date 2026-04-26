@@ -31,7 +31,10 @@ If only docs changed, run `make docs` to regenerate `generated/`.
 
 - Provision/update infrastructure: `cd terraform && tofu plan && tofu apply`
 - Configure services: `cd ansible && ansible-playbook -i inventory.yml site.yml`
+- Keep the Tailscale access path up during routine Ansible runs: `cd ansible && ansible-playbook -i inventory.yml site.yml --limit 'all:!tailscale'`
+- Only target the Tailscale LXC intentionally, for example: `cd ansible && ansible-playbook -i inventory.yml site.yml --limit tailscale --tags tailscale`
 - Target a subset with tags when needed, for example `--tags samba`, `--tags infra`, or `--tags docker-app`
+- Prefer `--limit 'all:!tailscale'` over tags alone when avoiding Tailscale disruption, because `--limit` keeps Ansible from targeting or gathering facts on that LXC.
 
 ## Rollback And Debug
 
