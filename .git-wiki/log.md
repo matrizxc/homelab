@@ -2,10 +2,17 @@
 title: Wiki Operation Log
 type: log
 status: active
-updated_at: "2026-04-21"
+updated_at: "2026-04-26"
 ---
 
 # Wiki Operation Log
+
+## 2026-04-26 — Crystallized Tailscale-safe Ansible runbook
+
+- **Scope**: targeted operational note from troubleshooting session
+- **Pages updated**: 2 (`features/tailscale.md`, `flows/deploy-flow.md`)
+- **Changes covered**: routine Ansible runs should use `--limit 'all:!tailscale'` to preserve the Tailscale access path, Tailscale should be targeted explicitly only when intended, and `terraform/tailscale-tun.tf` can reboot VMID 100 when the TUN passthrough resource is created or replaced.
+- **Validation**: `git diff --check` passed; wiki link validation still reports 11 pre-existing broken links in unrelated pages.
 
 ## 2026-04-21 — Bug fix: normalization, hardening, dynamic Proxmox resolution
 

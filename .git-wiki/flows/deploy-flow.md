@@ -2,7 +2,7 @@
 title: End-to-End Deploy Flow
 type: flow
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-04-26"
 page_id: flow-deploy-flow
 source_paths:
   - Makefile
@@ -57,6 +57,20 @@ ansible-playbook site.yml --tags samba      # Samba only
 ansible-playbook site.yml --tags infra      # DNS + Homepage + Traefik
 ansible-playbook site.yml --tags docker-app # All compose projects
 ```
+
+When remote access depends on the Tailscale subnet router, prefer an Ansible configure run that excludes the Tailscale LXC:
+
+```bash
+cd ansible && ansible-playbook -i inventory.yml site.yml --limit 'all:!tailscale'
+```
+
+Run Tailscale only when intentionally changing that node:
+
+```bash
+cd ansible && ansible-playbook -i inventory.yml site.yml --limit tailscale --tags tailscale
+```
+
+The `--limit` guard is stronger than tags alone because it prevents targeting and fact gathering for the Tailscale host.
 
 ## Source References
 
