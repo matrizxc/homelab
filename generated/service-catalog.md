@@ -12,6 +12,7 @@
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
 | ai | bifrost | http | 8080 | package | https://ai.<public-domain-from-vault> |
+| ai | open-webui | http | 3000 | package | https://chat.<public-domain-from-vault> |
 | gitea | gitea | http | 3000 | package | https://git.<public-domain-from-vault> |
 | immich | immich | http | 2283 | package | https://immich.<public-domain-from-vault> |
 | infra | homepage | http | 3000 | package | https://home.<public-domain-from-vault> |

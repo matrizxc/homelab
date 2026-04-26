@@ -10,10 +10,15 @@
       {
         "host": "/mnt/tank-nvme/bifrost",
         "lxc": "/opt/bifrost/data"
+      },
+      {
+        "host": "/mnt/tank-nvme/open-webui",
+        "lxc": "/data/open-webui"
       }
     ],
     "packages": [
       "bifrost",
+      "open-webui",
       "circles-proxy"
     ],
     "services": [],

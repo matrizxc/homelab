@@ -202,17 +202,20 @@ hosts:
     vmid: 116
     description: AI inference hub (Bifrost + custom proxies)
     group: apps
-    ram: 512
+    ram: 2560
     cores: 1
-    disk: 4
+    disk: 10
     privileged: false
     ansible_roles: []
     tags: [apps, ai, inference]
     mounts:
       - host: /mnt/tank-nvme/bifrost
         lxc: /opt/bifrost/data
+      - host: /mnt/tank-nvme/open-webui
+        lxc: /data/open-webui
     packages:
       - name: bifrost
+      - name: open-webui
       - name: circles-proxy
         env:
           LOCAL_API_KEYS: "{{ vault_circles_local_api_keys }}"

@@ -45,6 +45,46 @@
       }
     },
     {
+      "app": "open-webui",
+      "compose_services": [
+        "open-webui"
+      ],
+      "compose_template": "packages/open-webui/compose.yml.j2",
+      "host": "ai",
+      "routes": [
+        {
+          "compose_service": "open-webui",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "chat.${PUBLIC_DOMAIN}",
+            "chat.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 3000,
+          "router": "open-webui",
+          "service": "open-webui",
+          "service_port": 8080,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "client": {
+          "callback_urls": [
+            "https://chat.${PUBLIC_DOMAIN}/oauth/oidc/callback"
+          ],
+          "id": "c29e4f96-6c3a-41f4-8bf0-c7f8f7cb53fa",
+          "is_public": false,
+          "launch_url": "https://chat.${PUBLIC_DOMAIN}",
+          "name": "Open WebUI",
+          "pkce_enabled": false
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
+    },
+    {
       "app": "gitea",
       "compose_services": [
         "db",

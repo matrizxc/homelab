@@ -73,6 +73,16 @@
     "consumers": [
       {
         "group": "apps",
+        "host": "ai",
+        "lxc_path": "/data/open-webui"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/open-webui"
+  },
+  {
+    "consumers": [
+      {
+        "group": "apps",
         "host": "opencloud",
         "lxc_path": "/data/opencloud"
       }

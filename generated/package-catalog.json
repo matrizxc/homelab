@@ -25,6 +25,31 @@
     }
   },
   {
+    "description": "Open WebUI chat interface",
+    "host": "ai",
+    "package": "open-webui",
+    "persistence": [
+      {
+        "path": "/data/open-webui",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [],
+    "source": {
+      "repo_url": "https://github.com/open-webui/open-webui",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://chat.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "open_webui_version": "v0.9.2"
+    }
+  },
+  {
     "description": "Circles AI Store proxy (OpenAI-compatible)",
     "host": "ai",
     "package": "circles-proxy",

@@ -1,0 +1,30 @@
+name: open-webui
+runtime: docker-compose
+description: Open WebUI chat interface
+source:
+  type: homelab_template
+  repo_url: https://github.com/open-webui/open-webui
+compose_template: compose.yml.j2
+discovery_service: open-webui
+homepage:
+  name: Open WebUI
+  group: AI
+  icon: open-webui.png
+  description: Chat UI for OpenAI-compatible AI backends
+sso:
+  mode: native_oidc
+  provider: pocket-id
+  client:
+    id: c29e4f96-6c3a-41f4-8bf0-c7f8f7cb53fa
+    name: Open WebUI
+    callback_urls:
+      - https://chat.${PUBLIC_DOMAIN}/oauth/oidc/callback
+    launch_url: https://chat.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: false
+secrets: []
+persistence:
+  - path: /data/open-webui
+    required: true
+volumes:
+  - /data/open-webui

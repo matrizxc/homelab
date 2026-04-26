@@ -1,0 +1,43 @@
+{% set open_webui_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/open-webui') %}
+services:
+  open-webui:
+    container_name: open-webui
+    image: ghcr.io/open-webui/open-webui:{{ open_webui_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.open-webui.rule=Host(`chat.${PUBLIC_DOMAIN}`,`chat.${INTERNAL_DOMAIN}`)
+      - traefik.http.routers.open-webui.entrypoints=websecure
+      - traefik.http.routers.open-webui.tls=true
+      - traefik.http.services.open-webui.loadbalancer.server.port=8080
+    environment:
+      WEBUI_NAME: Homelab AI
+      WEBUI_URL: "https://chat.${PUBLIC_DOMAIN}"
+      WEBUI_SECRET_KEY_FILE: /app/backend/data/.webui_secret_key
+      ENABLE_OAUTH_SIGNUP: "true"
+      ENABLE_OAUTH_PERSISTENT_CONFIG: "false"
+      ENABLE_LOGIN_FORM: "false"
+      ENABLE_PASSWORD_AUTH: "false"
+      OAUTH_PROVIDER_NAME: Pocket ID
+      OAUTH_CLIENT_ID: {{ open_webui_oidc_client_id | default('') | tojson }}
+      OAUTH_CLIENT_SECRET: {{ open_webui_oidc_client_secret | default('') | tojson }}
+      OPENID_PROVIDER_URL: "https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration"
+      OPENID_REDIRECT_URI: "https://chat.${PUBLIC_DOMAIN}/oauth/oidc/callback"
+      OAUTH_SCOPES: "openid email profile"
+      OPENAI_API_BASE_URL: "http://{{ infrastructure_config.hosts[inventory_hostname].ip }}:8080/v1"
+      OPENAI_API_KEY: open-webui-local
+      ENABLE_REALTIME_CHAT_SAVE: "false"
+      ENABLE_BASE_MODELS_CACHE: "true"
+      MODELS_CACHE_TTL: "300"
+      AIOHTTP_CLIENT_TIMEOUT: "1800"
+      AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST: "15"
+    ports:
+      - "3000:8080"
+    volumes:
+      - {{ open_webui_root }}:/app/backend/data
+    extra_hosts:
+      - "auth.${PUBLIC_DOMAIN}:{{ infrastructure_config.dns_server }}"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    restart: unless-stopped

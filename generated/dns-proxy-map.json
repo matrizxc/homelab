@@ -71,6 +71,14 @@
   },
   {
     "kind": "alias",
+    "record": "chat.internal",
+    "service": "open-webui:open-webui",
+    "source_host": "ai",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
     "record": "git.internal",
     "service": "gitea:gitea",
     "source_host": "gitea",

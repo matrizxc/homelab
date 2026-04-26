@@ -117,6 +117,24 @@
     ]
   },
   {
+    "backend_port": 8080,
+    "compose_service": "open-webui",
+    "description": "Package route for open-webui",
+    "group": "apps",
+    "host": "ai",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "chat.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "open-webui",
+    "service": "open-webui",
+    "tls": "dns",
+    "urls": [
+      "https://chat.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 3000,
     "compose_service": "gitea",
     "description": "Package route for gitea",
