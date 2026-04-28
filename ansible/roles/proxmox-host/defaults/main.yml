@@ -69,7 +69,7 @@ shared_media_acl_uids:
 
 # Pocket ID settings
 pocket_id_public_hostname: "auth"
-pocket_id_data_dir: /opt/pocket-id/data
+pocket_id_data_dir: /data/pocket-id
 pocket_id_backup_script_path: /usr/local/bin/pocket-id-backup.sh
 pocket_id_backup_keep: 4
 pocket_id_uid: 1000

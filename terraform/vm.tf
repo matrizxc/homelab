@@ -86,6 +86,10 @@ resource "proxmox_virtual_environment_vm" "vm" {
     }
   }
 
+  lifecycle {
+    prevent_destroy = true
+  }
+
   initialization {
     datastore_id = try(each.value.cloud_init_datastore, try(each.value.datastore, "tank-fast"))
 

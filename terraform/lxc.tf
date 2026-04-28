@@ -110,4 +110,8 @@ resource "proxmox_virtual_environment_container" "lxc" {
   features {
     nesting = try(each.value.nesting, true)
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }

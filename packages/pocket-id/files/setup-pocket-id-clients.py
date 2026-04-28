@@ -70,7 +70,6 @@ def client_payload(client: dict[str, Any], *, include_id: bool) -> dict[str, Any
         "isPublic": bool(client.get("is_public", False)),
         "pkceEnabled": bool(client.get("pkce_enabled", False)),
         "requiresReauthentication": bool(client.get("requires_reauthentication", False)),
-        "credentials": {},
         "launchURL": client.get("launch_url") or None,
         "hasLogo": False,
         "hasDarkLogo": False,
@@ -78,6 +77,10 @@ def client_payload(client: dict[str, Any], *, include_id: bool) -> dict[str, Any
     }
     if include_id:
         payload["id"] = client["id"]
+        # Only send empty credentials on CREATE so Pocket ID generates the
+        # initial secret.  On UPDATE this must be omitted or the API resets
+        # the secret, breaking every SSO consumer.
+        payload["credentials"] = {}
     return payload
 
 
@@ -119,7 +122,7 @@ def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
         entry.pop("client_secret", None)
     elif not entry.get("client_secret"):
         entry["client_secret"] = generate_client_secret(client_id)
-        print(f"  Generated secret for {client['name']}.")
+        print(f"  WARNING: Generated NEW secret for {client['name']}.  Redeploy the package so consumers receive the updated credential.")
 
     if package_name == "oauth2-proxy" and not entry.get("cookie_secret"):
         entry["cookie_secret"] = cookie_secret()
