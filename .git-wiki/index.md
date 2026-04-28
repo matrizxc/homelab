@@ -4,8 +4,8 @@ type: "index"
 status: "active"
 last_commit: "e4d8421f38b9982994acd098b49a21e841d33feb"
 updated_at: "2026-04-28"
-page_count: 31
-coverage_percent: 57
+page_count: 33
+coverage_percent: 58
 ---
 
 # Project Wiki — git-llm-wiki
@@ -23,7 +23,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Spec Validation](concepts/spec-validation.md) | active | ansible/infrastructure_spec.py, ansible/validate_infrastructure.py, Makefile, .github/workflows/validate.yml |
 | [Validation and CI Contract](concepts/validation-contract.md) | active | Makefile, .github/workflows/validate.yml, ansible/validate_infrastructure.py, scripts/render_homelab_docs.py, tests/__init__.py, tests/conftest.py, tests/test_docker_app_routes.py, tests/test_host_rename_scenarios.py, tests/test_infrastructure_helpers.py, tests/test_infrastructure_spec.py, tests/test_update_docker_app_route_lock.py |
 
-## features/ (18 pages)
+## features/ (19 pages)
 
 | Page | Status | Source |
 |---|---|---|
@@ -35,6 +35,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Homepage Dashboard](features/homepage-dashboard.md) | active | infrastructure.yml, ansible/roles/homepage/tasks/main.yml, ansible/roles/homepage/defaults/main.yml, ansible/roles/homepage/handlers/main.yml, ansible/roles/homepage/meta/main.yml, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/docker.yaml.j2, ansible/roles/homepage/templates/bookmarks.yaml.j2, ansible/roles/homepage/templates/settings.yaml.j2, ansible/roles/homepage/templates/widgets.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/docker-app/templates/apps/homepage/docker-compose.yml.j2 |
 | [Immich Photo Management](features/immich.md) | active | ansible/roles/immich/tasks/main.yml, ansible/roles/immich/defaults/main.yml, ansible/roles/immich/handlers/main.yml, ansible/roles/immich/meta/main.yml, ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2 |
 | [Inventory Plugin](features/inventory-plugin.md) | active | ansible/plugins/inventory/homelab_infrastructure.py, ansible/inventory.yml |
+| [Open WebUI](features/open-webui.md) | active | packages/open-webui/package.yml, packages/open-webui/compose.yml.j2, packages/open-webui/values.yml, packages/open-webui/pre-deploy.yml, packages/open-webui/post-deploy.yml |
 | [OpenCloud File Sync](features/opencloud.md) | active | infrastructure.yml, ansible/roles/opencloud/tasks/main.yml, ansible/roles/opencloud/templates/csp.yaml.j2, ansible/roles/opencloud/templates/banned-password-list.txt.j2, ansible/roles/opencloud/defaults/main.yml, ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2, ansible/group_vars/all/vars.yml |
 | [Opencode Update Automation](features/opencode-update-automation.md) | active | Makefile, scripts/update_opencode_release.sh, nixos/flake.nix |
 | [OpenTofu LXC Provisioning](features/opentofu-provisioning.md) | active | terraform/main.tf, terraform/lxc.tf, terraform/variables.tf, terraform/outputs.tf, terraform/validation.tf, terraform/terraform.tfvars.example |
@@ -59,11 +60,12 @@ Self-hosted wiki: the wiki skill documents its own source code.
 |---|---|---|
 | [Infrastructure Spec Entity](entities/infrastructure-spec.md) | active | infrastructure.yml, ansible/infrastructure_spec.py |
 
-## bugs/ (3 pages)
+## bugs/ (4 pages)
 
 | Page | Status | Source |
 |---|---|---|
 | [Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening](bugs/normalization-and-hardening.md) | active | ansible/infrastructure_spec.py, ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py, ansible/docker_app_routes.py, ansible/plugins/inventory/homelab_infrastructure.py, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, scripts/render_homelab_docs.py, scripts/update_docker_app_route_lock.py |
+| [Open WebUI SQLite Data Loss](bugs/open-webui-sqlite-data-loss.md) | active | packages/open-webui/compose.yml.j2, packages/open-webui/pre-deploy.yml, packages/open-webui/post-deploy.yml |
 | [Proxmox OIDC Auth Failure Troubleshooting Guide](bugs/proxmox-oidc-auth-troubleshooting.md) | active | ansible/roles/proxmox-host/tasks/main.yml |
 | [Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change](bugs/traefik-proxmox-tls-backend.md) | archived | ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/files/proxmox-ca.crt |
 
@@ -83,17 +85,18 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.service.j2` (9 lines)
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.sh.j2` (21 lines)
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.timer.j2` (9 lines)
-- `generated/package-catalog.json` (309 lines)
+- `generated/package-catalog.json` (311 lines)
 - `generated/package-catalog.md` (17 lines)
 - `justfile` (22 lines)
 - `nixos/flake.lock` (246 lines)
 - `nixos/home/coder.nix` (44 lines)
-- `nixos/hosts/nixos/default.nix` (86 lines)
+- `nixos/hosts/nixos/default.nix` (95 lines)
 - `nixos/modules/dev/apps.nix` (12 lines)
 - `nixos/modules/dev/base.nix` (42 lines)
 - `nixos/modules/dev/gui.nix` (20 lines)
 - `nixos/modules/dev/playwright.nix` (15 lines)
 - `nixos/modules/proxmox-image.nix` (26 lines)
+- `nixos/modules/services/openchamber.nix` (33 lines)
 - `nixos/modules/services/windsurf-api.nix` (48 lines)
 - `packages/bifrost/compose.yml.j2` (35 lines)
 - `packages/bifrost/package.yml` (23 lines)
@@ -112,23 +115,20 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/immich/compose.yml.j2` (77 lines)
 - `packages/immich/immich-config.json.j2` (15 lines)
 - `packages/immich/package.yml` (34 lines)
-- `packages/immich/pre-deploy.yml` (7 lines)
+- `packages/immich/pre-deploy.yml` (12 lines)
 - `packages/immich/values.yml` (2 lines)
 - `packages/oauth2-proxy/compose.yml.j2` (42 lines)
 - `packages/oauth2-proxy/package.yml` (27 lines)
 - `packages/oauth2-proxy/pre-deploy.yml` (10 lines)
 - `packages/oauth2-proxy/values.yml` (1 lines)
-- `packages/open-webui/compose.yml.j2` (43 lines)
-- `packages/open-webui/package.yml` (30 lines)
-- `packages/open-webui/values.yml` (1 lines)
 - `packages/opencloud/compose.yml.j2` (52 lines)
 - `packages/opencloud/package.yml` (36 lines)
 - `packages/opencloud/values.yml` (1 lines)
 - `packages/pocket-id/compose.yml.j2` (26 lines)
 - `packages/pocket-id/files/setup-pocket-id-clients.json.j2` (3 lines)
-- `packages/pocket-id/files/setup-pocket-id-clients.py` (162 lines)
+- `packages/pocket-id/files/setup-pocket-id-clients.py` (210 lines)
 - `packages/pocket-id/package.yml` (22 lines)
-- `packages/pocket-id/post-deploy.yml` (107 lines)
+- `packages/pocket-id/post-deploy.yml` (109 lines)
 - `packages/pocket-id/values.yml` (1 lines)
 - `packages/technitium/compose.yml.j2` (27 lines)
 - `packages/technitium/package.yml` (23 lines)
@@ -141,7 +141,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `temp/proxmox-nixos-vm/checklist.md` (202 lines)
 - `temp/proxmox-nixos-vm/commands.md` (76 lines)
 - `temp/proxmox-nixos-vm/README.md` (38 lines)
-- `terraform/vm.tf` (113 lines)
+- `terraform/vm.tf` (117 lines)
 - `tests/test_docker_app_role.py` (23 lines)
 - `tests/test_inventory_contract.py` (69 lines)
 - `tests/test_render_homelab_docs.py` (118 lines)

@@ -1,0 +1,81 @@
+---
+- name: "Ensure OpenWebUI backup script directory exists"
+  file:
+    path: /opt/open-webui/scripts
+    state: directory
+    mode: "0755"
+
+- name: "Deploy OpenWebUI PostgreSQL backup script"
+  copy:
+    dest: /opt/open-webui/scripts/backup-db.py
+    mode: "0755"
+    content: |
+      #!/usr/bin/env python3
+      import subprocess
+      import os
+      import sys
+      from datetime import datetime
+
+      BACKUP_DIR = "/data/open-webui/.db-backups"
+      KEEP_COUNT = 3
+      CONTAINER_NAME = "open-webui-postgres"
+      PG_USER = "openwebui"
+      PG_DB = "openwebui"
+
+      def main():
+          os.makedirs(BACKUP_DIR, exist_ok=True)
+          timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+          dest = os.path.join(BACKUP_DIR, f"openwebui-pg.{timestamp}.sql")
+
+          try:
+              with open(dest, "w") as f:
+                  subprocess.run(
+                      [
+                          "docker", "exec", CONTAINER_NAME,
+                          "pg_dump", "-U", PG_USER, "-d", PG_DB,
+                          "-Fp", "--clean", "--if-exists",
+                      ],
+                      stdout=f,
+                      check=True,
+                  )
+              print(f"Backup created: {dest}")
+          except subprocess.CalledProcessError as e:
+              print(f"Backup failed: {e}", file=sys.stderr)
+              sys.exit(1)
+          except FileNotFoundError:
+              print("docker not found.", file=sys.stderr)
+              sys.exit(1)
+
+          backups = sorted(
+              [f for f in os.listdir(BACKUP_DIR)
+               if f.startswith("openwebui-pg.") and f.endswith(".sql")],
+              reverse=True
+          )
+          for old in backups[KEEP_COUNT:]:
+              old_path = os.path.join(BACKUP_DIR, old)
+              try:
+                  os.remove(old_path)
+                  print(f"Removed old backup: {old_path}")
+              except OSError:
+                  pass
+
+      if __name__ == "__main__":
+          main()
+
+- name: "Install OpenWebUI daily backup cron job"
+  cron:
+    name: "open-webui db backup"
+    minute: "0"
+    hour: "2"
+    day: "*"
+    month: "*"
+    weekday: "*"
+    job: "/usr/bin/python3 /opt/open-webui/scripts/backup-db.py >> /var/log/open-webui-backup.log 2>&1"
+    user: root
+    state: present
+
+- name: "Ensure backup log file exists"
+  file:
+    path: /var/log/open-webui-backup.log
+    state: touch
+    mode: "0644"

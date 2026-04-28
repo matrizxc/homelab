@@ -2,10 +2,17 @@
 title: Wiki Operation Log
 type: log
 status: active
-updated_at: "2026-04-26"
+updated_at: "2026-04-28"
 ---
 
 # Wiki Operation Log
+
+## 2026-04-28 — Open WebUI PostgreSQL migration and SQLite data loss incident
+
+- **Scope**: targeted operational note from incident response session
+- **Pages created**: 2 (`features/open-webui.md`, `bugs/open-webui-sqlite-data-loss.md`)
+- **Changes covered**: OpenWebUI migrated from SQLite to PostgreSQL 16 (pgvector) after an application-level DB reset caused chat/message loss, daily `pg_dump` backups (3-day retention) added via `pre-deploy.yml`/`post-deploy.yml`, ZFS snapshot recovery procedure documented, boolean type coercion handled during SQLite→Postgres migration, `SERIAL` sequences reset after bulk insert
+- **Validation**: `git diff --check` passed
 
 ## 2026-04-26 — Crystallized Tailscale-safe Ansible runbook
 

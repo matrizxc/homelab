@@ -1,8 +1,26 @@
 {% set open_webui_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/open-webui') %}
 services:
+  postgres:
+    container_name: open-webui-postgres
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: openwebui
+      POSTGRES_DB: openwebui
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - {{ open_webui_root }}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openwebui -d openwebui"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   open-webui:
     container_name: open-webui
     image: ghcr.io/open-webui/open-webui:{{ open_webui_version }}
+    depends_on:
+      - postgres
     labels:
       - traefik.enable=true
       - traefik.http.routers.open-webui.rule=Host(`chat.${PUBLIC_DOMAIN}`,`chat.${INTERNAL_DOMAIN}`)
@@ -30,6 +48,7 @@ services:
       MODELS_CACHE_TTL: "300"
       AIOHTTP_CLIENT_TIMEOUT: "1800"
       AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST: "15"
+      DATABASE_URL: postgresql://openwebui@postgres:5432/openwebui
     ports:
       - "3000:8080"
     volumes:
