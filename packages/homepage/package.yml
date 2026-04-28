@@ -15,8 +15,8 @@ sso:
   mode: forward_auth
   provider: pocket-id
 secrets:
-  - vault_homepage_proxmox_token
-  - vault_homepage_proxmox_secret
+  - homepage_proxmox_token
+  - homepage_proxmox_secret
 persistence:
   - path: /opt/homepage/config
     required: false

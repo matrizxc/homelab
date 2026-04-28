@@ -1,0 +1,15 @@
+services:
+  vault:
+    container_name: vault
+    image: hashicorp/vault:{{ vault_version }}
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_ADDR: http://0.0.0.0:8200
+    volumes:
+      - /opt/vault/data:/vault/file
+      - /opt/vault/config:/vault/config:ro
+    cap_add:
+      - IPC_LOCK
+    command: server -config=/vault/config/vault.hcl
+    restart: unless-stopped

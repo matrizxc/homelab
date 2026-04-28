@@ -54,6 +54,14 @@
     ];
   };
 
+  environment.systemPackages = with pkgs; [
+    vault
+  ];
+
+  environment.variables = {
+    VAULT_ADDR = "http://192.168.1.120:8200";
+  };
+
   security.sudo.wheelNeedsPassword = false;
 
   home-manager.useGlobalPkgs = true;

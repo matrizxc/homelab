@@ -23,7 +23,7 @@ sso:
     is_public: false
     pkce_enabled: true
 secrets:
-  - vault_immich_db_password
+  - immich_db_password
 persistence:
   - path: /data/immich/upload
     required: true

@@ -43,3 +43,16 @@ variable "ssh_public_key_path" {
     error_message = "SSH public key not found at ${var.ssh_public_key_path}."
   }
 }
+
+variable "vault_addr" {
+  description = "HashiCorp Vault address. If empty, defaults to http://192.168.1.120:8200"
+  type        = string
+  default     = ""
+}
+
+variable "vault_token" {
+  description = "HashiCorp Vault token for Terraform provider"
+  type        = string
+  sensitive   = true
+  default     = ""
+}

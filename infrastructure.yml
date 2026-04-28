@@ -292,6 +292,8 @@ hosts:
         lxc: /opt/technitium/data
       - host: /mnt/tank-nvme/traefik
         lxc: /opt/traefik/data
+      - host: /mnt/tank-nvme/vault
+        lxc: /opt/vault/data
     tags: [infra, dns, dashboard]
     packages:
       - name: technitium
@@ -299,6 +301,7 @@ hosts:
       - name: traefik
       - name: pocket-id
       - name: oauth2-proxy
+      - name: vault
     services:
       dns:
         port: 53

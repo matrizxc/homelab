@@ -15,6 +15,17 @@ STATE_PATH = pathlib.Path("/data/pocket-id/generated-clients.json")
 API_URL = os.environ.get("POCKET_ID_API_URL", "http://127.0.0.1:1411").rstrip("/")
 API_KEY = os.environ.get("POCKET_ID_API_KEY", "").strip()
 
+VAULT_ADDR = os.environ.get("VAULT_ADDR", "http://192.168.1.120:8200").rstrip("/")
+VAULT_TOKEN = os.environ.get("VAULT_TOKEN", "").strip()
+
+VAULT_PATH_MAP: dict[str, str] = {
+    "immich": "data/apps/immich",
+    "gitea": "data/apps/gitea",
+    "opencloud": "data/apps/opencloud",
+    "oauth2-proxy": "data/apps/oauth2-proxy",
+    "proxmox": "data/apps/proxmox",
+}
+
 
 class ApiError(RuntimeError):
     def __init__(self, status: int, body: str) -> None:
@@ -111,12 +122,37 @@ def cookie_secret() -> str:
     return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("=")
 
 
+def vault_kv_put(path: str, data: dict[str, str]) -> None:
+    if not VAULT_TOKEN:
+        return
+    payload = json.dumps(data).encode("utf-8")
+    req = request.Request(
+        f"{VAULT_ADDR}/v1/homelab/{path}",
+        data=payload,
+        headers={
+            "X-Vault-Token": VAULT_TOKEN,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with request.urlopen(req, timeout=10) as response:  # noqa: S310
+            response.read()
+        print(f"  Written to Vault: homelab/{path}")
+    except error.HTTPError as exc:
+        print(f"  WARNING: Vault write failed for {path}: HTTP {exc.code}", file=sys.stderr)
+    except Exception as exc:
+        print(f"  WARNING: Vault write failed for {path}: {exc}", file=sys.stderr)
+
+
 def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
     clients = state.setdefault("clients", {})
     client_id = client["id"]
     package_name = client.get("package") or client_id
     entry = clients.setdefault(package_name, {})
     entry["client_id"] = client_id
+
+    vault_path = VAULT_PATH_MAP.get(package_name)
 
     if client.get("is_public", False):
         entry.pop("client_secret", None)
@@ -127,6 +163,15 @@ def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
     if package_name == "oauth2-proxy" and not entry.get("cookie_secret"):
         entry["cookie_secret"] = cookie_secret()
         print("  Generated OAuth2 Proxy cookie secret.")
+
+    # Sync to Vault KV v2
+    if vault_path and VAULT_TOKEN:
+        vault_data: dict[str, str] = {"oidc-client-id": client_id}
+        if entry.get("client_secret"):
+            vault_data["oidc-client-secret"] = entry["client_secret"]
+        if entry.get("cookie_secret"):
+            vault_data["cookie-secret"] = entry["cookie_secret"]
+        vault_kv_put(vault_path, vault_data)
 
 
 def main() -> int:

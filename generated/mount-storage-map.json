@@ -118,5 +118,15 @@
       }
     ],
     "host_path": "/mnt/tank-nvme/traefik"
+  },
+  {
+    "consumers": [
+      {
+        "group": "infra",
+        "host": "infra",
+        "lxc_path": "/opt/vault/data"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/vault"
   }
 ]

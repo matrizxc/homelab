@@ -15,7 +15,7 @@ sso:
   mode: forward_auth
   provider: pocket-id
 secrets:
-  - vault_technitium_admin_password
+  - technitium_admin_password
 persistence:
   - path: /opt/technitium/data
     required: true

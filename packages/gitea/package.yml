@@ -21,7 +21,7 @@ sso:
     is_public: false
     pkce_enabled: false
 secrets:
-  - vault_gitea_db_password
+  - gitea_db_password
 persistence:
   - path: /data/gitea/data
     required: true

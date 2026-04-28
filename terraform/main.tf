@@ -6,6 +6,10 @@ terraform {
       source  = "bpg/proxmox"
       version = ">= 0.70.0"
     }
+    vault = {
+      source  = "hashicorp/vault"
+      version = ">= 4.0.0"
+    }
   }
 }
 
@@ -55,6 +59,11 @@ provider "proxmox" {
     agent    = true
     username = "root"
   }
+}
+
+provider "vault" {
+  address = var.vault_addr != "" ? var.vault_addr : "http://192.168.1.120:8200"
+  token   = var.vault_token
 }
 
 # Download Debian 13 template

@@ -1,33 +1,234 @@
-# Public variables that reference vault secrets
-# This file is NOT encrypted — it maps vault_ prefixed secrets to role variables
+# Public variables that reference secrets.
+# Each variable tries HashiCorp Vault first, then falls back to the legacy
+# Ansible Vault variable (vault_* prefix). This allows a seamless transition:
+#   - Normal ops: secrets are served from Vault
+#   - DR / Vault down: Ansible Vault fallback still works
+#   - CI: Vault is unreachable → falls back to CI placeholders
 
-samba_password: "{{ vault_samba_password }}"
-immich_db_password: "{{ vault_immich_db_password }}"
-gitea_db_password: "{{ vault_gitea_db_password }}"
-gitea_oidc_client_id: "{{ vault_gitea_oidc_client_id | default('') }}"
-gitea_oidc_client_secret: "{{ vault_gitea_oidc_client_secret | default('') }}"
-proxmox_oidc_client_id: "{{ vault_proxmox_oidc_client_id | default('') }}"
-proxmox_oidc_client_secret: "{{ vault_proxmox_oidc_client_secret | default('') }}"
-opencloud_admin_password: "{{ vault_opencloud_admin_password | default(vault_opencloud_jwt_secret) }}"
-technitium_admin_password: "{{ vault_technitium_admin_password }}"
-pocket_id_encryption_key: "{{ vault_pocket_id_encryption_key }}"
-pocket_id_api_key: "{{ vault_pocket_id_api_key | default('') }}"
-opencloud_oidc_client_id: "{{ vault_opencloud_oidc_client_id | default('') }}"
-immich_oidc_client_id: "{{ vault_immich_oidc_client_id | default('') }}"
-immich_oidc_client_secret: "{{ vault_immich_oidc_client_secret | default('') }}"
-public_domain: "{{ vault_public_domain }}"
-cloudflare_api_token: "{{ vault_cloudflare_api_token }}"
-homepage_proxmox_token: "{{ vault_homepage_proxmox_token }}"
-homepage_proxmox_secret: "{{ vault_homepage_proxmox_secret }}"
-tailscale_auth_key: "{{ vault_tailscale_auth_key | default('') }}"
-oauth2_proxy_client_id: "{{ vault_oauth2_proxy_client_id | default('') }}"
-oauth2_proxy_client_secret: "{{ vault_oauth2_proxy_client_secret | default('') }}"
-oauth2_proxy_cookie_secret: "{{ vault_oauth2_proxy_cookie_secret | default('') }}"
-circles_local_api_keys: "{{ vault_circles_local_api_keys | default('') }}"
-circles_session_cookie: "{{ vault_circles_session_cookie | default('') }}"
-circles_refresh_cookie: "{{ vault_circles_refresh_cookie | default('') }}"
-circles_verify_url: "{{ vault_circles_verify_url | default('') }}"
-circles_refresh_url: "{{ vault_circles_refresh_url | default('') }}"
+vault_addr: "http://192.168.1.120:8200"
+
+# ---------------------------------------------------------------------------
+# Helper macro for Vault lookups with Ansible Vault fallback.
+# Usage: {{ vault_lookup('immich_db_password') | default('', true) }}
+# ---------------------------------------------------------------------------
+# (Inline because Ansible doesn't support macros in group_vars easily.)
+# Each secret below repeats the lookup pattern for clarity.
+
+samba_password: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.samba_password ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_samba_password | default(''), true)
+  }}
+
+immich_db_password: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.immich_db_password ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_immich_db_password | default(''), true)
+  }}
+
+immich_oidc_client_id: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.immich_oidc_client_id ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_immich_oidc_client_id | default(''), true)
+  }}
+
+immich_oidc_client_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.immich_oidc_client_secret ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_immich_oidc_client_secret | default(''), true)
+  }}
+
+gitea_db_password: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.gitea_db_password ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_gitea_db_password | default(''), true)
+  }}
+
+gitea_oidc_client_id: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.gitea_oidc_client_id ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_gitea_oidc_client_id | default(''), true)
+  }}
+
+gitea_oidc_client_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.gitea_oidc_client_secret ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_gitea_oidc_client_secret | default(''), true)
+  }}
+
+proxmox_oidc_client_id: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.proxmox_oidc_client_id | default('data/apps/proxmox/oidc_client_id') ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_proxmox_oidc_client_id | default(''), true)
+  }}
+
+proxmox_oidc_client_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.proxmox_oidc_client_secret | default('data/apps/proxmox/oidc_client_secret') ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_proxmox_oidc_client_secret | default(''), true)
+  }}
+
+opencloud_admin_password: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.opencloud_admin_password ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_opencloud_admin_password | default(vault_opencloud_jwt_secret | default('')), true)
+  }}
+
+opencloud_oidc_client_id: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.opencloud_oidc_client_id ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_opencloud_oidc_client_id | default(''), true)
+  }}
+
+technitium_admin_password: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.technitium_admin_password ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_technitium_admin_password | default(''), true)
+  }}
+
+pocket_id_encryption_key: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.pocket_id_encryption_key ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_pocket_id_encryption_key | default(''), true)
+  }}
+
+pocket_id_api_key: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.pocket_id_api_key ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_pocket_id_api_key | default(''), true)
+  }}
+
+public_domain: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.public_domain ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_public_domain | default(''), true)
+  }}
+
+cloudflare_api_token: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.cloudflare_api_token ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_cloudflare_api_token | default(''), true)
+  }}
+
+homepage_proxmox_token: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.homepage_proxmox_token ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_homepage_proxmox_token | default(''), true)
+  }}
+
+homepage_proxmox_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.homepage_proxmox_secret ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_homepage_proxmox_secret | default(''), true)
+  }}
+
+tailscale_auth_key: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.tailscale_auth_key ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_tailscale_auth_key | default(''), true)
+  }}
+
+oauth2_proxy_client_id: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.oauth2_proxy_client_id ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_oauth2_proxy_client_id | default(''), true)
+  }}
+
+oauth2_proxy_client_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.oauth2_proxy_client_secret ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_oauth2_proxy_client_secret | default(''), true)
+  }}
+
+oauth2_proxy_cookie_secret: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.oauth2_proxy_cookie_secret ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_oauth2_proxy_cookie_secret | default(''), true)
+  }}
+
+circles_local_api_keys: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.circles_local_api_keys ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_circles_local_api_keys | default(''), true)
+  }}
+
+circles_session_cookie: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.circles_session_cookie ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_circles_session_cookie | default(''), true)
+  }}
+
+circles_refresh_cookie: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.circles_refresh_cookie ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_circles_refresh_cookie | default(''), true)
+  }}
+
+circles_verify_url: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.circles_verify_url ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_circles_verify_url | default(''), true)
+  }}
+
+circles_refresh_url: >-
+  {{
+    lookup('community.hashi_vault.hashi_vault',
+           'secret=homelab/' ~ vault_secret_paths.circles_refresh_url ~ ' token=' ~ vault_ansible_token | default('') ~ ' url=' ~ vault_addr,
+           errors='ignore')
+    | default(vault_circles_refresh_url | default(''), true)
+  }}
 
 # Docker app lifecycle
 docker_app_post_roles:

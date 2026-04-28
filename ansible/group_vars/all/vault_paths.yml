@@ -1,0 +1,51 @@
+# Vault KV v2 path mappings for fallback lookups
+# Each entry maps an Ansible variable name to a Vault path.
+# Used by vars.yml to build hashi_vault lookups.
+
+vault_secret_paths:
+  # Common
+  public_domain: "data/bootstrap/public_domain"
+  cloudflare_api_token: "data/common/cloudflare_api_token"
+
+  # Samba
+  samba_password: "data/apps/samba/password"
+
+  # Immich
+  immich_db_password: "data/apps/immich/db_password"
+  immich_oidc_client_id: "data/apps/immich/oidc_client_id"
+  immich_oidc_client_secret: "data/apps/immich/oidc_client_secret"
+
+  # Gitea
+  gitea_db_password: "data/apps/gitea/db_password"
+  gitea_oidc_client_id: "data/apps/gitea/oidc_client_id"
+  gitea_oidc_client_secret: "data/apps/gitea/oidc_client_secret"
+
+  # OpenCloud
+  opencloud_admin_password: "data/apps/opencloud/admin_password"
+  opencloud_oidc_client_id: "data/apps/opencloud/oidc_client_id"
+
+  # Technitium
+  technitium_admin_password: "data/apps/technitium/admin_password"
+
+  # Pocket ID
+  pocket_id_encryption_key: "data/apps/pocket-id/encryption_key"
+  pocket_id_api_key: "data/apps/pocket-id/api_key"
+
+  # Homepage
+  homepage_proxmox_token: "data/apps/homepage/proxmox_token"
+  homepage_proxmox_secret: "data/apps/homepage/proxmox_secret"
+
+  # OAuth2 Proxy
+  oauth2_proxy_client_id: "data/apps/oauth2-proxy/client_id"
+  oauth2_proxy_client_secret: "data/apps/oauth2-proxy/client_secret"
+  oauth2_proxy_cookie_secret: "data/apps/oauth2-proxy/cookie_secret"
+
+  # Circles Proxy
+  circles_local_api_keys: "data/apps/circles-proxy/local_api_keys"
+  circles_session_cookie: "data/apps/circles-proxy/session_cookie"
+  circles_refresh_cookie: "data/apps/circles-proxy/refresh_cookie"
+  circles_verify_url: "data/apps/circles-proxy/verify_url"
+  circles_refresh_url: "data/apps/circles-proxy/refresh_url"
+
+  # Tailscale
+  tailscale_auth_key: "data/bootstrap/tailscale_auth_key"

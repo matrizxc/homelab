@@ -1,0 +1,85 @@
+---
+# Vault post-deploy bootstrap
+# Runs after docker-app has started the Vault container.
+
+- name: "Ensure Vault script directory exists"
+  file:
+    path: "/opt/vault/scripts"
+    state: directory
+    mode: "0755"
+
+- name: "Copy Vault bootstrap script"
+  copy:
+    src: "{{ _app.package_dir }}/../../scripts/setup_vault_bootstrap.py"
+    dest: "/opt/vault/scripts/setup_vault_bootstrap.py"
+    mode: "0755"
+
+- name: "Ensure Vault bootstrap directory exists"
+  file:
+    path: "/opt/vault/bootstrap"
+    state: directory
+    mode: "0700"
+
+- name: "Wait for Vault API to be ready"
+  uri:
+    url: "http://127.0.0.1:8200/v1/sys/health"
+    method: GET
+    status_code: [200, 429, 501, 503]
+  register: _vault_health
+  until: _vault_health.status in [200, 429, 501]
+  retries: 30
+  delay: 2
+
+- name: "Run Vault bootstrap script"
+  command: python3 /opt/vault/scripts/setup_vault_bootstrap.py
+  environment:
+    VAULT_ADDR: "http://127.0.0.1:8200"
+  register: _vault_bootstrap
+  changed_when: "'Initialized' in _vault_bootstrap.stdout or 'Created token' in _vault_bootstrap.stdout"
+
+- name: "Display Vault unseal key warning"
+  debug:
+    msg: |
+      ============================================================
+      VAULT BOOTSTRAP OUTPUT — SAVE THE UNSEAL KEY TO SAMSUNG PASS
+      ============================================================
+      {{ _vault_bootstrap.stdout }}
+      ============================================================
+  when: "'VAULT UNSEAL KEY' in _vault_bootstrap.stdout"
+
+- name: "Copy Vault auto-unseal systemd unit"
+  copy:
+    src: "{{ _app.package_dir }}/files/vault-unseal.service"
+    dest: "/etc/systemd/system/vault-unseal.service"
+    mode: "0644"
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: "Reload systemd"
+  systemd:
+    daemon_reload: yes
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: "Enable Vault auto-unseal service"
+  systemd:
+    name: vault-unseal
+    enabled: yes
+    state: started
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: "Read generated Vault tokens"
+  slurp:
+    src: "/opt/vault/bootstrap/tokens.json"
+  register: _vault_tokens_raw
+  failed_when: false
+
+- name: "Display Vault tokens for operator"
+  debug:
+    msg: |
+      ============================================================
+      VAULT TOKENS — ADD THESE TO ansible/group_vars/all/vault.yml
+      ============================================================
+      vault_ansible_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).ansible_token | default('MISSING') }}"
+      vault_terraform_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).terraform_token | default('MISSING') }}"
+      vault_nixos_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).nixos_token | default('MISSING') }}"
+      ============================================================
+  when: _vault_tokens_raw.content is defined

@@ -60,6 +60,8 @@ jobs:
           vault_cloudflare_api_token: ci-placeholder
           vault_homepage_proxmox_token: ci-placeholder
           vault_homepage_proxmox_secret: ci-placeholder
+          vault_ansible_token: ci-placeholder
+          vault_addr: http://ci-vault:8200
           EOF
           printf '%s\n' 'ci-placeholder' > ansible/.vault_password
 

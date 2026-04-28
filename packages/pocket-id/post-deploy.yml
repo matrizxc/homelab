@@ -100,6 +100,8 @@
   command: python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py
   environment:
     POCKET_ID_API_KEY: "{{ pocket_id_api_key }}"
+    VAULT_ADDR: "{{ vault_addr }}"
+    VAULT_TOKEN: "{{ vault_ansible_token | default('') }}"
   register: _pocket_id_setup
   changed_when: >-
     'Created' in _pocket_id_setup.stdout

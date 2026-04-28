@@ -19,7 +19,7 @@ related:
   - page: concepts/validation-contract.md
     relation: validates
 tags: [flow, deploy, operations]
-quality_score: "0.98"
+quality_score: "0.88"
 ---
 
 # End-to-End Deploy Flow

@@ -137,6 +137,10 @@
       {
         "host": "/mnt/tank-nvme/traefik",
         "lxc": "/opt/traefik/data"
+      },
+      {
+        "host": "/mnt/tank-nvme/vault",
+        "lxc": "/opt/vault/data"
       }
     ],
     "packages": [
@@ -144,7 +148,8 @@
       "homepage",
       "traefik",
       "pocket-id",
-      "oauth2-proxy"
+      "oauth2-proxy",
+      "vault"
     ],
     "services": [
       {

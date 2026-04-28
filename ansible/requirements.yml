@@ -12,3 +12,5 @@ collections:
     # to avoid it. Track fix: https://github.com/ansible-collections/ansible.posix
   - name: artis3n.tailscale
     version: ">=1.2.1"
+  - name: community.hashi_vault
+    version: ">=6.0.0"

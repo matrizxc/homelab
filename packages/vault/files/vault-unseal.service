@@ -1,0 +1,13 @@
+[Unit]
+Description=HashiCorp Vault Auto-Unseal
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 10
+ExecStart=/usr/bin/docker exec vault vault operator unseal $(cat /opt/vault/bootstrap/unseal.key)
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -22,7 +22,7 @@ sso:
     is_public: true
     pkce_enabled: true
 secrets:
-  - vault_opencloud_admin_password
+  - opencloud_admin_password
 persistence:
   - path: /data/opencloud/config
     required: true

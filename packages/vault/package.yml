@@ -1,0 +1,19 @@
+name: vault
+runtime: docker-compose
+description: HashiCorp Vault secrets manager
+source:
+  type: homelab_template
+  repo_url: https://github.com/hashicorp/vault
+compose_template: compose.yml.j2
+sso:
+  mode: none
+secrets: []
+persistence:
+  - path: /opt/vault/data
+    required: true
+  - path: /opt/vault/config
+    required: false
+    class: generated
+volumes:
+  - /opt/vault/data
+  - /opt/vault/config
