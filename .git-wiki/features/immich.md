@@ -47,7 +47,7 @@ Immich (Google Photos replacement) runs as a Docker Compose app on LXC 112 (192.
 ## Source References
 
 - [immich/tasks/main.yml](../../ansible/roles/immich/tasks/main.yml) — placeholder role
-- [docker-compose.yml.j2](../../ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2) — compose template
+- [docker-compose.yml.j2](/packages/immich/compose.yml.j2) — compose template
 
 ## See Also
 

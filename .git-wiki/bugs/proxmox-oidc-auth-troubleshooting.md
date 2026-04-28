@@ -1,10 +1,11 @@
 ---
 title: "Proxmox OIDC Auth Failure Troubleshooting Guide"
 type: bug
-status: resolved
+status: active
 updated_at: "2026-04-21"
 resolved_at: "2026-04-21"
 page_id: troubleshooting-proxmox-oidc-auth
+source_paths: ["ansible/roles/proxmox-host/tasks/main.yml"]
 related:
   - page: features/proxmox-host.md
     relation: affects
@@ -13,7 +14,7 @@ related:
   - page: bugs/traefik-proxmox-tls-backend.md
     relation: related
 tags: [proxmox, oidc, pocket-id, authentication, troubleshooting]
-quality_score: "0.48"
+quality_score: "0.68"
 ---
 
 # Proxmox OIDC Auth Failure Troubleshooting Guide

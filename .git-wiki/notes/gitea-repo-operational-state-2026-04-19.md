@@ -33,7 +33,7 @@ This note captures the post-remediation runtime state for Gitea SSO and this rep
 
 ## Source References
 
-- [gitea compose template](../../ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2) — published ports, OIDC init behavior
+- [gitea compose template](/packages/gitea/compose.yml.j2) — published ports, OIDC init behavior
 - [public var mappings](../../ansible/group_vars/all/vars.yml) — vault to runtime variable mapping
 - [vault secrets](../../ansible/group_vars/all/vault.yml) — encrypted secret storage for Gitea OIDC values
 

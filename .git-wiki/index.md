@@ -64,8 +64,8 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | Page | Status | Source |
 |---|---|---|
 | [Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening](bugs/normalization-and-hardening.md) | active | ansible/infrastructure_spec.py, ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py, ansible/docker_app_routes.py, ansible/plugins/inventory/homelab_infrastructure.py, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, scripts/render_homelab_docs.py, scripts/update_docker_app_route_lock.py |
-| [Proxmox OIDC Auth Failure Troubleshooting Guide](bugs/proxmox-oidc-auth-troubleshooting.md) | resolved |  |
-| [Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change](bugs/traefik-proxmox-tls-backend.md) | resolved | ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/files/proxmox-ca.crt |
+| [Proxmox OIDC Auth Failure Troubleshooting Guide](bugs/proxmox-oidc-auth-troubleshooting.md) | active | ansible/roles/proxmox-host/tasks/main.yml |
+| [Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change](bugs/traefik-proxmox-tls-backend.md) | archived | ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/files/proxmox-ca.crt |
 
 ## notes/ (1 pages)
 

@@ -1,7 +1,7 @@
 ---
 title: "Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change"
 type: bug
-status: resolved
+status: archived
 updated_at: "2026-04-21"
 resolved_at: "2026-04-21"
 page_id: bug-traefik-proxmox-tls-backend

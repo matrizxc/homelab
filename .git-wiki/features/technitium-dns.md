@@ -49,7 +49,7 @@ Technitium DNS runs as a Docker Compose app on the `infra` host (LXC 120, 192.16
 ## Source References
 
 - [technitium/tasks/main.yml](../../ansible/roles/technitium/tasks/main.yml) — DNS record management
-- [docker-compose.yml.j2](../../ansible/roles/docker-app/templates/apps/technitium/docker-compose.yml.j2) — compose template
+- [docker-compose.yml.j2](/packages/technitium/compose.yml.j2) — compose template
 
 ## See Also
 

@@ -83,12 +83,12 @@ OIDC is configured via a mounted JSON config file (`immich-config.json`) referen
 
 ## Source References
 
-- [pocket-id compose](../../ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2)
-- [gitea compose](../../ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2) — init container for OIDC setup
-- [opencloud compose](../../ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2) — OIDC env vars
-- [immich compose](../../ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2) — pending OIDC setup
-- [setup-pocket-id-clients.py](../../ansible/roles/docker-app/files/setup-pocket-id-clients.py) — idempotent client provisioning script
-- [setup-pocket-id-clients.json](../../ansible/roles/docker-app/files/setup-pocket-id-clients.json) — client metadata including launch URLs
+- [pocket-id compose](/packages/pocket-id/compose.yml.j2)
+- [gitea compose](/packages/gitea/compose.yml.j2) — init container for OIDC setup
+- [opencloud compose](/packages/opencloud/compose.yml.j2) — OIDC env vars
+- [immich compose](/packages/immich/compose.yml.j2) — pending OIDC setup
+- [setup-pocket-id-clients.py](/packages/pocket-id/files/setup-pocket-id-clients.py) — idempotent client provisioning script
+- [setup-pocket-id-clients.json](/packages/pocket-id/files/setup-pocket-id-clients.json.j2) — client metadata including launch URLs
 - [vars.yml](../../ansible/group_vars/all/vars.yml) — credential mappings
 
 ## See Also

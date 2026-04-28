@@ -60,7 +60,7 @@ OpenCloud (oCIS fork) v4.0.5 runs as a Docker Compose app on LXC 111 (192.168.2.
 ## Source References
 
 - [opencloud/tasks/main.yml](../../ansible/roles/opencloud/tasks/main.yml) — pre-Docker role
-- [docker-compose.yml.j2](../../ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2) — compose template with OIDC config
+- [docker-compose.yml.j2](/packages/opencloud/compose.yml.j2) — compose template with OIDC config
 
 ## See Also
 

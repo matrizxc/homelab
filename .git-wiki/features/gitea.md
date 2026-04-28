@@ -44,7 +44,7 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.2.115), providing a self-
 
 ## Source References
 
-- [docker-compose.yml.j2](../../ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2) — compose template
+- [docker-compose.yml.j2](/packages/gitea/compose.yml.j2) — compose template
 - [vars.yml](../../ansible/group_vars/all/vars.yml) — version and credential mappings
 
 ## See Also
