@@ -101,7 +101,15 @@ def package_app_spec(
     if post_deploy_tasks.is_file():
         app_spec["post_deploy_tasks"] = str(post_deploy_tasks.resolve())
 
-    for key in ("discovery_service", "homepage", "sso", "volumes", "compose_flags"):
+    for key in (
+        "discovery_service",
+        "homepage",
+        "networks",
+        "secrets",
+        "sso",
+        "volumes",
+        "compose_flags",
+    ):
         if key in metadata:
             app_spec[key] = metadata[key]
 

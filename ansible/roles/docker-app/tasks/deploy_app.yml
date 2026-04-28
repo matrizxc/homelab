@@ -84,13 +84,27 @@
     _docker_app_override_file: "{{ (_docker_app_compose_file | dirname) ~ '/compose.override.homelab.yml' }}"
     _docker_app_env_file: "{{ (_docker_app_compose_file | dirname) ~ '/.env' }}"
 
+- name: "Validate required package secrets for {{ _app.name }}"
+  assert:
+    that:
+      - (lookup('ansible.builtin.vars', item, default='') | string | trim | length) > 0
+    fail_msg: "Required package secret {{ item }} for {{ _app.name }} is empty or undefined"
+    quiet: true
+  loop: "{{ _app.secrets | default([]) }}"
+
 - name: "Deploy .env for {{ _app.name }}"
   copy:
     content: |
       PUBLIC_DOMAIN={{ public_domain }}
       INTERNAL_DOMAIN={{ infrastructure_config.domain }}
       {% for key, value in (_app.env | default({})).items() %}
+      {% set _raw = value | string %}
+      {% if _raw is match('^\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}$') %}
+      {% set _var_name = _raw | regex_replace('^\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}$', '\\1') %}
+      {{ key }}={{ lookup('ansible.builtin.vars', _var_name, default=_raw) }}
+      {% else %}
       {{ key }}={{ value }}
+      {% endif %}
       {% endfor %}
     dest: "{{ _docker_app_env_file }}"
     mode: "0600"
@@ -115,6 +129,7 @@
     group: "{{ item.group | default(omit) }}"
   loop: "{{ _app.volumes | default([]) }}"
 
+# Git-backed apps can change Dockerfile/src without changing Compose.
 - name: "Build docker compose argv for {{ _app.name }}"
   set_fact:
     _docker_app_compose_up_argv: >-
@@ -129,6 +144,10 @@
           'up',
           '-d',
         ]
+        + (
+          (_app.source == 'git')
+          | ternary(['--build'], [])
+        )
         + (
           (_app.compose_flags | default('') | trim | length > 0)
           | ternary((_app.compose_flags | trim).split(), [])

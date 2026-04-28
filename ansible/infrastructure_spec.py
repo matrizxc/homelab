@@ -87,6 +87,7 @@ REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
 ALLOWED_SERVICE_PROTOCOLS = {"dns", "http", "https", "smb"}
 ALLOWED_TLS_MODES = {"dns", "internal"}
 ALLOWED_DOCKER_APP_VOLUME_KEYS = {"group", "mode", "owner", "path"}
+ALLOWED_DOCKER_APP_NETWORK_KEYS = {"aliases", "external", "name"}
 ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
 ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
 ALLOWED_PACKAGE_REF_KEYS = {"compose_flags", "discovery_service", "env", "name", "volumes"}
@@ -97,6 +98,7 @@ ALLOWED_PACKAGE_METADATA_KEYS = {
     "env",
     "homepage",
     "name",
+    "networks",
     "persistence",
     "runtime",
     "secrets",
@@ -747,6 +749,39 @@ def _validate_app_volumes(value: Any, context: str) -> list[Any]:
     return validated
 
 
+def _validate_app_networks(value: Any, context: str) -> dict[str, Any]:
+    networks = _expect_mapping(value, context)
+    if not networks:
+        raise InfrastructureValidationError(f"{context} must not be empty")
+    validated: dict[str, Any] = {}
+    for raw_name, raw_config in networks.items():
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            raise InfrastructureValidationError(f"{context} keys must be non-empty strings")
+        network_name = raw_name.strip()
+        network_path = f"{context}.{network_name}"
+        network_config = _expect_mapping(raw_config, network_path)
+        _reject_unknown_keys(
+            network_config,
+            ALLOWED_DOCKER_APP_NETWORK_KEYS,
+            network_path,
+        )
+        network_spec: dict[str, Any] = {}
+        if "aliases" in network_config:
+            network_spec["aliases"] = _validate_string_list(
+                network_config["aliases"], f"{network_path}.aliases"
+            )
+        if "external" in network_config:
+            network_spec["external"] = _validate_bool(
+                network_config["external"], f"{network_path}.external"
+            )
+        if "name" in network_config:
+            network_spec["name"] = _require_non_empty_string(
+                network_config["name"], f"{network_path}.name"
+            )
+        validated[network_name] = network_spec
+    return validated
+
+
 def _validate_host_packages(
     value: Any,
     host_path: str,
@@ -912,6 +947,20 @@ def _validate_package_metadata(
             homepage_config[field_name] = _require_non_empty_string(
                 field_value, f"{context}.homepage.{field_name}"
             )
+
+    if "discovery_service" in metadata:
+        metadata["discovery_service"] = _require_non_empty_string(
+            metadata["discovery_service"], f"{context}.discovery_service"
+        )
+
+    if "networks" in metadata:
+        if "discovery_service" not in metadata:
+            raise InfrastructureValidationError(
+                f"{context}.networks requires discovery_service"
+            )
+        metadata["networks"] = _validate_app_networks(
+            metadata["networks"], f"{context}.networks"
+        )
 
     if "sso" in metadata:
         sso = _expect_mapping(metadata["sso"], f"{context}.sso")

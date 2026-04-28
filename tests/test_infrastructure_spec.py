@@ -771,6 +771,66 @@ sso:
         )
         assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
+    def test_accepts_package_network_metadata(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+discovery_service: app
+networks:
+  ai-shared:
+    external: true
+    aliases:
+      - app
+sso:
+  mode: none
+""",
+        )
+        minimal_config["hosts"]["testhost"]["ansible_roles"] = ["homepage"]
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+
+        result = validate_infrastructure_config(
+            minimal_config,
+            "spec.yml",
+            {"homepage", "samba"},
+            packages_dir=packages_dir,
+        )
+
+        assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
+
+    def test_rejects_package_networks_without_discovery_service(self, minimal_config, tmp_path):
+        packages_dir = tmp_path / "packages"
+        _write_package(
+            packages_dir,
+            package_yml="""
+name: app
+runtime: docker-compose
+description: Test package
+source:
+  type: homelab_template
+compose_template: compose.yml.j2
+networks:
+  ai-shared:
+    external: true
+sso:
+  mode: none
+""",
+        )
+        minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
+
+        with pytest.raises(
+            InfrastructureValidationError, match="networks requires discovery_service"
+        ):
+            validate_infrastructure_config(
+                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=packages_dir
+            )
+
     def test_rejects_empty_compose_flags(self, minimal_config, tmp_path):
         packages_dir = tmp_path / "packages"
         _write_package(packages_dir)

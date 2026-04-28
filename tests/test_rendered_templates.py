@@ -104,6 +104,37 @@ def test_docker_app_override_template_handles_missing_homepage_metadata(full_con
     assert 'homepage.icon: "mdi-docker"' in rendered
 
 
+def test_docker_app_override_template_attaches_package_networks(full_config):
+    rendered = _render_template(
+        REPO_ROOT / "ansible" / "roles" / "docker-app" / "templates",
+        "compose.override.homelab.yml.j2",
+        infrastructure_config=full_config,
+        inventory_hostname="infra",
+        _app={
+            "name": "circles-proxy",
+            "networks": {
+                "ai-shared": {
+                    "external": True,
+                    "aliases": ["circles-proxy"],
+                }
+            },
+        },
+        _docker_app_discovery_service="circles-proxy",
+        _docker_app_lock_entry=None,
+        public_domain="example.com",
+    )
+
+    lines = [line for line in rendered.splitlines() if line.strip()]
+
+    assert "    networks:" in lines
+    assert "      ai-shared:" in lines
+    assert "        aliases:" in lines
+    assert "          - circles-proxy" in lines
+    assert "networks:" in lines
+    assert "  ai-shared:" in lines
+    assert "    external: true" in lines
+
+
 def test_docker_socket_proxy_firewall_allows_local_docker_interfaces_for_homepage_host():
     rendered = _render_template(
         REPO_ROOT / "ansible" / "roles" / "docker-app" / "templates" / "docker-socket-proxy",

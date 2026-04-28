@@ -62,7 +62,7 @@
     ],
     "source": {
       "ref": "main",
-      "repo_url": "ssh://git@git.1110836.xyz:2222/coder/circles-proxy.git",
+      "repo_url": "ssh://git@192.168.2.115:2222/coder/circles-proxy.git",
       "type": "git"
     },
     "sso_mode": "none",

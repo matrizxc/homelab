@@ -1,3 +1,4 @@
+{% set app_networks = _app.networks | default({}) %}
 {% if _docker_app_discovery_service is defined and _docker_app_discovery_service %}
 {% set homepage_meta = _app.homepage if _app.homepage is defined else {} %}
 services:
@@ -11,6 +12,30 @@ services:
 {% endif %}
 {% if _docker_app_lock_entry is defined and _docker_app_lock_entry and (_docker_app_lock_entry.routes | default([])) | length > 0 %}
       homepage.href: "{{ (_docker_app_lock_entry.routes[0]) | homelab_route_primary_url(infrastructure_config.domain, public_domain) }}"
+{% endif %}
+{% if app_networks %}
+    networks:
+{% for network_name, network_config in app_networks.items() %}
+      {{ network_name }}:
+{% if network_config.aliases | default([]) %}
+        aliases:
+{% for alias in network_config.aliases %}
+          - {{ alias }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if app_networks %}
+networks:
+{% for network_name, network_config in app_networks.items() %}
+  {{ network_name }}:
+{% if network_config.external | default(false) %}
+    external: true
+{% endif %}
+{% if network_config.name is defined %}
+    name: {{ network_config.name }}
+{% endif %}
+{% endfor %}
 {% endif %}
 {% else %}
 services: {}

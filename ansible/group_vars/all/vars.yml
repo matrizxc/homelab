@@ -23,6 +23,11 @@ tailscale_auth_key: "{{ vault_tailscale_auth_key | default('') }}"
 oauth2_proxy_client_id: "{{ vault_oauth2_proxy_client_id | default('') }}"
 oauth2_proxy_client_secret: "{{ vault_oauth2_proxy_client_secret | default('') }}"
 oauth2_proxy_cookie_secret: "{{ vault_oauth2_proxy_cookie_secret | default('') }}"
+circles_local_api_keys: "{{ vault_circles_local_api_keys | default('') }}"
+circles_session_cookie: "{{ vault_circles_session_cookie | default('') }}"
+circles_refresh_cookie: "{{ vault_circles_refresh_cookie | default('') }}"
+circles_verify_url: "{{ vault_circles_verify_url | default('') }}"
+circles_refresh_url: "{{ vault_circles_refresh_url | default('') }}"
 
 # Docker app lifecycle
 docker_app_post_roles:
