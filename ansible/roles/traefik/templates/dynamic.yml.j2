@@ -33,6 +33,11 @@ http:
       entryPoints:
         - websecure
       service: svc-{{ hostname }}-{{ service_name }}
+{% if service.sso | default(false) %}
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+{% endif %}
       tls:
         certResolver: cloudflare
     svc-{{ hostname }}-{{ service_name }}-internal:
@@ -52,6 +57,11 @@ http:
       entryPoints:
         - {{ 'websecure' if service.tls is defined else 'web' }}
       service: svc-{{ hostname }}-{{ service_name }}
+{% if service.sso | default(false) %}
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+{% endif %}
 {% if service.tls is defined %}
       tls: {}
 {% endif %}

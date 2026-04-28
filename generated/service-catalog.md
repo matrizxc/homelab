@@ -9,6 +9,7 @@
 | garage | s3 | http | 3900 | direct | http://garage.internal:3900 |
 | garage | web | http | 3903 | direct | http://garage.internal:3903 |
 | infra | dns | dns | 53 | direct | infra.internal:53/udp<br>infra.internal:53/tcp |
+| nixos | openchamber | http | 3000 | proxied | https://openchamber.<public-domain-from-vault> |
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
 | ai | bifrost | http | 8080 | package | https://ai.<public-domain-from-vault> |

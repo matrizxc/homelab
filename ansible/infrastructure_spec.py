@@ -81,6 +81,7 @@ ALLOWED_SERVICE_KEYS = {
     "proto",
     "proxy",
     "proxy_hostname",
+    "sso",
     "tls",
 }
 REQUIRED_SERVICE_KEYS = {"description", "port", "proto"}
@@ -482,6 +483,14 @@ def validate_infrastructure_config(
             if "proxy" in service:
                 proxy = _validate_bool(service["proxy"], f"{service_path}.proxy")
                 service["proxy"] = proxy
+
+            if "sso" in service:
+                sso = _validate_bool(service["sso"], f"{service_path}.sso")
+                service["sso"] = sso
+                if not proxy:
+                    raise InfrastructureValidationError(
+                        f"{service_path}.sso requires proxy: true"
+                    )
 
             if "icon" in service:
                 service["icon"] = _require_non_empty_string(

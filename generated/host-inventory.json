@@ -167,7 +167,14 @@
     "ip": "192.168.2.130",
     "mounts": [],
     "packages": [],
-    "services": [],
+    "services": [
+      {
+        "description": "OpenChamber Web UI",
+        "name": "openchamber",
+        "port": 3000,
+        "proto": "http"
+      }
+    ],
     "vmid": 130
   },
   {

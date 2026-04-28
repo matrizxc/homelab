@@ -71,6 +71,20 @@
     ]
   },
   {
+    "description": "OpenChamber Web UI",
+    "group": "apps",
+    "host": "nixos",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "openchamber",
+    "service": "openchamber",
+    "tls": "dns",
+    "urls": [
+      "https://openchamber.<public-domain-from-vault>"
+    ]
+  },
+  {
     "description": "Proxmox Web UI",
     "group": "proxmox_host",
     "host": "pve",

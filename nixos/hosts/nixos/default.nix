@@ -7,6 +7,7 @@
     ../../modules/dev/apps.nix
     ../../modules/dev/playwright.nix
     ../../modules/services/windsurf-api.nix
+    ../../modules/services/openchamber.nix
     inputs.home-manager.nixosModules.home-manager
   ];
 

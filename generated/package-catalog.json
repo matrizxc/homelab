@@ -58,7 +58,9 @@
     "secrets": [
       "vault_circles_local_api_keys",
       "vault_circles_session_cookie",
-      "vault_circles_refresh_cookie"
+      "vault_circles_refresh_cookie",
+      "vault_circles_verify_url",
+      "vault_circles_refresh_url"
     ],
     "source": {
       "ref": "main",
