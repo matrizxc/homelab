@@ -101,6 +101,7 @@
 # === Static routes to routed guest subnets ===
 # Hosts on the main LAN (vmbr0) need a route to reach Docker backends on
 # routed subnets (e.g. 192.168.2.0/24) via the Proxmox host.
+# LXC containers use ifupdown (/etc/network/interfaces); VMs use systemd-networkd.
 
 - name: Resolve Proxmox host IP for routing
   set_fact:
@@ -120,13 +121,37 @@
         | list
       }}
 
-- name: Ensure systemd-networkd drop-in directory exists
+# --- LXC: ifupdown via /etc/network/interfaces ---
+
+- name: Add static routes to /etc/network/interfaces (LXC)
+  lineinfile:
+    path: /etc/network/interfaces
+    insertafter: '^\s*gateway\s+'
+    line: "\tpost-up ip route add {{ _route }} via {{ _docker_app_proxmox_ip }} || true"
+    state: present
+  loop: "{{ _docker_app_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  when: homelab_guest_type | default('lxc') == 'lxc'
+
+- name: Apply static routes immediately (LXC)
+  command: ip route replace {{ _route }} via {{ _docker_app_proxmox_ip }}
+  loop: "{{ _docker_app_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  when: homelab_guest_type | default('lxc') == 'lxc'
+  changed_when: false
+
+# --- VM: systemd-networkd drop-in ---
+
+- name: Ensure systemd-networkd drop-in directory exists (VM)
   file:
     path: /etc/systemd/network/eth0.network.d
     state: directory
     mode: "0755"
+  when: homelab_guest_type | default('lxc') == 'vm'
 
-- name: Deploy static routes for routed guest subnets
+- name: Deploy static routes via systemd-networkd (VM)
   copy:
     content: |
       [Route]
@@ -138,12 +163,14 @@
   loop_control:
     loop_var: _route
   notify: restart systemd-networkd
+  when: homelab_guest_type | default('lxc') == 'vm'
 
-- name: Ensure systemd-networkd is running
+- name: Ensure systemd-networkd is running (VM)
   systemd:
     name: systemd-networkd
     state: started
     enabled: yes
+  when: homelab_guest_type | default('lxc') == 'vm'
 
 # === Port forwards for SSH services on routed backends ===
 # Traefik handles HTTP/HTTPS, but SSH needs a raw TCP port forward from

@@ -1,0 +1,14 @@
+{
+  "domain": "internal",
+  "gateway": "192.168.1.254",
+  "dns_server": "192.168.1.120",
+  "vault_addr": "http://192.168.1.120:8200",
+  "subnets": [
+    "192.168.1.0/24",
+    "192.168.2.0/24"
+  ],
+  "bridges": {
+    "uplink": "vmbr0",
+    "guest": "vmbr1"
+  }
+}

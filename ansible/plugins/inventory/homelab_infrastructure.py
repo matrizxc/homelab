@@ -93,6 +93,14 @@ class InventoryModule(BaseInventoryPlugin):
         self.inventory.set_variable("all", "infrastructure_file", infrastructure_file)
         self.inventory.set_variable("all", "docker_app_route_lock", route_lock)
 
+        # Derive vault_addr from infra host so group_vars don't hardcode it.
+        infra_host = data["hosts"].get("infra", {})
+        infra_ip = infra_host.get("ip", "")
+        if infra_ip and infra_ip.lower() != "dhcp":
+            self.inventory.set_variable(
+                "all", "vault_addr", f"http://{infra_ip}:8200"
+            )
+
         self.inventory.add_group("proxmox_host")
         self.inventory.add_group("lxc")
         self.inventory.add_group("vm")

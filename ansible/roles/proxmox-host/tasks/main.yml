@@ -88,9 +88,10 @@
 - name: Set effective routed guest network facts
   set_fact:
     _guest_subnet: "{{ _routed_guest_subnets[0] }}"
-    _guest_gateway: "{{ _routed_guest_gateways[0] }}"
     _guest_subnet_prefix: "{{ _routed_guest_subnets[0].split('/')[-1] }}"
     _guest_bridge_cidr: "{{ _routed_guest_gateways[0] }}/{{ _routed_guest_subnets[0].split('/')[-1] }}"
+    # All known subnets for NAT exclusion (don't NAT private traffic)
+    _nat_exclude_cidr: "192.168.0.0/16"
   when: _routed_guest_hosts | length > 0
 
 # === System Basics ===
@@ -338,10 +339,10 @@
           bridge-fd 0
           post-up iptables -C FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT || iptables -A FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT
           post-up iptables -C FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT || iptables -A FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT
-          post-up iptables -t nat -C POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE || iptables -t nat -A POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE
+          post-up iptables -t nat -C POSTROUTING -s {{ _guest_subnet }} ! -d {{ _nat_exclude_cidr }} -o {{ proxmox_uplink_bridge }} -j MASQUERADE || iptables -t nat -A POSTROUTING -s {{ _guest_subnet }} ! -d {{ _nat_exclude_cidr }} -o {{ proxmox_uplink_bridge }} -j MASQUERADE
           post-down iptables -D FORWARD -i {{ proxmox_guest_bridge }} -o {{ proxmox_uplink_bridge }} -j ACCEPT || true
           post-down iptables -D FORWARD -i {{ proxmox_uplink_bridge }} -o {{ proxmox_guest_bridge }} -j ACCEPT || true
-          post-down iptables -t nat -D POSTROUTING -s {{ _guest_subnet }} ! -d 192.168.0.0/16 -o {{ proxmox_uplink_bridge }} -j MASQUERADE || true
+          post-down iptables -t nat -D POSTROUTING -s {{ _guest_subnet }} ! -d {{ _nat_exclude_cidr }} -o {{ proxmox_uplink_bridge }} -j MASQUERADE || true
   notify: reload networking
   when: _routed_guest_hosts | length > 0
 

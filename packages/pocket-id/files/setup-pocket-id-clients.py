@@ -15,7 +15,7 @@ STATE_PATH = pathlib.Path("/data/pocket-id/generated-clients.json")
 API_URL = os.environ.get("POCKET_ID_API_URL", "http://127.0.0.1:1411").rstrip("/")
 API_KEY = os.environ.get("POCKET_ID_API_KEY", "").strip()
 
-VAULT_ADDR = os.environ.get("VAULT_ADDR", "http://192.168.1.120:8200").rstrip("/")
+VAULT_ADDR = os.environ.get("VAULT_ADDR", "").rstrip("/")
 VAULT_TOKEN = os.environ.get("VAULT_TOKEN", "").strip()
 
 VAULT_PATH_MAP: dict[str, str] = {

@@ -14,6 +14,7 @@ class InfrastructureValidationError(ValueError):
 
 
 ALLOWED_TOP_LEVEL_KEYS = {
+    "bridges",
     "dns_server",
     "domain",
     "gateway",
@@ -177,6 +178,13 @@ def validate_infrastructure_config(
         raise InfrastructureValidationError(
             f"{source_path}.gateway must be within {global_subnet}"
         )
+
+    # Validate bridges section (optional)
+    if "bridges" in data:
+        bridges = _expect_mapping(data["bridges"], f"{source_path}.bridges")
+        _reject_unknown_keys(bridges, {"uplink", "guest"}, f"{source_path}.bridges")
+        for key, value in bridges.items():
+            _require_non_empty_string(value, f"{source_path}.bridges.{key}")
 
     package_catalog_dir = None
     if packages_dir is not None:

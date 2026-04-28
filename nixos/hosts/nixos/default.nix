@@ -1,5 +1,13 @@
 { inputs, pkgs, ... }:
 
+let
+  # Network config generated from infrastructure.yml via `make generate`.
+  # Falls back to defaults if the file doesn't exist yet (e.g., first boot).
+  networkConfigPath = ../../generated/network.json;
+  networkConfig = builtins.fromJSON (builtins.readFile networkConfigPath);
+  dnsServer = networkConfig.dns_server;
+  vaultAddr = networkConfig.vault_addr;
+in
 {
   imports = [
     ../../modules/dev/base.nix
@@ -15,7 +23,7 @@
   time.timeZone = "Asia/Singapore";
 
   # DNS configuration using dnsmasq for wildcard domain routing
-  # All *.1110836.xyz queries go to local DNS (192.168.1.120)
+  # All *.1110836.xyz queries go to local DNS (from infrastructure.yml)
   # Everything else goes to public DNS (1.1.1.1, 8.8.8.8)
   networking.nameservers = [ "127.0.0.1" ];
   services.resolved.enable = false;
@@ -23,7 +31,7 @@
     enable = true;
     settings = {
       server = [
-        "/1110836.xyz/192.168.1.120"
+        "/1110836.xyz/${dnsServer}"
         "1.1.1.1"
         "8.8.8.8"
       ];
@@ -59,7 +67,7 @@
   ];
 
   environment.variables = {
-    VAULT_ADDR = "http://192.168.1.120:8200";
+    VAULT_ADDR = vaultAddr;
   };
 
   security.sudo.wheelNeedsPassword = false;

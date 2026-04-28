@@ -5,8 +5,10 @@
 
 proxmox_node: pve
 proxmox_timezone: Asia/Singapore
-proxmox_uplink_bridge: vmbr0
-proxmox_guest_bridge: vmbr1
+# Bridge names are derived from infrastructure_config.bridges at task time.
+# Override here only for non-standard setups.
+proxmox_uplink_bridge: "{{ infrastructure_config.bridges.uplink | default('vmbr0') }}"
+proxmox_guest_bridge: "{{ infrastructure_config.bridges.guest | default('vmbr1') }}"
 proxmox_oidc_realm: pocket-id
 proxmox_oidc_username_claim: username
 proxmox_oidc_scopes: openid profile email

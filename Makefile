@@ -24,7 +24,10 @@ docs:
 docs-check:
 	$(PYTHON_RUN) scripts/render_homelab_docs.py --check
 
-generate: route-lock docs
+generate: route-lock network-config docs
+
+network-config:
+	$(PYTHON_RUN) scripts/generate_network_config.py
 
 route-lock:
 	$(PYTHON_RUN) scripts/update_docker_app_route_lock.py

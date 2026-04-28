@@ -35,15 +35,50 @@
   changed_when: true
   failed_when: false
 
+# === IP Forwarding (required for subnet routers and exit nodes) ===
+# See: https://tailscale.com/docs/features/subnet-routers#enable-ip-forwarding
+
+- name: Deploy Tailscale IP forwarding sysctl config
+  copy:
+    content: |
+      net.ipv4.ip_forward = 1
+      net.ipv6.conf.all.forwarding = 1
+    dest: /etc/sysctl.d/99-tailscale.conf
+    mode: "0644"
+  register: _tailscale_sysctl_result
+
+- name: Apply Tailscale IP forwarding sysctl immediately
+  command: sysctl -p /etc/sysctl.d/99-tailscale.conf
+  when: _tailscale_sysctl_result.changed
+  changed_when: true
+
 # === Static Routes for Advertised Subnets ===
 # Tailscale advertises routed guest subnets but sits on the main LAN (vmbr0).
 # Add persistent routes via the Proxmox host so advertised subnets are reachable.
+# LXC containers use ifupdown (/etc/network/interfaces); VMs use systemd-networkd.
 
 - name: Resolve Proxmox host IP
   set_fact:
     _tailscale_proxmox_ip: "{{ (infrastructure_config | homelab_proxmox_host).ip }}"
 
-- name: Resolve routed guest subnets
+- name: Resolve all subnets to advertise (global + routed guest)
+  set_fact:
+    _tailscale_advertise_routes: >-
+      {{
+        [infrastructure_config.subnet]
+        + (
+            infrastructure_config.hosts
+            | dict2items
+            | rejectattr('value.group', 'equalto', 'proxmox_host')
+            | selectattr('value.subnet', 'defined')
+            | map(attribute='value.subnet')
+            | unique
+            | list
+          )
+        | unique
+      }}
+
+- name: Resolve routed guest subnets for static route injection
   set_fact:
     _tailscale_routed_subnets: >-
       {{
@@ -57,30 +92,56 @@
         | list
       }}
 
-- name: Ensure systemd-networkd drop-in directory exists
+# --- LXC: ifupdown via /etc/network/interfaces ---
+
+- name: Add static routes to /etc/network/interfaces (LXC)
+  lineinfile:
+    path: /etc/network/interfaces
+    insertafter: '^\s*gateway\s+'
+    line: "\tpost-up ip route add {{ _route }} via {{ _tailscale_proxmox_ip }} || true"
+    state: present
+  loop: "{{ _tailscale_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  when: homelab_guest_type | default('lxc') == 'lxc'
+
+- name: Apply static routes immediately (LXC)
+  command: ip route replace {{ _route }} via {{ _tailscale_proxmox_ip }}
+  loop: "{{ _tailscale_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  when: homelab_guest_type | default('lxc') == 'lxc'
+  changed_when: false
+
+# --- VM: systemd-networkd drop-in ---
+
+- name: Ensure systemd-networkd drop-in directory exists (VM)
   file:
-    path: /etc/systemd/network/eth0.network.d
+    path: /etc/systemd/network/{{ tailscale_interface }}.network.d
     state: directory
     mode: "0755"
+  when: homelab_guest_type | default('lxc') == 'vm'
 
-- name: Deploy static routes for advertised subnets
+- name: Deploy static routes via systemd-networkd (VM)
   copy:
     content: |
       [Route]
       Destination={{ _route }}
       Gateway={{ _tailscale_proxmox_ip }}
-    dest: "/etc/systemd/network/eth0.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
+    dest: "/etc/systemd/network/{{ tailscale_interface }}.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
     mode: "0644"
   loop: "{{ _tailscale_routed_subnets }}"
   loop_control:
     loop_var: _route
   notify: restart systemd-networkd
+  when: homelab_guest_type | default('lxc') == 'vm'
 
-- name: Ensure systemd-networkd is running
+- name: Ensure systemd-networkd is running (VM)
   systemd:
     name: systemd-networkd
     state: started
     enabled: yes
+  when: homelab_guest_type | default('lxc') == 'vm'
 
 # === Tailscale Install & Auth (delegated to collection) ===
 
@@ -114,9 +175,10 @@
         (
           [
             '--accept-dns=false',
+            '--accept-routes=false',
             '--reset'
           ]
-          + (['--advertise-routes=' ~ (tailscale_advertise_routes | join(','))] if tailscale_advertise_routes | length > 0 else [])
+          + (['--advertise-routes=' ~ (_tailscale_advertise_routes | join(','))] if _tailscale_advertise_routes | length > 0 else [])
           + (['--advertise-exit-node'] if tailscale_advertise_exit_node | bool else [])
         )
         | join(' ')

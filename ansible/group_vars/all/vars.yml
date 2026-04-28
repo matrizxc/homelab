@@ -5,7 +5,7 @@
 #   - DR / Vault down: Ansible Vault fallback still works
 #   - CI: Vault is unreachable → falls back to CI placeholders
 
-vault_addr: "http://192.168.1.120:8200"
+# vault_addr is injected by the inventory plugin from infrastructure_config.hosts.infra.ip
 
 # ---------------------------------------------------------------------------
 # Helper macro for Vault lookups with Ansible Vault fallback.

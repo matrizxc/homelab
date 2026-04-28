@@ -1,8 +1,9 @@
 ---
 tailscale_interface: eth0
-tailscale_advertise_routes:
-  - "192.168.1.0/24"
-  - "192.168.2.0/24"
+
+# tailscale_advertise_routes is computed dynamically from infrastructure_config
+# (global subnet + all unique per-host routed subnets) in tasks/main.yml.
+# Override here only if you need to advertise routes not in infrastructure.yml.
 
 # Tailscale auth key for automated node enrollment.
 # Override via group_vars, for example: tailscale_auth_key: "{{ vault_tailscale_auth_key }}"

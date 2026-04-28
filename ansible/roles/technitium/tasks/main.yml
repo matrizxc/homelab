@@ -102,10 +102,28 @@
   no_log: true
   when: not ansible_check_mode
 
+- name: Compute recursion network ACL from infrastructure_config
+  set_fact:
+    _technitium_recursion_acl: >-
+      {{
+        (
+          [infrastructure_config.subnet]
+          + (
+              infrastructure_config.hosts
+              | dict2items
+              | rejectattr('value.group', 'equalto', 'proxmox_host')
+              | selectattr('value.subnet', 'defined')
+              | map(attribute='value.subnet')
+              | unique
+              | list
+            )
+        ) | unique | join(', ')
+      }}
+
 - name: Configure DNS recursion ACL policy
   uri:
     url: >-
-      http://127.0.0.1:{{ _technitium_web_port }}/api/settings/set?token={{ technitium_token }}&recursion={{ technitium_recursion_mode | urlencode }}&recursionNetworkACL={{ technitium_recursion_network_acl | urlencode }}
+      http://127.0.0.1:{{ _technitium_web_port }}/api/settings/set?token={{ technitium_token }}&recursion={{ technitium_recursion_mode | urlencode }}&recursionNetworkACL={{ _technitium_recursion_acl | urlencode }}
     method: GET
     return_content: yes
   register: recursion_config

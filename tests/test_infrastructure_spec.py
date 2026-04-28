@@ -134,6 +134,27 @@ class TestHostValidation:
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
+    def test_accepts_valid_bridges(self, minimal_config):
+        minimal_config["bridges"] = {"uplink": "vmbr0", "guest": "vmbr1"}
+        result = validate_infrastructure_config(
+            minimal_config, "spec.yml", SAMBA_ROLES
+        )
+        assert result["bridges"] == {"uplink": "vmbr0", "guest": "vmbr1"}
+
+    def test_rejects_unknown_bridges_key(self, minimal_config):
+        minimal_config["bridges"] = {"uplink": "vmbr0", "unknown": "vmbr2"}
+        with pytest.raises(
+            InfrastructureValidationError, match="unsupported keys.*unknown"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_empty_bridge_name(self, minimal_config):
+        minimal_config["bridges"] = {"uplink": "  ", "guest": "vmbr1"}
+        with pytest.raises(
+            InfrastructureValidationError, match="bridges.uplink.*non-empty string"
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
     @pytest.mark.parametrize("missing_key", ["description", "group", "ip", "services"])
     def test_rejects_missing_required_host_key(self, minimal_config, missing_key):
         del minimal_config["hosts"]["testhost"][missing_key]
