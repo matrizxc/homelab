@@ -200,6 +200,7 @@
   delegate_to: "{{ _docker_pocket_id_host }}"
   run_once: true
   register: _docker_pocket_id_generated_clients_raw
+  failed_when: false
   when: _docker_pocket_id_host | length > 0
 
 - name: Publish generated Pocket ID clients to package hosts
