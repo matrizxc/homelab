@@ -19,6 +19,7 @@ related:
   - page: features/traefik-proxy.md
     relation: cooperates
 tags: [dns, technitium, infra]
+quality_score: "0.86"
 ---
 
 # Technitium DNS

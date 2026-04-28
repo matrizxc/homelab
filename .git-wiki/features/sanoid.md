@@ -15,6 +15,7 @@ related:
   - page: features/samba.md
     relation: powers-shadow-copy
 tags: [zfs, snapshots, backup, sanoid]
+quality_score: "1.0"
 ---
 
 # Sanoid ZFS Snapshots

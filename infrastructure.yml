@@ -28,10 +28,10 @@
 #       volumes: [/path/to/dir]   # Optional host-level volume override
 #
 # GitHub project onboarding workflow:
-#   1. Create packages/<name>/package.yml with source, routes, SSO, secrets, and persistence metadata.
+#   1. Create packages/<name>/ with package.yml (source, SSO, secrets, persistence) and values.yml.
 #   2. Add compose.yml.j2 for repo-managed Compose, or point package.yml source at an upstream git repo.
 #   3. Add the package name to the target host's packages list.
-#   4. Run make route-lock, then make validate, then deploy.
+#   4. Run make generate, then make validate, then deploy.
 
 domain: internal
 gateway: 192.168.1.254

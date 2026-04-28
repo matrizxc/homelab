@@ -18,6 +18,7 @@ related:
   - page: features/inventory-plugin.md
     relation: consumes
 tags: [architecture, ssot, declarative]
+quality_score: "0.9"
 ---
 
 # Single Source of Truth

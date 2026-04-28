@@ -15,6 +15,7 @@ related:
   - page: features/proxmox-host.md
     relation: depends-on
 tags: [samba, nas, files]
+quality_score: "0.9"
 ---
 
 # Samba File Server

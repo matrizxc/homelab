@@ -16,6 +16,7 @@ related:
   - page: features/technitium-dns.md
     relation: depends-on
 tags: [gitea, operations, oidc, ssh, git]
+quality_score: "0.82"
 ---
 
 # Gitea + Repo Operational State (2026-04-19)

@@ -148,7 +148,7 @@ ansible-playbook -i inventory.yml site.yml --tags docker-app  # All Docker Compo
 
 ### 4. Adding a Package
 
-Create `packages/myapp/package.yml`:
+Create `packages/myapp/package.yml` (and an empty `packages/myapp/values.yml`, which is required by the validation contract):
 
 ```yaml
 name: myapp
@@ -187,14 +187,21 @@ myhost:
 | `source.repo_url` | ❌ | Upstream project reference; required for `git` |
 | `source.ref` | ✅* | Required git ref for `git` |
 | `source.compose_url` | ✅* | Pinned upstream compose URL for `compose_url` |
+| `source.compose_path` | ❌ | Explicit override for compose path in `git` repos |
 | `source.sha256` | ✅* | Required SHA256 digest for `compose_url` |
 | `compose_template` | ✅* | Package-local template, usually `compose.yml.j2`, for `homelab_template` |
-| `sso.mode` | ✅ | `native_oidc`, `forward_auth`, or `none` |
-| `secrets` | ❌ | Vault variables required by the package |
-| `persistence` | ❌ | Important paths and whether they must survive LXC rebuilds |
-| `volumes` | ❌ | Host paths to pre-create as directories |
+| `compose_flags` | ❌ | Optional flags passed to `docker compose up` (e.g., `--profile worker`) |
+| `networks` | ❌ | Optional external networks to join (requires `discovery_service`) |
+| `sso.mode` | ✅ | `native_oidc`, `forward_auth`, or `none` (sso block is strictly required) |
+| `secrets` | ✅ | Vault variables required by the package (can be empty list `[]`) |
+| `persistence` | ✅ | Important paths and whether they must survive LXC rebuilds (can be empty list `[]`) |
+| `volumes` | ❌ | Host paths to pre-create as directories (supports dicts with `owner`, `group`, `mode`) |
 
 \* Source-specific field depends on the chosen `source`.
+
+**Note on SSO `native_oidc`**: When using `native_oidc`, you must also include an `sso.client` block containing `id`, `name`, and `callback_urls` to automatically provision an OIDC client during deployment. You can use `${PUBLIC_DOMAIN}` and `${INTERNAL_DOMAIN}` tokens in URLs to avoid hardcoding your domains.
+**Note on Env Precedence**: Host-level `env` overrides specified in `infrastructure.yml` will take precedence over package-level `env` defaults.
+**Note on Hooks**: Optional `pre-deploy.yml` and `post-deploy.yml` Ansible task files can be placed in the package directory to run before/after `docker compose up`.
 
 Packages deploy to `/opt/<name>/`. The `docker-app` role auto-installs Docker Engine via the shared `docker` role dependency. Role stacks are split into pre-Docker and post-Docker phases so build assets/config files exist before `docker compose up`, while API-driven roles such as Technitium still run after the container is live.
 

@@ -19,6 +19,7 @@ related:
   - page: flows/deploy-flow.md
     relation: step-in
 tags: [terraform, opentofu, lxc, provisioning]
+quality_score: "0.9"
 ---
 
 # OpenTofu LXC Provisioning

@@ -22,6 +22,7 @@ related:
   - page: features/traefik-proxy.md
     relation: routes-through
 tags: [oidc, sso, pocket-id, auth]
+quality_score: "0.73"
 ---
 
 # Pocket ID SSO / OIDC

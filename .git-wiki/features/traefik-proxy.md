@@ -25,6 +25,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [traefik, proxy, infra, tls]
+quality_score: "0.87"
 ---
 
 # Traefik Reverse Proxy

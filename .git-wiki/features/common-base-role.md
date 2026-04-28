@@ -14,6 +14,7 @@ related:
   - page: concepts/single-source-of-truth.md
     relation: uses
 tags: [ansible, baseline, hardening]
+quality_score: "0.9"
 ---
 
 # Common Base Role

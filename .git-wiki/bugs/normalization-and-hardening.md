@@ -32,6 +32,7 @@ related:
   - page: features/operator-documentation-artifacts.md
     relation: fixed-in
 tags: [validation, normalization, security, correctness]
+quality_score: "0.68"
 ---
 
 # Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening

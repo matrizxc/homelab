@@ -22,6 +22,7 @@ related:
   - page: concepts/docker-app-route-lock.md
     relation: checks
 tags: [ci, validation, makefile]
+quality_score: "0.9"
 ---
 
 # Validation and CI Contract

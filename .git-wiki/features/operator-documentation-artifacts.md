@@ -25,6 +25,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [docs, generated, operations]
+quality_score: "0.9"
 ---
 
 # Operator Documentation Artifacts

@@ -17,6 +17,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [validation, ci, correctness]
+quality_score: "0.9"
 ---
 
 # Spec Validation

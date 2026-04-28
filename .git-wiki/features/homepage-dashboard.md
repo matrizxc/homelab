@@ -27,6 +27,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [dashboard, homepage, infra]
+quality_score: "0.88"
 ---
 
 # Homepage Dashboard

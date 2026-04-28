@@ -19,6 +19,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [ansible, inventory, plugin]
+quality_score: "0.9"
 ---
 
 # Inventory Plugin

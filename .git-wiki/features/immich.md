@@ -18,6 +18,7 @@ related:
   - page: features/proxmox-host.md
     relation: depends-on
 tags: [immich, media, docker]
+quality_score: "0.85"
 ---
 
 # Immich Photo Management

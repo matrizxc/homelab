@@ -20,6 +20,7 @@ related:
   - page: features/tailscale.md
     relation: provides-routes-for
 tags: [proxmox, zfs, host, arp, tailscale]
+quality_score: "0.9"
 ---
 
 # Proxmox Host Configuration

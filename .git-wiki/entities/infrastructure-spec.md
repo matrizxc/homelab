@@ -15,6 +15,7 @@ related:
   - page: features/inventory-plugin.md
     relation: consumed-by
 tags: [schema, entity, yaml]
+quality_score: "0.88"
 ---
 
 # Infrastructure Spec Entity

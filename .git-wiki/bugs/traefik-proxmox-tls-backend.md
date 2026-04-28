@@ -15,6 +15,7 @@ related:
   - page: features/proxmox-host.md
     relation: affects
 tags: [traefik, tls, proxmox, certificate, backend]
+quality_score: "0.68"
 ---
 
 # Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change

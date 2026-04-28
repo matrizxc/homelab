@@ -16,6 +16,7 @@ related:
   - page: concepts/pocket-id-oidc.md
     relation: integrates
 tags: [gitea, git, docker]
+quality_score: "0.82"
 ---
 
 # Gitea Git Forge

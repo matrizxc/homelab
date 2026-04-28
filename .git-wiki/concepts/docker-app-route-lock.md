@@ -20,6 +20,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [routes, traefik, docker, lock]
+quality_score: "0.9"
 ---
 
 # Docker App Route Lock

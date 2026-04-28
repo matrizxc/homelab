@@ -27,6 +27,7 @@ related:
   - page: flows/docker-app-onboarding.md
     relation: step-in
 tags: [docker, compose, deployment, role]
+quality_score: "0.88"
 ---
 
 # Docker App Role

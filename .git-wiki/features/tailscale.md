@@ -23,6 +23,7 @@ related:
   - page: features/traefik-proxy.md
     relation: peer-service
 tags: [network, vpn, tailscale, ansible-role, lxc]
+quality_score: "0.88"
 ---
 
 # Tailscale Subnet Router

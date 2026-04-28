@@ -16,6 +16,7 @@ related:
   - page: features/proxmox-host.md
     relation: depends-on
 tags: [s3, garage, storage, rust]
+quality_score: "0.9"
 ---
 
 # Garage S3 Storage

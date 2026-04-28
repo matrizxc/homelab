@@ -22,6 +22,7 @@ related:
   - page: concepts/pocket-id-oidc.md
     relation: authenticates-via
 tags: [opencloud, ocis, nas, files, oidc]
+quality_score: "0.86"
 ---
 
 # OpenCloud File Sync

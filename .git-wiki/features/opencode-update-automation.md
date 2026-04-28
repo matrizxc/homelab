@@ -16,6 +16,7 @@ related:
   - page: features/operator-documentation-artifacts.md
     relation: complements
 tags: [nixos, opencode, automation, operations]
+quality_score: "0.85"
 ---
 
 # Opencode Update Automation

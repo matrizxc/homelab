@@ -13,6 +13,7 @@ related:
   - page: bugs/traefik-proxmox-tls-backend.md
     relation: related
 tags: [proxmox, oidc, pocket-id, authentication, troubleshooting]
+quality_score: "0.48"
 ---
 
 # Proxmox OIDC Auth Failure Troubleshooting Guide
