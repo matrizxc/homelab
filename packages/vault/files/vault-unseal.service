@@ -6,7 +6,7 @@ Requires=docker.service
 [Service]
 Type=oneshot
 ExecStartPre=/bin/sleep 10
-ExecStart=/usr/bin/docker exec vault vault operator unseal $(cat /opt/vault/bootstrap/unseal.key)
+ExecStart=/bin/sh -c 'if /usr/bin/docker exec -e VAULT_ADDR=http://127.0.0.1:8200 vault vault status -format=json | /bin/grep -q "\"sealed\": true"; then /usr/bin/docker exec -e VAULT_ADDR=http://127.0.0.1:8200 vault vault operator unseal "$(/usr/bin/tr -d "\n" < /opt/vault/bootstrap/unseal.key)"; fi'
 RemainAfterExit=yes
 
 [Install]

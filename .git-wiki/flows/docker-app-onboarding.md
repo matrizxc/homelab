@@ -20,7 +20,7 @@ related:
   - page: flows/deploy-flow.md
     relation: follows
 tags: [flow, docker, onboarding]
-quality_score: "0.95"
+quality_score: "0.85"
 ---
 
 # Docker App Onboarding Flow

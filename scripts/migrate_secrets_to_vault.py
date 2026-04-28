@@ -13,10 +13,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
 from typing import Any
+from urllib import error, request
 
 VAULT_ADDR = os.environ.get("VAULT_ADDR", "http://192.168.1.120:8200").rstrip("/")
 VAULT_TOKEN = os.environ.get("VAULT_TOKEN", "").strip()
@@ -32,6 +34,8 @@ SECRET_MAP: dict[str, str] = {
     "vault_samba_password": "data/apps/samba/password",
     "vault_immich_db_password": "data/apps/immich/db_password",
     "vault_gitea_db_password": "data/apps/gitea/db_password",
+    "vault_sure_secret_key_base": "data/apps/sure/secret_key_base",
+    "vault_sure_postgres_password": "data/apps/sure/postgres_password",
     "vault_opencloud_admin_password": "data/apps/opencloud/admin_password",
     "vault_technitium_admin_password": "data/apps/technitium/admin_password",
     "vault_pocket_id_encryption_key": "data/apps/pocket-id/encryption_key",
@@ -42,11 +46,16 @@ SECRET_MAP: dict[str, str] = {
     # OIDC (will be populated by Pocket ID script later, but migrate any hardcoded values)
     "vault_gitea_oidc_client_id": "data/apps/gitea/oidc_client_id",
     "vault_gitea_oidc_client_secret": "data/apps/gitea/oidc_client_secret",
+    "vault_sure_oidc_client_id": "data/apps/sure/oidc_client_id",
+    "vault_sure_oidc_client_secret": "data/apps/sure/oidc_client_secret",
     "vault_proxmox_oidc_client_id": "data/apps/proxmox/oidc_client_id",
     "vault_proxmox_oidc_client_secret": "data/apps/proxmox/oidc_client_secret",
     "vault_opencloud_oidc_client_id": "data/apps/opencloud/oidc_client_id",
+    "vault_opencloud_oidc_client_secret": "data/apps/opencloud/oidc_client_secret",
     "vault_immich_oidc_client_id": "data/apps/immich/oidc_client_id",
     "vault_immich_oidc_client_secret": "data/apps/immich/oidc_client_secret",
+    "vault_actual_budget_oidc_client_id": "data/apps/actual-budget/oidc_client_id",
+    "vault_actual_budget_oidc_client_secret": "data/apps/actual-budget/oidc_client_secret",
 
     # OAuth2 Proxy
     "vault_oauth2_proxy_client_id": "data/apps/oauth2-proxy/client_id",
@@ -59,6 +68,9 @@ SECRET_MAP: dict[str, str] = {
     "vault_circles_refresh_cookie": "data/apps/circles-proxy/refresh_cookie",
     "vault_circles_verify_url": "data/apps/circles-proxy/verify_url",
     "vault_circles_refresh_url": "data/apps/circles-proxy/refresh_url",
+
+    # Tailscale
+    "vault_tailscale_auth_key": "data/bootstrap/tailscale_auth_key",
 }
 
 
@@ -66,26 +78,45 @@ def vault_kv_put(path: str, data: dict[str, str]) -> None:
     if not VAULT_TOKEN:
         raise RuntimeError("VAULT_TOKEN environment variable is required")
 
-    env = os.environ.copy()
-    env["VAULT_ADDR"] = VAULT_ADDR
-    env["VAULT_TOKEN"] = VAULT_TOKEN
-
-    # Build key=value pairs
-    args = ["vault", "kv", "put", f"homelab/{path}"]
-    for k, v in data.items():
-        args.append(f"{k}={v}")
-
-    result = subprocess.run(args, capture_output=True, text=True, env=env, check=False)
-    if result.returncode != 0:
-        raise RuntimeError(f"vault kv put homelab/{path} failed: {result.stderr.strip()}")
+    payload = json.dumps({"data": data}).encode("utf-8")
+    req = request.Request(
+        f"{VAULT_ADDR}/v1/homelab/{path}",
+        data=payload,
+        headers={
+            "X-Vault-Token": VAULT_TOKEN,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with request.urlopen(req, timeout=30) as response:  # noqa: S310
+            response.read()
+    except error.HTTPError as exc:
+        body = exc.read().decode("utf-8")
+        raise RuntimeError(f"vault kv put homelab/{path} failed: HTTP {exc.code}: {body}") from exc
     print(f"  Written: homelab/{path}")
 
 
 def parse_ansible_vault(path: str) -> dict[str, Any]:
-    """Parse a plain YAML vault file (assumes already decrypted)."""
+    """Parse a plain YAML file, decrypting Ansible Vault files when needed."""
     import yaml
+
     with open(path, encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+        raw = fh.read()
+
+    if raw.startswith("$ANSIBLE_VAULT;"):
+        password_file = os.environ.get("ANSIBLE_VAULT_PASSWORD_FILE", "ansible/.vault_password")
+        result = subprocess.run(
+            ["ansible-vault", "view", "--vault-password-file", password_file, path],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"ansible-vault view failed: {result.stderr.strip()}")
+        raw = result.stdout
+
+    return yaml.safe_load(raw) or {}
 
 
 def parse_tfvars(path: str) -> dict[str, str]:
@@ -136,9 +167,7 @@ def main() -> int:
             skipped += 1
             continue
 
-        # Derive a field name from the variable name
-        field = var_name.replace("vault_", "").replace("_", "-")
-        vault_kv_put(vault_path, {field: str(value)})
+        vault_kv_put(vault_path, {"value": str(value)})
         migrated += 1
 
     print(f"\nDone. Migrated: {migrated}, Skipped: {skipped}")

@@ -1,5 +1,30 @@
 [
   {
+    "description": "Actual Budget personal finance",
+    "host": "actual-budget",
+    "package": "actual-budget",
+    "persistence": [
+      {
+        "path": "/data/actual-budget",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [],
+    "source": {
+      "repo_url": "https://github.com/actualbudget/actual",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://actual.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "actual_budget_version": "latest-alpine"
+    }
+  },
+  {
     "description": "AI gateway (OpenAI-compatible API)",
     "host": "ai",
     "package": "bifrost",
@@ -64,7 +89,7 @@
     ],
     "source": {
       "ref": "main",
-      "repo_url": "ssh://git@192.168.2.115:2222/coder/circles-proxy.git",
+      "repo_url": "ssh://git@gitea.internal:2222/coder/circles-proxy.git",
       "type": "git"
     },
     "sso_mode": "none",
@@ -92,7 +117,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_gitea_db_password"
+      "gitea_db_password"
     ],
     "source": {
       "repo_url": "https://github.com/go-gitea/gitea",
@@ -123,7 +148,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_immich_db_password"
+      "immich_db_password"
     ],
     "source": {
       "repo_url": "https://github.com/immich-app/immich",
@@ -151,7 +176,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_technitium_admin_password"
+      "technitium_admin_password"
     ],
     "source": {
       "repo_url": "https://github.com/TechnitiumSoftware/DnsServer",
@@ -179,8 +204,8 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_homepage_proxmox_token",
-      "vault_homepage_proxmox_secret"
+      "homepage_proxmox_token",
+      "homepage_proxmox_secret"
     ],
     "source": {
       "repo_url": "https://github.com/gethomepage/homepage",
@@ -212,7 +237,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_cloudflare_api_token"
+      "cloudflare_api_token"
     ],
     "source": {
       "repo_url": "https://github.com/traefik/traefik",
@@ -237,8 +262,8 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_pocket_id_encryption_key",
-      "vault_pocket_id_api_key"
+      "pocket_id_encryption_key",
+      "pocket_id_api_key"
     ],
     "source": {
       "repo_url": "https://github.com/pocket-id/pocket-id",
@@ -274,6 +299,34 @@
     }
   },
   {
+    "description": "HashiCorp Vault secrets manager",
+    "host": "infra",
+    "package": "vault",
+    "persistence": [
+      {
+        "path": "/opt/vault/data",
+        "required": true
+      },
+      {
+        "class": "generated",
+        "path": "/opt/vault/config",
+        "required": false
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [],
+    "source": {
+      "repo_url": "https://github.com/hashicorp/vault",
+      "type": "homelab_template"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [],
+    "versions": {
+      "vault_version": "latest"
+    }
+  },
+  {
     "description": "OpenCloud file sync",
     "host": "opencloud",
     "package": "opencloud",
@@ -293,7 +346,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_opencloud_admin_password"
+      "opencloud_admin_password"
     ],
     "source": {
       "repo_url": "https://github.com/opencloud-eu/opencloud-compose",
@@ -306,6 +359,44 @@
     ],
     "versions": {
       "opencloud_version": "4.0.5"
+    }
+  },
+  {
+    "description": "Sure personal finance management",
+    "host": "sure",
+    "package": "sure",
+    "persistence": [
+      {
+        "path": "/data/sure/storage",
+        "required": true
+      },
+      {
+        "path": "/data/sure/postgres",
+        "required": true
+      },
+      {
+        "path": "/data/sure/redis",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "sure_secret_key_base",
+      "sure_postgres_password"
+    ],
+    "source": {
+      "repo_url": "https://github.com/we-promise/sure",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://sure.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "sure_postgres_version": "16",
+      "sure_redis_version": "7-alpine",
+      "sure_version": "stable"
     }
   }
 ]

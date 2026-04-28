@@ -2,6 +2,25 @@
   {
     "ansible_common": true,
     "ansible_roles": [],
+    "description": "Actual Budget personal finance",
+    "group": "finance",
+    "hostname": "actual-budget",
+    "ip": "192.168.2.117",
+    "mounts": [
+      {
+        "host": "/mnt/tank-nvme/actual-budget",
+        "lxc": "/data/actual-budget"
+      }
+    ],
+    "packages": [
+      "actual-budget"
+    ],
+    "services": [],
+    "vmid": 117
+  },
+  {
+    "ansible_common": true,
+    "ansible_roles": [],
     "description": "AI inference hub (Bifrost + custom proxies)",
     "group": "apps",
     "hostname": "ai",
@@ -258,6 +277,25 @@
       }
     ],
     "vmid": 110
+  },
+  {
+    "ansible_common": true,
+    "ansible_roles": [],
+    "description": "Sure personal finance management",
+    "group": "finance",
+    "hostname": "sure",
+    "ip": "192.168.2.118",
+    "mounts": [
+      {
+        "host": "/mnt/tank-nvme/sure",
+        "lxc": "/data/sure"
+      }
+    ],
+    "packages": [
+      "sure"
+    ],
+    "services": [],
+    "vmid": 118
   },
   {
     "ansible_common": true,

@@ -1,0 +1,96 @@
+{% set sure_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/sure') %}
+x-db-env: &db_env
+  POSTGRES_USER: sure_user
+  POSTGRES_PASSWORD: {{ sure_postgres_password | tojson }}
+  POSTGRES_DB: sure_production
+
+x-rails-env: &rails_env
+  <<: *db_env
+  SECRET_KEY_BASE: {{ sure_secret_key_base | tojson }}
+  SELF_HOSTED: "true"
+  ONBOARDING_STATE: open
+  RAILS_FORCE_SSL: "false"
+  RAILS_ASSUME_SSL: "true"
+  APP_DOMAIN: "sure.${PUBLIC_DOMAIN}"
+  DB_HOST: db
+  DB_PORT: 5432
+  REDIS_URL: redis://redis:6379/1
+  OIDC_ISSUER: "https://auth.${PUBLIC_DOMAIN}"
+  OIDC_CLIENT_ID: {{ sure_oidc_client_id | default('') | tojson }}
+  OIDC_CLIENT_SECRET: {{ sure_oidc_client_secret | default('') | tojson }}
+  OIDC_REDIRECT_URI: "https://sure.${PUBLIC_DOMAIN}/auth/openid_connect/callback"
+  OIDC_BUTTON_LABEL: "Sign in with Pocket ID"
+
+services:
+  web:
+    container_name: sure-web
+    image: ghcr.io/we-promise/sure:{{ sure_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.sure.rule=Host(`sure.${PUBLIC_DOMAIN}`,`sure.${INTERNAL_DOMAIN}`)
+      - traefik.http.routers.sure.entrypoints=websecure
+      - traefik.http.routers.sure.tls=true
+      - traefik.http.services.sure.loadbalancer.server.port=3000
+    environment:
+      <<: *rails_env
+    ports:
+      - "3000:3000"
+    volumes:
+      - {{ sure_root }}/storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    extra_hosts:
+      - "auth.${PUBLIC_DOMAIN}:{{ infrastructure_config.dns_server }}"
+    restart: unless-stopped
+
+  worker:
+    container_name: sure-worker
+    image: ghcr.io/we-promise/sure:{{ sure_version }}
+    command: bundle exec sidekiq
+    environment:
+      <<: *rails_env
+    volumes:
+      - {{ sure_root }}/storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    extra_hosts:
+      - "auth.${PUBLIC_DOMAIN}:{{ infrastructure_config.dns_server }}"
+    restart: unless-stopped
+
+  db:
+    container_name: sure-db
+    image: postgres:{{ sure_postgres_version }}
+    environment:
+      <<: *db_env
+    volumes:
+      - {{ sure_root }}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    container_name: sure-redis
+    image: redis:{{ sure_redis_version }}
+    volumes:
+      - {{ sure_root }}/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped

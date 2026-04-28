@@ -1,0 +1,12 @@
+---
+- name: "Ensure Vault config directory exists"
+  file:
+    path: "/opt/vault/config"
+    state: directory
+    mode: "0755"
+
+- name: "Copy Vault configuration"
+  copy:
+    src: "{{ _app.package_dir }}/vault.hcl"
+    dest: "/opt/vault/config/vault.hcl"
+    mode: "0644"

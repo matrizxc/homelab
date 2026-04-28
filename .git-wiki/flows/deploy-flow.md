@@ -2,13 +2,14 @@
 title: End-to-End Deploy Flow
 type: flow
 status: active
-updated_at: "2026-04-26"
+updated_at: "2026-04-29"
 page_id: flow-deploy-flow
 source_paths:
   - Makefile
   - ansible/site.yml
   - terraform/main.tf
   - terraform/lxc.tf
+  - packages/vault/post-deploy.yml
 related:
   - page: concepts/spec-validation.md
     relation: precedes
@@ -19,7 +20,7 @@ related:
   - page: concepts/validation-contract.md
     relation: validates
 tags: [flow, deploy, operations]
-quality_score: "0.88"
+quality_score: "0.98"
 ---
 
 # End-to-End Deploy Flow
@@ -45,8 +46,9 @@ The deploy flow takes changes from `infrastructure.yml` to running services in t
    - Inventory plugin builds hosts from `infrastructure.yml` + route lock
    - Proxmox host play: ZFS datasets, bind mounts, ACLs, ARP, SSH keys
    - LXC play (pre-Docker): [Common Base Role](../features/common-base-role.md), samba, [Garage](../features/garage.md), opencloud roles
-   - LXC play (docker-app): Docker Engine + socket proxy + compose projects
-   - LXC play (post-Docker): technitium DNS records
+    - LXC play (docker-app): Docker Engine + socket proxy + compose projects
+    - LXC play (post-Docker): technitium DNS records
+   - The Vault package bootstraps KV v2, writes scoped tokens, and enables local auto-unseal as part of its post-deploy hook.
 
 5. **Verify** — check Homepage dashboard, DNS resolution, service URLs
 
@@ -88,3 +90,4 @@ The `--limit` guard is stronger than tags alone because it prevents targeting an
 - [Docker App Onboarding](../flows/docker-app-onboarding.md) — adding new services
 - [Homepage Dashboard](../features/homepage-dashboard.md) — primary post-deploy verification target
 - [Garage](../features/garage.md) — one of the pre-Docker role workloads
+- [Vault Secrets Management](../features/vault-secrets.md) — secret store bootstrap during the docker-app phase

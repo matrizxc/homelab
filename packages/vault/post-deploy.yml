@@ -26,7 +26,7 @@
     method: GET
     status_code: [200, 429, 501, 503]
   register: _vault_health
-  until: _vault_health.status in [200, 429, 501]
+  until: _vault_health.status in [200, 429, 501, 503]
   retries: 30
   delay: 2
 
@@ -71,15 +71,9 @@
     src: "/opt/vault/bootstrap/tokens.json"
   register: _vault_tokens_raw
   failed_when: false
+  no_log: true
 
-- name: "Display Vault tokens for operator"
+- name: "Display Vault token storage location"
   debug:
-    msg: |
-      ============================================================
-      VAULT TOKENS — ADD THESE TO ansible/group_vars/all/vault.yml
-      ============================================================
-      vault_ansible_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).ansible_token | default('MISSING') }}"
-      vault_terraform_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).terraform_token | default('MISSING') }}"
-      vault_nixos_token: "{{ (_vault_tokens_raw.content | b64decode | from_json).nixos_token | default('MISSING') }}"
-      ============================================================
+    msg: "Vault scoped tokens are stored on infra at /opt/vault/bootstrap/tokens.json. Keep matching values in ansible/group_vars/all/vault.yml."
   when: _vault_tokens_raw.content is defined

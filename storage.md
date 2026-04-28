@@ -1,6 +1,6 @@
 # Storage Layout
 
-*Last updated: 2026-04-06*
+*Last updated: 2026-04-29*
 
 ## ZFS Pools
 
@@ -28,6 +28,11 @@
 | `tank-nvme/opencloud` | `/mnt/tank-nvme/opencloud` | lz4 | OpenCloud data (locked filesystem) |
 | `tank-nvme/immich` | `/mnt/tank-nvme/immich` | lz4 | Immich photos/videos + PostgreSQL |
 | `tank-nvme/garage` | `/mnt/tank-nvme/garage` | lz4 | Garage S3 object storage |
+| `tank-nvme/gitea` | `/mnt/tank-nvme/gitea` | lz4 | Gitea repositories and database |
+| `tank-nvme/bifrost` | `/mnt/tank-nvme/bifrost` | lz4 | Bifrost AI gateway state |
+| `tank-nvme/actual-budget` | `/mnt/tank-nvme/actual-budget` | lz4 | Actual Budget data |
+| `tank-nvme/sure` | `/mnt/tank-nvme/sure` | lz4 | Sure storage, PostgreSQL, and Redis |
+| `tank-nvme/vault` | `/mnt/tank-nvme/vault` | lz4 | Vault Raft storage |
 | `tank-nvme/backups` | `/mnt/tank-nvme/backups` | lz4 | Proxmox backup storage |
 
 ### tank-fast (LXC/VM disks)

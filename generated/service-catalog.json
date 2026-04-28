@@ -113,6 +113,24 @@
     ]
   },
   {
+    "backend_port": 5006,
+    "compose_service": "actual-budget",
+    "description": "Package route for actual-budget",
+    "group": "finance",
+    "host": "actual-budget",
+    "port": 5006,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "actual.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "actual-budget",
+    "service": "actual-budget",
+    "tls": "dns",
+    "urls": [
+      "https://actual.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 8080,
     "compose_service": "bifrost",
     "description": "Package route for bifrost",
@@ -272,6 +290,24 @@
     "tls": "dns",
     "urls": [
       "https://opencloud.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 3000,
+    "compose_service": "web",
+    "description": "Package route for sure",
+    "group": "finance",
+    "host": "sure",
+    "port": 3000,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "sure.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "sure",
+    "service": "sure",
+    "tls": "dns",
+    "urls": [
+      "https://sure.<public-domain-from-vault>"
     ]
   }
 ]

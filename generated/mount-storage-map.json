@@ -2,6 +2,16 @@
   {
     "consumers": [
       {
+        "group": "finance",
+        "host": "actual-budget",
+        "lxc_path": "/data/actual-budget"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/actual-budget"
+  },
+  {
+    "consumers": [
+      {
         "group": "apps",
         "host": "ai",
         "lxc_path": "/opt/bifrost/data"
@@ -98,6 +108,16 @@
       }
     ],
     "host_path": "/mnt/tank-nvme/pocket-id"
+  },
+  {
+    "consumers": [
+      {
+        "group": "finance",
+        "host": "sure",
+        "lxc_path": "/data/sure"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/sure"
   },
   {
     "consumers": [

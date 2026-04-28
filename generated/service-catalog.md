@@ -12,6 +12,7 @@
 | nixos | openchamber | http | 3000 | proxied | https://openchamber.<public-domain-from-vault> |
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
+| actual-budget | actual-budget | http | 5006 | package | https://actual.<public-domain-from-vault> |
 | ai | bifrost | http | 8080 | package | https://ai.<public-domain-from-vault> |
 | ai | open-webui | http | 3000 | package | https://chat.<public-domain-from-vault> |
 | gitea | gitea | http | 3000 | package | https://git.<public-domain-from-vault> |
@@ -21,3 +22,4 @@
 | infra | pocket-id | http | 1411 | package | https://auth.<public-domain-from-vault> |
 | infra | technitium | http | 5380 | package | https://dns.<public-domain-from-vault> |
 | opencloud | opencloud | http | 9200 | package | https://opencloud.<public-domain-from-vault> |
+| sure | sure | http | 3000 | package | https://sure.<public-domain-from-vault> |

@@ -2,10 +2,10 @@
 title: "Project Wiki"
 type: "index"
 status: "active"
-last_commit: "e4d8421f38b9982994acd098b49a21e841d33feb"
-updated_at: "2026-04-28"
-page_count: 33
-coverage_percent: 58
+last_commit: "1ed5a55e4346a64954e4d8a0422ec9ff29090d71"
+updated_at: "2026-04-29"
+page_count: 34
+coverage_percent: 59
 ---
 
 # Project Wiki — git-llm-wiki
@@ -23,11 +23,11 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Spec Validation](concepts/spec-validation.md) | active | ansible/infrastructure_spec.py, ansible/validate_infrastructure.py, Makefile, .github/workflows/validate.yml |
 | [Validation and CI Contract](concepts/validation-contract.md) | active | Makefile, .github/workflows/validate.yml, ansible/validate_infrastructure.py, scripts/render_homelab_docs.py, tests/__init__.py, tests/conftest.py, tests/test_docker_app_routes.py, tests/test_host_rename_scenarios.py, tests/test_infrastructure_helpers.py, tests/test_infrastructure_spec.py, tests/test_update_docker_app_route_lock.py |
 
-## features/ (19 pages)
+## features/ (20 pages)
 
 | Page | Status | Source |
 |---|---|---|
-| [Ansible Playbook Orchestration](features/ansible-playbook-orchestration.md) | active | ansible/site.yml, ansible/ansible.cfg, ansible/inventory.yml, ansible/requirements.yml |
+| [Ansible Playbook Orchestration](features/ansible-playbook-orchestration.md) | active | ansible/site.yml, ansible/ansible.cfg, ansible/inventory.yml, ansible/requirements.yml, ansible/plugins/lookup/homelab_vault.py |
 | [Common Base Role](features/common-base-role.md) | active | ansible/roles/common/tasks/main.yml |
 | [Docker App Role](features/docker-app-role.md) | active | ansible/roles/docker-app/tasks/main.yml, ansible/roles/docker-app/tasks/deploy_app.yml, ansible/roles/docker-app/handlers/main.yml, ansible/roles/docker-app/meta/main.yml, ansible/roles/docker-app/templates/compose.override.homelab.yml.j2, ansible/roles/docker-app/templates/docker-socket-proxy/docker-compose.yml.j2, ansible/roles/docker-app/templates/docker-socket-proxy/firewall.nft.j2, ansible/roles/docker-app/templates/docker-socket-proxy/firewall.service.j2, ansible/roles/docker-app/defaults/main.yml, ansible/roles/docker/defaults/main.yml, ansible/roles/docker/meta/main.yml, ansible/roles/docker/tasks/main.yml |
 | [Garage S3 Storage](features/garage.md) | active | ansible/roles/garage/tasks/main.yml, ansible/roles/garage/handlers/main.yml, ansible/roles/garage/templates/garage.toml.j2, ansible/roles/garage/templates/garage.service.j2, ansible/roles/garage/defaults/main.yml |
@@ -39,19 +39,20 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [OpenCloud File Sync](features/opencloud.md) | active | infrastructure.yml, ansible/roles/opencloud/tasks/main.yml, ansible/roles/opencloud/templates/csp.yaml.j2, ansible/roles/opencloud/templates/banned-password-list.txt.j2, ansible/roles/opencloud/defaults/main.yml, ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2, ansible/group_vars/all/vars.yml |
 | [Opencode Update Automation](features/opencode-update-automation.md) | active | Makefile, scripts/update_opencode_release.sh, nixos/flake.nix |
 | [OpenTofu LXC Provisioning](features/opentofu-provisioning.md) | active | terraform/main.tf, terraform/lxc.tf, terraform/variables.tf, terraform/outputs.tf, terraform/validation.tf, terraform/terraform.tfvars.example |
-| [Operator Documentation Artifacts](features/operator-documentation-artifacts.md) | active | README.md, services.md, storage.md, scripts/render_homelab_docs.py, generated/dns-proxy-map.json, generated/host-inventory.json, generated/mount-storage-map.json, generated/operator-runbook.md, generated/service-catalog.json, generated/service-catalog.md |
+| [Operator Documentation Artifacts](features/operator-documentation-artifacts.md) | active | README.md, services.md, storage.md, wiki/vault-secrets.md, scripts/render_homelab_docs.py, generated/dns-proxy-map.json, generated/host-inventory.json, generated/mount-storage-map.json, generated/operator-runbook.md, generated/service-catalog.json, generated/service-catalog.md |
 | [Proxmox Host Configuration](features/proxmox-host.md) | active | ansible/roles/proxmox-host/tasks/main.yml, ansible/roles/proxmox-host/handlers/main.yml, ansible/roles/proxmox-host/defaults/main.yml, ansible/roles/proxmox-host/templates/lxc-static-arp.sh.j2, ansible/roles/proxmox-host/templates/lxc-static-arp.service.j2 |
 | [Samba File Server](features/samba.md) | active | ansible/roles/samba/tasks/main.yml, ansible/roles/samba/handlers/main.yml, ansible/roles/samba/templates/smb.conf.j2, ansible/roles/samba/defaults/main.yml |
 | [Sanoid ZFS Snapshots](features/sanoid.md) | active | ansible/roles/sanoid/tasks/main.yml, ansible/roles/sanoid/handlers/main.yml, ansible/roles/sanoid/templates/sanoid.conf.j2, ansible/roles/sanoid/defaults/main.yml |
 | [Tailscale Subnet Router](features/tailscale.md) | active | ansible/roles/tailscale/tasks/main.yml, ansible/roles/tailscale/defaults/main.yml, ansible/roles/tailscale/handlers/main.yml, ansible/roles/tailscale/meta/main.yml, ansible/roles/tailscale/templates/ethtool-gro.j2, ansible/requirements.yml, terraform/tailscale-tun.tf, infrastructure.yml |
 | [Technitium DNS](features/technitium-dns.md) | active | ansible/roles/technitium/tasks/main.yml, ansible/roles/technitium/defaults/main.yml, ansible/roles/technitium/handlers/main.yml, ansible/roles/technitium/meta/main.yml, ansible/roles/technitium/templates/proxy_aliases.j2, ansible/roles/docker-app/templates/apps/technitium/docker-compose.yml.j2 |
 | [Traefik Reverse Proxy](features/traefik-proxy.md) | active | ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/handlers/main.yml, ansible/roles/traefik/meta/main.yml, ansible/roles/traefik/templates/traefik.yml.j2, ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, ansible/roles/traefik/defaults/main.yml, ansible/roles/docker-app/templates/apps/traefik/docker-compose.yml.j2 |
+| [Vault Secrets Management](features/vault-secrets.md) | active | packages/vault/package.yml, packages/vault/compose.yml.j2, packages/vault/pre-deploy.yml, packages/vault/post-deploy.yml, packages/vault/files/vault-unseal.service, packages/vault/vault.hcl, scripts/setup_vault_bootstrap.py, scripts/migrate_secrets_to_vault.py, ansible/plugins/lookup/homelab_vault.py, ansible/group_vars/all/vars.yml, ansible/group_vars/all/vault_paths.yml |
 
 ## flows/ (2 pages)
 
 | Page | Status | Source |
 |---|---|---|
-| [End-to-End Deploy Flow](flows/deploy-flow.md) | active | Makefile, ansible/site.yml, terraform/main.tf, terraform/lxc.tf |
+| [End-to-End Deploy Flow](flows/deploy-flow.md) | active | Makefile, ansible/site.yml, terraform/main.tf, terraform/lxc.tf, packages/vault/post-deploy.yml |
 | [Docker App Onboarding Flow](flows/docker-app-onboarding.md) | active | infrastructure.yml, ansible/roles/docker-app/tasks/deploy_app.yml, ansible/package_apps.py, scripts/update_docker_app_route_lock.py, Makefile |
 
 ## entities/ (1 pages)
@@ -85,12 +86,13 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.service.j2` (9 lines)
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.sh.j2` (21 lines)
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.timer.j2` (9 lines)
-- `generated/package-catalog.json` (311 lines)
-- `generated/package-catalog.md` (17 lines)
+- `generated/network.json` (14 lines)
+- `generated/package-catalog.json` (402 lines)
+- `generated/package-catalog.md` (20 lines)
 - `justfile` (22 lines)
 - `nixos/flake.lock` (246 lines)
 - `nixos/home/coder.nix` (44 lines)
-- `nixos/hosts/nixos/default.nix` (95 lines)
+- `nixos/hosts/nixos/default.nix` (103 lines)
 - `nixos/modules/dev/apps.nix` (12 lines)
 - `nixos/modules/dev/base.nix` (42 lines)
 - `nixos/modules/dev/gui.nix` (20 lines)
@@ -126,7 +128,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/opencloud/values.yml` (1 lines)
 - `packages/pocket-id/compose.yml.j2` (26 lines)
 - `packages/pocket-id/files/setup-pocket-id-clients.json.j2` (3 lines)
-- `packages/pocket-id/files/setup-pocket-id-clients.py` (210 lines)
+- `packages/pocket-id/files/setup-pocket-id-clients.py` (233 lines)
 - `packages/pocket-id/package.yml` (22 lines)
 - `packages/pocket-id/post-deploy.yml` (109 lines)
 - `packages/pocket-id/values.yml` (1 lines)
@@ -136,7 +138,9 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/traefik/compose.yml.j2` (17 lines)
 - `packages/traefik/package.yml` (21 lines)
 - `packages/traefik/values.yml` (1 lines)
+- `packages/vault/values.yml` (1 lines)
 - `pyproject.toml` (24 lines)
+- `scripts/generate_network_config.py` (58 lines)
 - `scripts/import_nixos_proxmox_template.sh` (138 lines)
 - `temp/proxmox-nixos-vm/checklist.md` (202 lines)
 - `temp/proxmox-nixos-vm/commands.md` (76 lines)
@@ -148,7 +152,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `tests/test_rendered_templates.py` (150 lines)
 - `uv.lock` (227 lines)
 - `wiki/AGENTS.md` (62 lines)
-- `wiki/context.md` (123 lines)
+- `wiki/context.md` (133 lines)
 - `wiki/gitea-setup.md` (241 lines)
 - `wiki/hardware.md` (43 lines)
 - `wiki/internal-ca-trust.md` (96 lines)

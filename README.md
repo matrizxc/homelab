@@ -20,7 +20,9 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 | gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
 | ai (116) | 192.168.2.116 | Bifrost AI gateway + custom proxies (Docker) | tank-nvme/bifrost |
-| infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik (Docker) | — |
+| actual-budget (117) | 192.168.2.117 | Actual Budget personal finance (Docker) | tank-nvme/actual-budget |
+| sure (118) | 192.168.2.118 | Sure personal finance management (Docker) | tank-nvme/sure |
+| infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik + Vault (Docker) | tank-nvme/vault |
 
 ### Single Source of Truth
 
@@ -31,6 +33,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 - **Shared helper layer** — `ansible/infrastructure_helpers.py` canonicalizes service URLs, proxy hostnames, DNS alias targets, Homepage bookmarks, and current-host service/mount lookups for templates and generated docs
 - **Host-local role resolution** — service-specific roles and compose templates resolve the current host from `inventory_hostname` instead of hardcoding names like `infra` or `opencloud`
 - **Generated operator docs** — `scripts/render_homelab_docs.py` turns the infrastructure/package model into machine-readable JSON, package catalogs, and operator runbooks under `generated/`
+- **Vault-backed secrets** — Ansible public secret variables read HashiCorp Vault first through `homelab_vault`, then fall back to encrypted `ansible/group_vars/all/vault.yml` for bootstrap and disaster recovery
 - **All Ansible roles** — ports, paths, and mounts are derived from `infrastructure_config` at runtime:
   - **Technitium DNS** — A records created via HTTP API, web UI port from the package route lock
   - **Homepage** — Static tiles for non-Docker services, Docker discovery via `docker.yaml`, and management bookmarks from `homepage.bookmarks`
@@ -106,7 +109,7 @@ tofu apply
 
 TLS validation is automatically disabled when connecting by IP (cert won't match), and enabled when using a domain.
 
-### 2. Configure Secrets (Ansible Vault)
+### 2. Configure Bootstrap Secrets
 
 ```bash
 cd ansible
@@ -119,6 +122,10 @@ chmod 600 .vault_password
 ansible-vault edit group_vars/all/vault.yml
 # Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_pocket_id_api_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret, vault_circles_local_api_keys, vault_circles_session_cookie, vault_circles_refresh_cookie
 ```
+
+HashiCorp Vault is deployed as the long-term secret store on `infra` (`http://192.168.1.120:8200`). The Vault package bootstraps KV v2 at `homelab/`, stores scoped Ansible/OpenTofu/NixOS tokens under `/opt/vault/bootstrap/tokens.json`, and enables `vault-unseal.service` for local file-backed unseal after reboot.
+
+Keep the unseal key and root recovery token in a password manager. Local working copies are ignored by git as `vault-unseal-key.txt` and `vault-root-token.txt`.
 
 ### 3. Configure Services
 

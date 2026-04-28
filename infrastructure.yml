@@ -206,6 +206,28 @@ hosts:
       - name: gitea
     services: {}
 
+  sure:
+    ip: 192.168.2.118
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
+    vmid: 118
+    description: Sure personal finance management
+    group: finance
+    ram: 2048
+    cores: 2
+    disk: 16
+    privileged: false
+    ansible_roles: []
+    mounts:
+      - host: /mnt/tank-nvme/sure
+        lxc: /data/sure
+    tags: [finance, sure]
+    packages:
+      - name: sure
+    services: {}
+
   ai:
     ip: 192.168.2.116
     bridge: vmbr1
@@ -239,6 +261,28 @@ hosts:
           CIRCLES_REFRESH_COOKIE: "{{ circles_refresh_cookie }}"
           CIRCLES_VERIFY_URL: "{{ circles_verify_url }}"
           CIRCLES_REFRESH_URL: "{{ circles_refresh_url }}"
+    services: {}
+
+  actual-budget:
+    ip: 192.168.2.117
+    bridge: vmbr1
+    subnet: 192.168.2.0/24
+    gateway: 192.168.2.1
+    dns_servers: [192.168.1.120, 1.1.1.1]
+    vmid: 117
+    description: Actual Budget personal finance
+    group: finance
+    ram: 512
+    cores: 1
+    disk: 8
+    privileged: false
+    ansible_roles: []
+    mounts:
+      - host: /mnt/tank-nvme/actual-budget
+        lxc: /data/actual-budget
+    tags: [apps, finance, budget]
+    packages:
+      - name: actual-budget
     services: {}
 
   garage:

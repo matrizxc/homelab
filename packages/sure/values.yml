@@ -1,0 +1,3 @@
+sure_version: "stable"
+sure_postgres_version: "16"
+sure_redis_version: "7-alpine"

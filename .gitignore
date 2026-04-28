@@ -13,6 +13,8 @@ ansible/.vault_password
 # Secrets
 *.pem
 *.key
+vault-unseal-key.txt
+vault-root-token.txt
 .env
 
 # OS

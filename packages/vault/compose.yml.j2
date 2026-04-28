@@ -6,10 +6,11 @@ services:
       - "8200:8200"
     environment:
       VAULT_ADDR: http://0.0.0.0:8200
+      SKIP_SETCAP: "true"
     volumes:
       - /opt/vault/data:/vault/file
-      - /opt/vault/config:/vault/config:ro
-    cap_add:
-      - IPC_LOCK
+      - /opt/vault/config:/vault/config
+    cap_add: []
+    entrypoint: ["/bin/vault"]
     command: server -config=/vault/config/vault.hcl
     restart: unless-stopped

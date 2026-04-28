@@ -20,9 +20,20 @@ vault_secret_paths:
   gitea_oidc_client_id: "data/apps/gitea/oidc_client_id"
   gitea_oidc_client_secret: "data/apps/gitea/oidc_client_secret"
 
+  # Sure
+  sure_secret_key_base: "data/apps/sure/secret_key_base"
+  sure_postgres_password: "data/apps/sure/postgres_password"
+  sure_oidc_client_id: "data/apps/sure/oidc_client_id"
+  sure_oidc_client_secret: "data/apps/sure/oidc_client_secret"
+
   # OpenCloud
   opencloud_admin_password: "data/apps/opencloud/admin_password"
   opencloud_oidc_client_id: "data/apps/opencloud/oidc_client_id"
+  opencloud_oidc_client_secret: "data/apps/opencloud/oidc_client_secret"
+
+  # Actual Budget
+  actual_budget_oidc_client_id: "data/apps/actual-budget/oidc_client_id"
+  actual_budget_oidc_client_secret: "data/apps/actual-budget/oidc_client_secret"
 
   # Technitium
   technitium_admin_password: "data/apps/technitium/admin_password"

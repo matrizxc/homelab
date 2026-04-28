@@ -1,0 +1,29 @@
+name: actual-budget
+runtime: docker-compose
+description: Actual Budget personal finance
+source:
+  type: homelab_template
+  repo_url: https://github.com/actualbudget/actual
+compose_template: compose.yml.j2
+homepage:
+  name: Actual Budget
+  group: Finance
+  icon: actual-budget.png
+  description: Personal finance and budgeting
+sso:
+  mode: native_oidc
+  provider: pocket-id
+  client:
+    id: actual-budget
+    name: Actual Budget
+    callback_urls:
+      - https://actual.${PUBLIC_DOMAIN}/openid/callback
+    launch_url: https://actual.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: false
+secrets: []
+persistence:
+  - path: /data/actual-budget
+    required: true
+volumes:
+  - /data/actual-budget

@@ -1,0 +1,38 @@
+name: sure
+runtime: docker-compose
+description: Sure personal finance management
+source:
+  type: homelab_template
+  repo_url: https://github.com/we-promise/sure
+compose_template: compose.yml.j2
+discovery_service: web
+homepage:
+  name: Sure
+  group: Finance
+  icon: sure.png
+  description: Personal finance management
+sso:
+  mode: native_oidc
+  provider: pocket-id
+  client:
+    id: 69b5f2cf-29a6-4262-8bc0-040ecf1a2a0f
+    name: Sure
+    callback_urls:
+      - https://sure.${PUBLIC_DOMAIN}/auth/openid_connect/callback
+    launch_url: https://sure.${PUBLIC_DOMAIN}
+    is_public: false
+    pkce_enabled: false
+secrets:
+  - sure_secret_key_base
+  - sure_postgres_password
+persistence:
+  - path: /data/sure/storage
+    required: true
+  - path: /data/sure/postgres
+    required: true
+  - path: /data/sure/redis
+    required: true
+volumes:
+  - /data/sure/storage
+  - /data/sure/postgres
+  - /data/sure/redis

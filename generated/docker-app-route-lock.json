@@ -1,6 +1,46 @@
 {
   "apps": [
     {
+      "app": "actual-budget",
+      "compose_services": [
+        "actual-budget"
+      ],
+      "compose_template": "packages/actual-budget/compose.yml.j2",
+      "host": "actual-budget",
+      "routes": [
+        {
+          "compose_service": "actual-budget",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "actual.${PUBLIC_DOMAIN}",
+            "actual.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 5006,
+          "router": "actual-budget",
+          "service": "actual-budget",
+          "service_port": 5006,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "client": {
+          "callback_urls": [
+            "https://actual.${PUBLIC_DOMAIN}/openid/callback"
+          ],
+          "id": "actual-budget",
+          "is_public": false,
+          "launch_url": "https://actual.${PUBLIC_DOMAIN}",
+          "name": "Actual Budget",
+          "pkce_enabled": false
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
+    },
+    {
       "app": "bifrost",
       "compose_services": [
         "bifrost"
@@ -37,7 +77,7 @@
       ],
       "host": "ai",
       "ref": "main",
-      "repo_url": "ssh://git@192.168.2.115:2222/coder/circles-proxy.git",
+      "repo_url": "ssh://git@gitea.internal:2222/coder/circles-proxy.git",
       "routes": [],
       "source": "git",
       "sso": {
@@ -47,7 +87,8 @@
     {
       "app": "open-webui",
       "compose_services": [
-        "open-webui"
+        "open-webui",
+        "postgres"
       ],
       "compose_template": "packages/open-webui/compose.yml.j2",
       "host": "ai",
@@ -312,6 +353,19 @@
       }
     },
     {
+      "app": "vault",
+      "compose_services": [
+        "vault"
+      ],
+      "compose_template": "packages/vault/compose.yml.j2",
+      "host": "infra",
+      "routes": [],
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
+    },
+    {
       "app": "opencloud",
       "compose_services": [
         "opencloud"
@@ -346,6 +400,49 @@
           "launch_url": "https://opencloud.${PUBLIC_DOMAIN}",
           "name": "OpenCloud",
           "pkce_enabled": true
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
+    },
+    {
+      "app": "sure",
+      "compose_services": [
+        "db",
+        "redis",
+        "web",
+        "worker"
+      ],
+      "compose_template": "packages/sure/compose.yml.j2",
+      "host": "sure",
+      "routes": [
+        {
+          "compose_service": "web",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "sure.${PUBLIC_DOMAIN}",
+            "sure.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 3000,
+          "router": "sure",
+          "service": "sure",
+          "service_port": 3000,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "client": {
+          "callback_urls": [
+            "https://sure.${PUBLIC_DOMAIN}/auth/openid_connect/callback"
+          ],
+          "id": "69b5f2cf-29a6-4262-8bc0-040ecf1a2a0f",
+          "is_public": false,
+          "launch_url": "https://sure.${PUBLIC_DOMAIN}",
+          "name": "Sure",
+          "pkce_enabled": false
         },
         "mode": "native_oidc",
         "provider": "pocket-id"

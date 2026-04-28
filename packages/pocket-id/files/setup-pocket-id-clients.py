@@ -18,12 +18,36 @@ API_KEY = os.environ.get("POCKET_ID_API_KEY", "").strip()
 VAULT_ADDR = os.environ.get("VAULT_ADDR", "").rstrip("/")
 VAULT_TOKEN = os.environ.get("VAULT_TOKEN", "").strip()
 
-VAULT_PATH_MAP: dict[str, str] = {
-    "immich": "data/apps/immich",
-    "gitea": "data/apps/gitea",
-    "opencloud": "data/apps/opencloud",
-    "oauth2-proxy": "data/apps/oauth2-proxy",
-    "proxmox": "data/apps/proxmox",
+VAULT_PATH_MAP: dict[str, dict[str, str]] = {
+    "actual-budget": {
+        "client_id": "data/apps/actual-budget/oidc_client_id",
+        "client_secret": "data/apps/actual-budget/oidc_client_secret",
+    },
+    "immich": {
+        "client_id": "data/apps/immich/oidc_client_id",
+        "client_secret": "data/apps/immich/oidc_client_secret",
+    },
+    "gitea": {
+        "client_id": "data/apps/gitea/oidc_client_id",
+        "client_secret": "data/apps/gitea/oidc_client_secret",
+    },
+    "sure": {
+        "client_id": "data/apps/sure/oidc_client_id",
+        "client_secret": "data/apps/sure/oidc_client_secret",
+    },
+    "opencloud": {
+        "client_id": "data/apps/opencloud/oidc_client_id",
+        "client_secret": "data/apps/opencloud/oidc_client_secret",
+    },
+    "oauth2-proxy": {
+        "client_id": "data/apps/oauth2-proxy/client_id",
+        "client_secret": "data/apps/oauth2-proxy/client_secret",
+        "cookie_secret": "data/apps/oauth2-proxy/cookie_secret",
+    },
+    "proxmox": {
+        "client_id": "data/apps/proxmox/oidc_client_id",
+        "client_secret": "data/apps/proxmox/oidc_client_secret",
+    },
 }
 
 
@@ -125,7 +149,7 @@ def cookie_secret() -> str:
 def vault_kv_put(path: str, data: dict[str, str]) -> None:
     if not VAULT_TOKEN:
         return
-    payload = json.dumps(data).encode("utf-8")
+    payload = json.dumps({"data": data}).encode("utf-8")
     req = request.Request(
         f"{VAULT_ADDR}/v1/homelab/{path}",
         data=payload,
@@ -152,7 +176,7 @@ def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
     entry = clients.setdefault(package_name, {})
     entry["client_id"] = client_id
 
-    vault_path = VAULT_PATH_MAP.get(package_name)
+    vault_paths = VAULT_PATH_MAP.get(package_name, {})
 
     if client.get("is_public", False):
         entry.pop("client_secret", None)
@@ -164,14 +188,13 @@ def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
         entry["cookie_secret"] = cookie_secret()
         print("  Generated OAuth2 Proxy cookie secret.")
 
-    # Sync to Vault KV v2
-    if vault_path and VAULT_TOKEN:
-        vault_data: dict[str, str] = {"oidc-client-id": client_id}
-        if entry.get("client_secret"):
-            vault_data["oidc-client-secret"] = entry["client_secret"]
-        if entry.get("cookie_secret"):
-            vault_data["cookie-secret"] = entry["cookie_secret"]
-        vault_kv_put(vault_path, vault_data)
+    # Sync generated values to their individual Vault KV v2 paths.
+    if vault_paths and VAULT_TOKEN:
+        vault_kv_put(vault_paths["client_id"], {"value": client_id})
+        if entry.get("client_secret") and vault_paths.get("client_secret"):
+            vault_kv_put(vault_paths["client_secret"], {"value": entry["client_secret"]})
+        if entry.get("cookie_secret") and vault_paths.get("cookie_secret"):
+            vault_kv_put(vault_paths["cookie_secret"], {"value": entry["cookie_secret"]})
 
 
 def main() -> int:

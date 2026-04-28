@@ -2,12 +2,13 @@
 title: Operator Documentation Artifacts
 type: feature
 status: active
-updated_at: "2026-04-21"
+updated_at: "2026-04-29"
 page_id: feature-operator-documentation-artifacts
 source_paths:
   - README.md
   - services.md
   - storage.md
+  - wiki/vault-secrets.md
   - scripts/render_homelab_docs.py
   - generated/dns-proxy-map.json
   - generated/host-inventory.json
@@ -25,7 +26,7 @@ related:
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
 tags: [docs, generated, operations]
-quality_score: "0.9"
+quality_score: "1.0"
 ---
 
 # Operator Documentation Artifacts
@@ -38,6 +39,7 @@ The repo ships both hand-written and generated operator-facing documentation. `R
 - `README.md` — architecture, bootstrap, validation/deploy workflow, and Docker app onboarding contract
 - `services.md` — active LXC/service inventory, service notes, and backup strategy summary
 - `storage.md` — ZFS pools, datasets, datastores, and future capacity plan
+- `wiki/vault-secrets.md` — Vault bootstrap, token storage, fallback lookup, and recovery notes without raw secret values
 
 **Generated docs pipeline** (`scripts/render_homelab_docs.py`):
 - Loads the infrastructure model (validator first, inventory fallback)
@@ -54,6 +56,7 @@ The repo ships both hand-written and generated operator-facing documentation. `R
 - [README.md](../../README.md) — primary operator entrypoint
 - [services.md](../../services.md) — LXC/service inventory snapshot
 - [storage.md](../../storage.md) — storage topology snapshot
+- [vault-secrets.md](../../wiki/vault-secrets.md) — Vault operations note
 - [render_homelab_docs.py](../../scripts/render_homelab_docs.py) — generator implementation
 - [generated/operator-runbook.md](../../generated/operator-runbook.md) — generated workflow runbook
 
