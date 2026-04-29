@@ -119,7 +119,7 @@ def client_payload(client: dict[str, Any], *, include_id: bool) -> dict[str, Any
     return payload
 
 
-def ensure_client(client: dict[str, Any]) -> None:
+def ensure_client(client: dict[str, Any]) -> bool:
     client_id = client["id"]
     try:
         api_request("GET", f"/api/oidc/clients/{client_id}")
@@ -128,10 +128,11 @@ def ensure_client(client: dict[str, Any]) -> None:
             raise
         api_request("POST", "/api/oidc/clients", client_payload(client, include_id=True))
         print(f"  Created {client['name']} ({client_id}).")
-        return
+        return True
 
     api_request("PUT", f"/api/oidc/clients/{client_id}", client_payload(client, include_id=False))
     print(f"  Updated {client['name']} ({client_id}).")
+    return False
 
 
 def generate_client_secret(client_id: str) -> str:
@@ -147,7 +148,7 @@ def cookie_secret() -> str:
 
 
 def vault_kv_put(path: str, data: dict[str, str]) -> None:
-    if not VAULT_TOKEN:
+    if not VAULT_TOKEN or not VAULT_ADDR:
         return
     payload = json.dumps({"data": data}).encode("utf-8")
     req = request.Request(
@@ -169,7 +170,31 @@ def vault_kv_put(path: str, data: dict[str, str]) -> None:
         print(f"  WARNING: Vault write failed for {path}: {exc}", file=sys.stderr)
 
 
-def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
+def vault_kv_get_value(path: str, key: str = "value") -> str:
+    if not VAULT_TOKEN or not VAULT_ADDR or not path:
+        return ""
+
+    req = request.Request(
+        f"{VAULT_ADDR}/v1/homelab/{path}",
+        headers={"X-Vault-Token": VAULT_TOKEN},
+        method="GET",
+    )
+    try:
+        with request.urlopen(req, timeout=10) as response:  # noqa: S310
+            payload = json.loads(response.read().decode("utf-8"))
+    except error.HTTPError as exc:
+        if exc.code != 404:
+            print(f"  WARNING: Vault read failed for {path}: HTTP {exc.code}", file=sys.stderr)
+        return ""
+    except Exception as exc:
+        print(f"  WARNING: Vault read failed for {path}: {exc}", file=sys.stderr)
+        return ""
+
+    value = payload.get("data", {}).get("data", {}).get(key, "")
+    return str(value).strip()
+
+
+def ensure_state_entry(state: dict[str, Any], client: dict[str, Any], *, created: bool) -> None:
     clients = state.setdefault("clients", {})
     client_id = client["id"]
     package_name = client.get("package") or client_id
@@ -181,12 +206,28 @@ def ensure_state_entry(state: dict[str, Any], client: dict[str, Any]) -> None:
     if client.get("is_public", False):
         entry.pop("client_secret", None)
     elif not entry.get("client_secret"):
-        entry["client_secret"] = generate_client_secret(client_id)
-        print(f"  WARNING: Generated NEW secret for {client['name']}.  Redeploy the package so consumers receive the updated credential.")
+        vault_secret = vault_kv_get_value(vault_paths.get("client_secret", ""))
+        if vault_secret:
+            entry["client_secret"] = vault_secret
+            print(f"  Restored stored secret for {client['name']} from Vault.")
+        elif created:
+            entry["client_secret"] = generate_client_secret(client_id)
+            print(f"  Generated initial secret for {client['name']}.")
+        else:
+            vault_path = vault_paths.get("client_secret", "the matching Vault path")
+            raise RuntimeError(
+                f"No stored secret for existing Pocket ID client {client['name']} ({client_id}). "
+                f"Refusing to rotate it automatically; restore {STATE_PATH} or homelab/{vault_path}."
+            )
 
     if package_name == "oauth2-proxy" and not entry.get("cookie_secret"):
-        entry["cookie_secret"] = cookie_secret()
-        print("  Generated OAuth2 Proxy cookie secret.")
+        vault_cookie_secret = vault_kv_get_value(vault_paths.get("cookie_secret", ""))
+        if vault_cookie_secret:
+            entry["cookie_secret"] = vault_cookie_secret
+            print("  Restored OAuth2 Proxy cookie secret from Vault.")
+        else:
+            entry["cookie_secret"] = cookie_secret()
+            print("  Generated OAuth2 Proxy cookie secret.")
 
     # Sync generated values to their individual Vault KV v2 paths.
     if vault_paths and VAULT_TOKEN:
@@ -217,8 +258,8 @@ def main() -> int:
             print(f"Skipping {client.get('name', 'unnamed client')} (missing id).")
             continue
         print(f"Processing {client['name']} ...")
-        ensure_client(client)
-        ensure_state_entry(state, client)
+        created = ensure_client(client)
+        ensure_state_entry(state, client, created=created)
 
     write_json(STATE_PATH, state)
     print("Done.")

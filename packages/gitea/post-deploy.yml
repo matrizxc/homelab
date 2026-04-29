@@ -40,3 +40,8 @@
     - gitea_oidc_client_id | default('') | trim | length > 0
     - gitea_oidc_client_secret | default('') | trim | length > 0
   no_log: true
+  register: _gitea_oauth_source
+
+- name: "Restart Gitea after OAuth source update for {{ _app.name }}"
+  command: docker restart gitea
+  when: _gitea_oauth_source is changed

@@ -7,6 +7,14 @@ updated_at: "2026-04-28"
 
 # Wiki Operation Log
 
+## 2026-04-29 — Gitea Pocket ID invalid-client-secret incident
+
+- **Scope**: targeted incident documentation after live Gitea SSO remediation
+- **Pages created**: 1 (`bugs/gitea-pocket-id-invalid-client-secret.md`)
+- **Pages updated**: 3 (`features/gitea.md`, `concepts/pocket-id-oidc.md`, `index.md`)
+- **Changes covered**: Pocket ID provider-side client secret drift can survive full redeploys; Gitea can keep a stale OAuth source in memory after `update-oauth`; definitive validation is a fake-code token request that passes client-secret validation and fails later; prevention now lives in `packages/pocket-id/files/setup-pocket-id-clients.py` and `packages/gitea/post-deploy.yml`.
+- **Operator docs**: Detailed runbook added at `wiki/gitea-pocket-id-invalid-client-secret.md`.
+
 ## 2026-04-28 — Open WebUI PostgreSQL migration and SQLite data loss incident
 
 - **Scope**: targeted operational note from incident response session

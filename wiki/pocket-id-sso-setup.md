@@ -153,6 +153,26 @@ If clients are missing, run the setup script to recreate them:
 ssh root@192.168.1.120 'python3 /opt/pocket-id/scripts/setup-pocket-id-clients.py'
 ```
 
+### "Invalid client secret"
+
+This usually means the private OIDC client's plaintext secret used by the app does not match Pocket ID's provider-side secret. For Gitea, see [gitea-pocket-id-invalid-client-secret.md](gitea-pocket-id-invalid-client-secret.md) before rotating anything.
+
+Important details from the 2026-04-29 Gitea incident:
+
+- A full OpenTofu/Ansible redeploy does not prove this is fixed; redeploying only pushes generated state into the app.
+- Matching Gitea and `/data/pocket-id/generated-clients.json` fingerprints only proves app-side state is aligned.
+- Pocket ID stores the provider-side secret hashed, so use the token endpoint fake-code check from the incident runbook to prove client-secret validation passes.
+- If the app is Gitea, restart the `gitea` container after `gitea admin auth update-oauth`; Gitea can keep the old OAuth source in memory.
+
+Quick log checks:
+
+```bash
+ssh root@192.168.1.120 'docker logs --since 10m pocket-id 2>&1 | grep -i "invalid client secret"'
+ssh root@192.168.2.115 'docker logs --since 10m gitea 2>&1 | grep -i "Invalid client secret"'
+```
+
+Do not delete or recreate LXC/VM/storage resources for this. The fix is secret resynchronization plus an app restart.
+
 ### CSP errors (blocked connections to auth domain)
 
 Services like OpenCloud have Content-Security-Policy headers that restrict which domains they can connect to. Set the IDP domain env var to override:

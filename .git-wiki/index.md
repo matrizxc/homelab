@@ -4,7 +4,7 @@ type: "index"
 status: "active"
 last_commit: "4e89a0814a3206dd5e6d514d75e15370c12b7dae"
 updated_at: "2026-04-29"
-page_count: 36
+page_count: 37
 coverage_percent: 59
 ---
 
@@ -18,7 +18,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 |---|---|---|
 | [Docker App Route Lock](concepts/docker-app-route-lock.md) | active | ansible/docker_app_routes.py, scripts/update_docker_app_route_lock.py, generated/docker-app-route-lock.json |
 | [Infrastructure Helpers](concepts/infrastructure-helpers.md) | active | ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py |
-| [Pocket ID SSO / OIDC](concepts/pocket-id-oidc.md) | active | ansible/roles/docker-app/templates/apps/pocket-id/docker-compose.yml.j2, ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2, ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2, ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2, ansible/roles/docker-app/tasks/main.yml, ansible/roles/docker-app/files/setup-pocket-id-clients.py, ansible/roles/docker-app/files/setup-pocket-id-clients.json, ansible/group_vars/all/vars.yml, ansible/group_vars/all/vault.yml |
+| [Pocket ID SSO / OIDC](concepts/pocket-id-oidc.md) | active | packages/pocket-id/compose.yml.j2, packages/pocket-id/files/setup-pocket-id-clients.py, packages/pocket-id/files/setup-pocket-id-clients.json.j2, packages/gitea/compose.yml.j2, packages/gitea/post-deploy.yml, packages/opencloud/compose.yml.j2, packages/immich/compose.yml.j2, ansible/roles/docker-app/tasks/main.yml, ansible/group_vars/all/vars.yml, ansible/group_vars/all/vault_paths.yml |
 | [Single Source of Truth](concepts/single-source-of-truth.md) | active | infrastructure.yml |
 | [Spec Validation](concepts/spec-validation.md) | active | ansible/infrastructure_spec.py, ansible/validate_infrastructure.py, Makefile, .github/workflows/validate.yml |
 | [Validation and CI Contract](concepts/validation-contract.md) | active | Makefile, .github/workflows/validate.yml, ansible/validate_infrastructure.py, scripts/render_homelab_docs.py, tests/__init__.py, tests/conftest.py, tests/test_docker_app_routes.py, tests/test_host_rename_scenarios.py, tests/test_infrastructure_helpers.py, tests/test_infrastructure_spec.py, tests/test_update_docker_app_route_lock.py |
@@ -31,7 +31,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Common Base Role](features/common-base-role.md) | active | ansible/roles/common/tasks/main.yml |
 | [Docker App Role](features/docker-app-role.md) | active | ansible/roles/docker-app/tasks/main.yml, ansible/roles/docker-app/tasks/deploy_app.yml, ansible/roles/docker-app/handlers/main.yml, ansible/roles/docker-app/meta/main.yml, ansible/roles/docker-app/templates/compose.override.homelab.yml.j2, ansible/roles/docker-app/templates/docker-socket-proxy/docker-compose.yml.j2, ansible/roles/docker-app/templates/docker-socket-proxy/firewall.nft.j2, ansible/roles/docker-app/templates/docker-socket-proxy/firewall.service.j2, ansible/roles/docker-app/defaults/main.yml, ansible/roles/docker/defaults/main.yml, ansible/roles/docker/meta/main.yml, ansible/roles/docker/tasks/main.yml |
 | [Garage S3 Storage](features/garage.md) | active | ansible/roles/garage/tasks/main.yml, ansible/roles/garage/handlers/main.yml, ansible/roles/garage/templates/garage.toml.j2, ansible/roles/garage/templates/garage.service.j2, ansible/roles/garage/defaults/main.yml |
-| [Gitea Git Forge](features/gitea.md) | active | infrastructure.yml, ansible/roles/docker-app/templates/apps/gitea/docker-compose.yml.j2, ansible/group_vars/all/vars.yml |
+| [Gitea Git Forge](features/gitea.md) | active | infrastructure.yml, packages/gitea/compose.yml.j2, packages/gitea/package.yml, packages/gitea/post-deploy.yml, ansible/group_vars/all/vars.yml |
 | [Homepage Dashboard](features/homepage-dashboard.md) | active | infrastructure.yml, ansible/roles/homepage/tasks/main.yml, ansible/roles/homepage/defaults/main.yml, ansible/roles/homepage/handlers/main.yml, ansible/roles/homepage/meta/main.yml, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/docker.yaml.j2, ansible/roles/homepage/templates/bookmarks.yaml.j2, ansible/roles/homepage/templates/settings.yaml.j2, ansible/roles/homepage/templates/widgets.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/docker-app/templates/apps/homepage/docker-compose.yml.j2 |
 | [Immich Photo Management](features/immich.md) | active | ansible/roles/immich/tasks/main.yml, ansible/roles/immich/defaults/main.yml, ansible/roles/immich/handlers/main.yml, ansible/roles/immich/meta/main.yml, ansible/roles/docker-app/templates/apps/immich/docker-compose.yml.j2 |
 | [Inventory Plugin](features/inventory-plugin.md) | active | ansible/plugins/inventory/homelab_infrastructure.py, ansible/inventory.yml |
@@ -61,10 +61,11 @@ Self-hosted wiki: the wiki skill documents its own source code.
 |---|---|---|
 | [Infrastructure Spec Entity](entities/infrastructure-spec.md) | active | infrastructure.yml, ansible/infrastructure_spec.py |
 
-## bugs/ (6 pages)
+## bugs/ (7 pages)
 
 | Page | Status | Source |
 |---|---|---|
+| [Gitea Pocket ID Invalid Client Secret](bugs/gitea-pocket-id-invalid-client-secret.md) | active | packages/pocket-id/files/setup-pocket-id-clients.py, packages/gitea/post-deploy.yml, wiki/gitea-pocket-id-invalid-client-secret.md |
 | [Homepage OpenChamber Card Name and Proxmox Stats](bugs/homepage-openchamber-card-stats.md) | active | infrastructure.yml, ansible/roles/homepage/templates/services.yaml.j2, tests/test_rendered_templates.py |
 | [Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening](bugs/normalization-and-hardening.md) | active | ansible/infrastructure_spec.py, ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py, ansible/docker_app_routes.py, ansible/plugins/inventory/homelab_infrastructure.py, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, scripts/render_homelab_docs.py, scripts/update_docker_app_route_lock.py |
 | [Open WebUI SQLite Data Loss](bugs/open-webui-sqlite-data-loss.md) | active | packages/open-webui/compose.yml.j2, packages/open-webui/pre-deploy.yml, packages/open-webui/post-deploy.yml |
@@ -111,14 +112,10 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/bifrost/values.yml` (1 lines)
 - `packages/circles-proxy/pre-deploy.yml` (20 lines)
 - `packages/circles-proxy/values.yml` (1 lines)
-- `packages/gitea/compose.yml.j2` (102 lines)
-- `packages/gitea/package.yml` (35 lines)
-- `packages/gitea/post-deploy.yml` (42 lines)
 - `packages/gitea/values.yml` (1 lines)
 - `packages/homepage/compose.yml.j2` (41 lines)
 - `packages/homepage/package.yml` (25 lines)
 - `packages/homepage/values.yml` (1 lines)
-- `packages/immich/compose.yml.j2` (77 lines)
 - `packages/immich/immich-config.json.j2` (15 lines)
 - `packages/immich/package.yml` (34 lines)
 - `packages/immich/pre-deploy.yml` (12 lines)
@@ -127,12 +124,8 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/oauth2-proxy/package.yml` (27 lines)
 - `packages/oauth2-proxy/pre-deploy.yml` (10 lines)
 - `packages/oauth2-proxy/values.yml` (1 lines)
-- `packages/opencloud/compose.yml.j2` (52 lines)
 - `packages/opencloud/package.yml` (36 lines)
 - `packages/opencloud/values.yml` (1 lines)
-- `packages/pocket-id/compose.yml.j2` (26 lines)
-- `packages/pocket-id/files/setup-pocket-id-clients.json.j2` (3 lines)
-- `packages/pocket-id/files/setup-pocket-id-clients.py` (233 lines)
 - `packages/pocket-id/package.yml` (22 lines)
 - `packages/pocket-id/post-deploy.yml` (109 lines)
 - `packages/pocket-id/values.yml` (1 lines)

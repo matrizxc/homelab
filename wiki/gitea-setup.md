@@ -65,6 +65,11 @@ Gitea is configured with Pocket ID as an OAuth2 provider. See [pocket-id-sso-set
 
 - **Client ID**: `ad022846-a0fb-4b65-a891-ce2cd101aa1d`
 - **Callback URL**: `https://git.1110836.xyz/user/oauth2/pocket-id/callback`
+- **Incident runbook**: [gitea-pocket-id-invalid-client-secret.md](gitea-pocket-id-invalid-client-secret.md)
+
+Gitea stores the Pocket ID OAuth source in its PostgreSQL `login_source` table. The deployment updates that source with `gitea admin auth update-oauth` in `packages/gitea/post-deploy.yml`.
+
+Important operational detail: Gitea can keep the previous OAuth source in memory after the database row is updated. If the Pocket ID client secret changes, restart the `gitea` container after updating the OAuth source. The post-deploy hook now does this automatically.
 
 ## Deployment
 
