@@ -2,7 +2,7 @@
 title: Homepage Dashboard
 type: feature
 status: active
-updated_at: "2026-04-21"
+updated_at: "2026-04-29"
 page_id: feature-homepage-dashboard
 source_paths:
   - infrastructure.yml
@@ -26,8 +26,10 @@ related:
     relation: discovers
   - page: bugs/normalization-and-hardening.md
     relation: fixed-in
+  - page: bugs/homepage-openchamber-card-stats.md
+    relation: fixed-in
 tags: [dashboard, homepage, infra]
-quality_score: "0.88"
+quality_score: "0.98"
 ---
 
 # Homepage Dashboard
@@ -44,7 +46,9 @@ Homepage runs as a Docker Compose app on the `infra` host, providing a web dashb
 - `widgets.yaml` — system info widgets
 - `proxmox.yaml` — Proxmox API integration for VM/container stats (credentials from vault)
 
-**Proxmox host resolution**: The Proxmox node key and IP in `proxmox.yaml.j2` and `services.yaml.j2` are resolved dynamically via `homelab_proxmox_hostname` and `homelab_proxmox_host` filters — no hardcoded `pve` references. The `proxmoxType` field in services.yaml now reflects each host's `guest_type` (e.g., `vm` vs `lxc`) rather than always being `lxc`.
+**Proxmox host resolution**: The Proxmox node key and IP in `proxmox.yaml.j2` and `services.yaml.j2` are resolved dynamically via `homelab_proxmox_hostname` and `homelab_proxmox_host` filters — no hardcoded `pve` references. Homepage's Proxmox schema uses `qemu` for VM guests and `lxc` for containers, so `services.yaml.j2` maps internal `guest_type: vm` to `proxmoxType: qemu`.
+
+**Service card names**: Static tiles generated from `infrastructure.yml` prefer `proxy_hostname` when present, so service aliases like OpenChamber render as `openchamber` instead of the backing host name (`nixos`). Non-aliased services keep the host-description naming pattern.
 
 **Compose deployment template** (`ansible/roles/docker-app/templates/apps/homepage/docker-compose.yml.j2`): Runs Homepage at port 3000 with Traefik routing for `home.${PUBLIC_DOMAIN}` and computes `HOMEPAGE_ALLOWED_HOSTS` from route-lock hostnames plus local host aliases.
 
@@ -69,5 +73,6 @@ Homepage runs as a Docker Compose app on the `infra` host, providing a web dashb
 
 - [Single Source of Truth](../concepts/single-source-of-truth.md) — data source for tiles
 - [Docker App Role](../features/docker-app-role.md) — socket proxy for discovery
+- [Homepage OpenChamber Card Name and Proxmox Stats](../bugs/homepage-openchamber-card-stats.md) — OpenChamber card/stat regression
 - [Technitium DNS](../features/technitium-dns.md) — co-located on infra host
 - [Traefik Proxy](../features/traefik-proxy.md) — routes the dashboard hostname

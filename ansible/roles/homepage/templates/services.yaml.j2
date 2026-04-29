@@ -13,9 +13,12 @@
 {% endif %}
 {% for svc_name, svc in host.services.items() %}
 {% set url = infrastructure_config | homelab_service_url(hostname, svc, public_domain) %}
-{% set entry = {'name': hostname + ' - ' + svc.description, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description, 'host': hostname, 'service_name': svc_name} %}
+{% set display_name = svc.proxy_hostname if svc.proxy_hostname is defined else hostname + ' - ' + svc.description %}
+{% set entry = {'name': display_name, 'icon': svc.icon | default('mdi-server'), 'href': url, 'description': svc.description, 'host': hostname, 'service_name': svc_name} %}
 {% if host.vmid is defined %}
-{% set _ = entry.update({'proxmoxNode': proxmox_hostname, 'proxmoxVMID': host.vmid, 'proxmoxType': host.guest_type | default('lxc')}) %}
+{% set proxmox_guest_type = host.guest_type | default('lxc') %}
+{% set proxmox_type = 'qemu' if proxmox_guest_type == 'vm' else proxmox_guest_type %}
+{% set _ = entry.update({'proxmoxNode': proxmox_hostname, 'proxmoxVMID': host.vmid, 'proxmoxType': proxmox_type}) %}
 {% endif %}
 {% set _ = groups[group_name].append(entry) %}
 {% endfor %}

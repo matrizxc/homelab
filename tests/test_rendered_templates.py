@@ -51,10 +51,13 @@ def test_homepage_services_template_uses_guest_type_and_proxmox_hostname(full_co
         "description": "NixOS VM",
         "group": "apps",
         "services": {
-            "web": {
-                "port": 8080,
+            "openchamber": {
+                "port": 3000,
                 "proto": "http",
-                "description": "NixOS Web UI",
+                "description": "OpenChamber Web UI",
+                "proxy": True,
+                "proxy_hostname": "openchamber",
+                "tls": "dns",
             }
         },
     }
@@ -66,8 +69,10 @@ def test_homepage_services_template_uses_guest_type_and_proxmox_hostname(full_co
         public_domain="example.com",
     )
 
+    assert "    - openchamber:" in rendered
+    assert "nixos - OpenChamber Web UI" not in rendered
     assert "proxmoxNode: hyper" in rendered
-    assert "proxmoxType: vm" in rendered
+    assert "proxmoxType: qemu" in rendered
     assert "node: hyper" in rendered
     assert "https://192.168.1.234:8006" in rendered
 

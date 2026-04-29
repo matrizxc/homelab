@@ -2,7 +2,7 @@
 title: "Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening"
 type: bug
 status: active
-updated_at: "2026-04-21"
+updated_at: "2026-04-29"
 page_id: bug-normalization-and-hardening
 source_paths:
   - ansible/infrastructure_spec.py
@@ -32,7 +32,7 @@ related:
   - page: features/operator-documentation-artifacts.md
     relation: fixed-in
 tags: [validation, normalization, security, correctness]
-quality_score: "0.68"
+quality_score: "0.85"
 ---
 
 # Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening
@@ -49,7 +49,7 @@ Seven distinct root causes:
 
 3. **Hardcoded Proxmox host key** (`hosts.pve`): Templates and tasks in `services.yaml.j2`, `proxmox.yaml.j2`, `main.yml` (Traefik), and `homelab-routed-guest-route.service.j2` all referenced `infrastructure_config.hosts.pve` directly. Renaming or moving the Proxmox host would break inventory rendering, route setup, and Homepage config.
 
-4. **Homepage `proxmoxType` hardcoded to `lxc`** (`services.yaml.j2:16`): Every VMID-backed service was tagged `proxmoxType: lxc` regardless of `guest_type`, so VM guests like `nixos` showed incorrect type in the dashboard.
+4. **Homepage `proxmoxType` hardcoded to `lxc`** (`services.yaml.j2:16`): Every VMID-backed service was tagged `proxmoxType: lxc` regardless of `guest_type`, so VM guests like `nixos` showed incorrect type in the dashboard. A later OpenChamber regression found that Homepage expects VM guests as `qemu`, not the repo's internal `vm` label.
 
 5. **Route discovery ignored `traefik.enable=false`** (`docker_app_routes.py:230-291`): All compose services with Traefik router labels generated routes regardless of `traefik.enable` value, so explicitly disabled services could be exposed.
 
@@ -64,7 +64,7 @@ Seven distinct root causes:
 - **Validator normalizes in place** (`infrastructure_spec.py`): Every validator that transforms values (strip, lower, coerce) now writes the normalized result back into the data dict. Downstream consumers receive clean data.
 - **`normalized_host_roles()` helper** (`infrastructure_helpers.py`): New function safely coerces `ansible_roles` from string or list, trimming whitespace. Used by `homepage_hosts()` and `_homepage_hostnames()` in the route-lock script.
 - **Dynamic Proxmox resolution** (`infrastructure_helpers.py`, `homelab.py`): New `proxmox_hostnames()`, `proxmox_hostname()`, `proxmox_host()` functions. Templates now use `homelab_proxmox_hostname` and `homelab_proxmox_host` filters instead of `hosts.pve`.
-- **`proxmoxType` respects `guest_type`** (`services.yaml.j2`): Now uses `host.guest_type | default('lxc')` instead of hardcoding `lxc`.
+- **`proxmoxType` respects Homepage's schema** (`services.yaml.j2`): The template no longer hardcodes `lxc`; VM guests render as `qemu` and containers render as `lxc`.
 - **`traefik.enable=false` respected** (`docker_app_routes.py`): `parse_compose_routes()` checks the `traefik.enable` label and skips services where it is explicitly false.
 - **Missing route lock is an error** (`docker_app_routes.py`): `load_docker_app_route_lock()` raises `DockerAppRouteError` when the file doesn't exist.
 - **No silent ProxyJump fallback** (`homelab_infrastructure.py`): Removes the hardcoded `192.168.1.100` fallback. If no static `proxmox_host` is found and guest hosts exist, raises `AnsibleError`.
@@ -75,3 +75,7 @@ Seven distinct root causes:
 
 - All normalization bugs are covered by regression tests in `test_infrastructure_spec.py` (whitespace, SHA256 case, string roles), `test_docker_app_routes.py` (traefik.enable=false, missing lock file), `test_update_docker_app_route_lock.py` (string ansible_roles), `test_render_homelab_docs.py` (ansible_common default, TLS mode resolution), and `test_rendered_templates.py` (dynamic Proxmox hostname).
 - The validator now acts as a true normalization boundary: downstream code can assume clean data.
+
+## See Also
+
+- [Homepage OpenChamber Card Name and Proxmox Stats](homepage-openchamber-card-stats.md) — follow-up Homepage schema regression
