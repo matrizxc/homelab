@@ -497,18 +497,50 @@
 
 # === SSH Key Injection into LXCs ===
 
-- name: Ensure .ssh dir exists in each LXC
-  command: pct exec {{ lxc_vmid }} -- bash -c "mkdir -p /root/.ssh && chmod 700 /root/.ssh"
+- name: Detect existing LXCs for SSH key injection
+  command: pct config {{ lxc_vmid }}
   loop: "{{ lxc_vmids }}"
+  loop_control:
+    loop_var: lxc_vmid
+  register: _lxc_config_checks
+  failed_when: false
+  changed_when: false
+
+- name: Build existing LXC VMID list for SSH key injection
+  set_fact:
+    existing_lxc_vmids: >-
+      {{
+        _lxc_config_checks.results
+        | selectattr('rc', 'equalto', 0)
+        | map(attribute='lxc_vmid')
+        | list
+      }}
+
+- name: Report LXCs skipped before provisioning
+  debug:
+    msg: "Skipping SSH key injection for unprovisioned LXC VMIDs: {{ _missing_lxc_vmids | join(', ') }}"
+  vars:
+    _missing_lxc_vmids: >-
+      {{
+        _lxc_config_checks.results
+        | rejectattr('rc', 'equalto', 0)
+        | map(attribute='lxc_vmid')
+        | list
+      }}
+  when: _missing_lxc_vmids | length > 0
+
+- name: Ensure .ssh dir exists in each provisioned LXC
+  command: pct exec {{ lxc_vmid }} -- bash -c "mkdir -p /root/.ssh && chmod 700 /root/.ssh"
+  loop: "{{ existing_lxc_vmids }}"
   loop_control:
     loop_var: lxc_vmid
   changed_when: false
 
-- name: Push SSH authorized_keys into each LXC
+- name: Push SSH authorized_keys into each provisioned LXC
   shell: |
     set -euo pipefail
     printf '%s\n' {{ lookup('file', '~/.ssh/id_ed25519.pub') | quote }} | pct exec {{ lxc_vmid }} -- bash -c 'cat >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys && sort -u /root/.ssh/authorized_keys -o /root/.ssh/authorized_keys'
-  loop: "{{ lxc_vmids }}"
+  loop: "{{ existing_lxc_vmids }}"
   loop_control:
     loop_var: lxc_vmid
   changed_when: false

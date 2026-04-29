@@ -2,11 +2,13 @@
 title: Docker App Onboarding Flow
 type: flow
 status: active
-updated_at: "2026-04-28"
+updated_at: "2026-04-29"
 page_id: flow-docker-app-onboarding
 source_paths:
   - infrastructure.yml
   - ansible/roles/docker-app/tasks/deploy_app.yml
+  - ansible/roles/docker-app/tasks/main.yml
+  - ansible/roles/proxmox-host/tasks/main.yml
   - ansible/package_apps.py
   - scripts/update_docker_app_route_lock.py
   - Makefile
@@ -20,7 +22,7 @@ related:
   - page: flows/deploy-flow.md
     relation: follows
 tags: [flow, docker, onboarding]
-quality_score: "0.85"
+quality_score: "0.95"
 ---
 
 # Docker App Onboarding Flow
@@ -127,9 +129,13 @@ The `proxmox-host` role creates the ZFS dataset, the `sanoid` role snapshots it,
 - Published port must map to the container port in the compose file
 - Exactly one Homepage host must exist when any package is defined
 - `repo_url` must be `https://`, `ssh://`, or `git@` (no `file://` URLs)
+- `secrets:` means strict non-empty values. Do not list optional values that the app derives or auto-discovers at runtime.
+- Hosts already on a routed subnet must not add static routes to that same subnet via the Proxmox LAN IP.
+- Proxmox host tasks may see newly declared LXC VMIDs before OpenTofu creates them; guest-local setup must skip missing `pct config` entries during bootstrap.
 
 ## See Also
 
 - [Docker App Role](../features/docker-app-role.md) — deployment implementation
 - [Docker App Route Lock](../concepts/docker-app-route-lock.md) — how routes are captured
 - [Deploy Flow](../flows/deploy-flow.md) — the full deployment sequence
+- [Routed Subnet Deploy Failures](../bugs/routed-subnet-deploy-failures.md) — deployment pitfalls found during finance/Vault rollout

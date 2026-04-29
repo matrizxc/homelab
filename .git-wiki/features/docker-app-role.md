@@ -2,7 +2,7 @@
 title: Docker App Role
 type: feature
 status: active
-updated_at: "2026-04-24"
+updated_at: "2026-04-29"
 page_id: feature-docker-app-role
 source_paths:
   - ansible/roles/docker-app/tasks/main.yml
@@ -26,8 +26,10 @@ related:
     relation: orchestrated-by
   - page: flows/docker-app-onboarding.md
     relation: step-in
+  - page: bugs/routed-subnet-deploy-failures.md
+    relation: fixed-in
 tags: [docker, compose, deployment, role]
-quality_score: "0.88"
+quality_score: "0.98"
 ---
 
 # Docker App Role
@@ -59,6 +61,8 @@ The `docker-app` role is a generic Docker Compose deployment engine. For each ho
 
 **Discovery metadata**: `discovery_service` field (or auto-detected when exactly one routed service) tells Homepage which compose service to monitor.
 
+**Routed subnet routes** (`ansible/roles/docker-app/tasks/main.yml`): main-LAN Docker hosts can need explicit routes to routed guest subnets via the Proxmox host. Guests already inside a routed subnet must not add a route to that same subnet through the Proxmox LAN IP; otherwise Linux rejects the route with `Nexthop has invalid gateway`. The role builds a per-host static-route list and removes stale bad `post-up` lines from `/etc/network/interfaces`.
+
 **Volume ownership**: The `volumes` field accepts both plain strings (backward compatible) and dicts with `path`, `owner`, `group`, and `mode`. This is required when a container runs as a non-root UID and needs writable bind mounts:
 ```yaml
 volumes:
@@ -82,3 +86,4 @@ For unprivileged LXCs, the proxmox-host role sets host-side ownership using the 
 - [Docker App Onboarding Flow](../flows/docker-app-onboarding.md) — adding a new app
 - [Traefik Proxy](../features/traefik-proxy.md) — consumes the override labels
 - [Homepage Dashboard](../features/homepage-dashboard.md) — consumes docker discovery from the socket proxy
+- [Routed Subnet Deploy Failures](../bugs/routed-subnet-deploy-failures.md) — troubleshooting note for invalid gateway and strict secret issues

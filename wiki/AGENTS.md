@@ -42,6 +42,10 @@ If only docs changed, run `make docs` to regenerate `generated/`.
 - Re-run only post-Docker API roles with tags, for example `cd ansible && ansible-playbook -i inventory.yml site.yml --tags technitium`
 - Inspect package apps on a host with `docker compose ps` from `/opt/<app-name>`
 - Inspect service state with `systemctl status <service>` for non-Docker services
+- If Docker hosts on `192.168.2.0/24` fail with `Error: Nexthop has invalid gateway` while applying static routes, the role is trying to route a subnet through an off-link gateway. Hosts already inside a routed subnet must not add a route to that same subnet via the Proxmox LAN IP.
+- If the Proxmox host role reports `nodes/pve/lxc/<vmid>.conf does not exist`, the spec contains an LXC that has not been provisioned yet. Run `tofu apply` to create it, or let SSH key injection skip unprovisioned VMIDs during bootstrap runs.
+- Package `secrets:` entries are strict non-empty requirements. Do not list derived or auto-discovered optional env vars there; keep them in `env`/host overrides only if the application can run with an empty value.
+- Avoid printing remote `.env` files or secret-bearing grep output. If cookies or tokens are exposed during troubleshooting, rotate them in Vault/Ansible Vault before relying on the service.
 - If route or bookmark output looks wrong, inspect `ansible/infrastructure_helpers.py` before patching individual templates
 - Prefer the current-host helper filters before adding new `infrastructure_config.hosts[inventory_hostname]...` chains in roles or templates
 - If a service-specific role breaks after a host rename, check for a remaining hardcoded `infrastructure_config.hosts.<name>` lookup before changing the spec

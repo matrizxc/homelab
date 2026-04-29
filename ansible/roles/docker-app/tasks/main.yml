@@ -121,7 +121,38 @@
         | list
       }}
 
+- name: Resolve current host subnet for static routes
+  set_fact:
+    _docker_app_current_subnet: >-
+      {{
+        infrastructure_config.hosts[inventory_hostname].subnet
+        | default(infrastructure_config.subnet)
+      }}
+
+- name: Build static route list for current host
+  set_fact:
+    _docker_app_static_route_subnets: >-
+      {{
+        (_docker_app_current_subnet == infrastructure_config.subnet)
+        | ternary(
+            (_docker_app_routed_subnets | reject('equalto', _docker_app_current_subnet) | list),
+            []
+          )
+      }}
+
 # --- LXC: ifupdown via /etc/network/interfaces ---
+
+- name: Remove static routes that are not needed on this LXC
+  lineinfile:
+    path: /etc/network/interfaces
+    line: "\tpost-up ip route add {{ _route }} via {{ _docker_app_proxmox_ip }} || true"
+    state: absent
+  loop: "{{ _docker_app_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  when:
+    - homelab_guest_type | default('lxc') == 'lxc'
+    - _route not in _docker_app_static_route_subnets
 
 - name: Add static routes to /etc/network/interfaces (LXC)
   lineinfile:
@@ -129,14 +160,14 @@
     insertafter: '^\s*gateway\s+'
     line: "\tpost-up ip route add {{ _route }} via {{ _docker_app_proxmox_ip }} || true"
     state: present
-  loop: "{{ _docker_app_routed_subnets }}"
+  loop: "{{ _docker_app_static_route_subnets }}"
   loop_control:
     loop_var: _route
   when: homelab_guest_type | default('lxc') == 'lxc'
 
 - name: Apply static routes immediately (LXC)
   command: ip route replace {{ _route }} via {{ _docker_app_proxmox_ip }}
-  loop: "{{ _docker_app_routed_subnets }}"
+  loop: "{{ _docker_app_static_route_subnets }}"
   loop_control:
     loop_var: _route
   when: homelab_guest_type | default('lxc') == 'lxc'
@@ -151,6 +182,18 @@
     mode: "0755"
   when: homelab_guest_type | default('lxc') == 'vm'
 
+- name: Remove static route drop-ins that are not needed on this VM
+  file:
+    path: "/etc/systemd/network/eth0.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
+    state: absent
+  loop: "{{ _docker_app_routed_subnets }}"
+  loop_control:
+    loop_var: _route
+  notify: restart systemd-networkd
+  when:
+    - homelab_guest_type | default('lxc') == 'vm'
+    - _route not in _docker_app_static_route_subnets
+
 - name: Deploy static routes via systemd-networkd (VM)
   copy:
     content: |
@@ -159,7 +202,7 @@
       Gateway={{ _docker_app_proxmox_ip }}
     dest: "/etc/systemd/network/eth0.network.d/static-route-{{ _route | replace('/', '-') }}.conf"
     mode: "0644"
-  loop: "{{ _docker_app_routed_subnets }}"
+  loop: "{{ _docker_app_static_route_subnets }}"
   loop_control:
     loop_var: _route
   notify: restart systemd-networkd

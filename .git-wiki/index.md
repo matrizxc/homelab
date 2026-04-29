@@ -2,9 +2,9 @@
 title: "Project Wiki"
 type: "index"
 status: "active"
-last_commit: "1ed5a55e4346a64954e4d8a0422ec9ff29090d71"
+last_commit: "4e89a0814a3206dd5e6d514d75e15370c12b7dae"
 updated_at: "2026-04-29"
-page_count: 34
+page_count: 36
 coverage_percent: 59
 ---
 
@@ -53,7 +53,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | Page | Status | Source |
 |---|---|---|
 | [End-to-End Deploy Flow](flows/deploy-flow.md) | active | Makefile, ansible/site.yml, terraform/main.tf, terraform/lxc.tf, packages/vault/post-deploy.yml |
-| [Docker App Onboarding Flow](flows/docker-app-onboarding.md) | active | infrastructure.yml, ansible/roles/docker-app/tasks/deploy_app.yml, ansible/package_apps.py, scripts/update_docker_app_route_lock.py, Makefile |
+| [Docker App Onboarding Flow](flows/docker-app-onboarding.md) | active | infrastructure.yml, ansible/roles/docker-app/tasks/deploy_app.yml, ansible/roles/docker-app/tasks/main.yml, ansible/roles/proxmox-host/tasks/main.yml, ansible/package_apps.py, scripts/update_docker_app_route_lock.py, Makefile |
 
 ## entities/ (1 pages)
 
@@ -61,13 +61,15 @@ Self-hosted wiki: the wiki skill documents its own source code.
 |---|---|---|
 | [Infrastructure Spec Entity](entities/infrastructure-spec.md) | active | infrastructure.yml, ansible/infrastructure_spec.py |
 
-## bugs/ (4 pages)
+## bugs/ (6 pages)
 
 | Page | Status | Source |
 |---|---|---|
+| [Homepage OpenChamber Card Name and Proxmox Stats](bugs/homepage-openchamber-card-stats.md) | active | infrastructure.yml, ansible/roles/homepage/templates/services.yaml.j2, tests/test_rendered_templates.py |
 | [Validation Normalization, Dynamic Proxmox Resolution, and Route Discovery Hardening](bugs/normalization-and-hardening.md) | active | ansible/infrastructure_spec.py, ansible/infrastructure_helpers.py, ansible/filter_plugins/homelab.py, ansible/docker_app_routes.py, ansible/plugins/inventory/homelab_infrastructure.py, ansible/roles/homepage/templates/services.yaml.j2, ansible/roles/homepage/templates/proxmox.yaml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/templates/homelab-routed-guest-route.service.j2, scripts/render_homelab_docs.py, scripts/update_docker_app_route_lock.py |
 | [Open WebUI SQLite Data Loss](bugs/open-webui-sqlite-data-loss.md) | active | packages/open-webui/compose.yml.j2, packages/open-webui/pre-deploy.yml, packages/open-webui/post-deploy.yml |
 | [Proxmox OIDC Auth Failure Troubleshooting Guide](bugs/proxmox-oidc-auth-troubleshooting.md) | active | ansible/roles/proxmox-host/tasks/main.yml |
+| [Routed Subnet Deploy Failures During Package Rollout](bugs/routed-subnet-deploy-failures.md) | active | ansible/roles/docker-app/tasks/main.yml, ansible/roles/proxmox-host/tasks/main.yml, packages/circles-proxy/package.yml |
 | [Traefik 500 Error When Proxying to Proxmox HTTPS Backend After IP Change](bugs/traefik-proxmox-tls-backend.md) | archived | ansible/roles/traefik/templates/dynamic.yml.j2, ansible/roles/traefik/tasks/main.yml, ansible/roles/traefik/files/proxmox-ca.crt |
 
 ## notes/ (1 pages)
@@ -87,7 +89,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.sh.j2` (21 lines)
 - `ansible/roles/proxmox-host/templates/pocket-id-backup.timer.j2` (9 lines)
 - `generated/network.json` (14 lines)
-- `generated/package-catalog.json` (402 lines)
+- `generated/package-catalog.json` (400 lines)
 - `generated/package-catalog.md` (20 lines)
 - `justfile` (22 lines)
 - `nixos/flake.lock` (246 lines)
@@ -100,11 +102,13 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `nixos/modules/proxmox-image.nix` (26 lines)
 - `nixos/modules/services/openchamber.nix` (33 lines)
 - `nixos/modules/services/windsurf-api.nix` (48 lines)
+- `packages/actual-budget/compose.yml.j2` (29 lines)
+- `packages/actual-budget/package.yml` (29 lines)
+- `packages/actual-budget/values.yml` (1 lines)
 - `packages/bifrost/compose.yml.j2` (35 lines)
 - `packages/bifrost/package.yml` (23 lines)
 - `packages/bifrost/pre-deploy.yml` (20 lines)
 - `packages/bifrost/values.yml` (1 lines)
-- `packages/circles-proxy/package.yml` (27 lines)
 - `packages/circles-proxy/pre-deploy.yml` (20 lines)
 - `packages/circles-proxy/values.yml` (1 lines)
 - `packages/gitea/compose.yml.j2` (102 lines)
@@ -132,6 +136,9 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `packages/pocket-id/package.yml` (22 lines)
 - `packages/pocket-id/post-deploy.yml` (109 lines)
 - `packages/pocket-id/values.yml` (1 lines)
+- `packages/sure/compose.yml.j2` (96 lines)
+- `packages/sure/package.yml` (38 lines)
+- `packages/sure/values.yml` (3 lines)
 - `packages/technitium/compose.yml.j2` (27 lines)
 - `packages/technitium/package.yml` (23 lines)
 - `packages/technitium/values.yml` (1 lines)
@@ -149,10 +156,9 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `tests/test_docker_app_role.py` (23 lines)
 - `tests/test_inventory_contract.py` (69 lines)
 - `tests/test_render_homelab_docs.py` (118 lines)
-- `tests/test_rendered_templates.py` (150 lines)
 - `uv.lock` (227 lines)
-- `wiki/AGENTS.md` (62 lines)
-- `wiki/context.md` (133 lines)
+- `wiki/AGENTS.md` (66 lines)
+- `wiki/context.md` (136 lines)
 - `wiki/gitea-setup.md` (241 lines)
 - `wiki/hardware.md` (43 lines)
 - `wiki/internal-ca-trust.md` (96 lines)
