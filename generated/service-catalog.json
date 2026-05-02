@@ -56,6 +56,20 @@
     ]
   },
   {
+    "description": "Gitea Mirror \u2014 GitHub to Gitea sync",
+    "group": "apps",
+    "host": "gitea",
+    "port": 4321,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "git-mirror",
+    "service": "gitea-mirror",
+    "tls": "dns",
+    "urls": [
+      "https://git-mirror.<public-domain-from-vault>"
+    ]
+  },
+  {
     "description": "Technitium DNS Server",
     "group": "infra",
     "host": "infra",
@@ -182,6 +196,24 @@
     "tls": "dns",
     "urls": [
       "https://git.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 4321,
+    "compose_service": "gitea-mirror",
+    "description": "Package route for gitea-mirror",
+    "group": "apps",
+    "host": "gitea",
+    "port": 4321,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "git-mirror.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "gitea-mirror",
+    "service": "gitea-mirror",
+    "tls": "dns",
+    "urls": [
+      "https://git-mirror.<public-domain-from-vault>"
     ]
   },
   {

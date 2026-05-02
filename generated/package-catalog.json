@@ -131,6 +131,33 @@
     }
   },
   {
+    "description": "Auto-sync GitHub repos to Gitea/Forgejo",
+    "host": "gitea",
+    "package": "gitea-mirror",
+    "persistence": [
+      {
+        "path": "/data/gitea-mirror",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [
+      "vault_gitea_mirror_auth_secret"
+    ],
+    "source": {
+      "repo_url": "https://github.com/RayLabsHQ/gitea-mirror",
+      "type": "homelab_template"
+    },
+    "sso_mode": "none",
+    "sso_provider": null,
+    "urls": [
+      "https://git-mirror.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "gitea_mirror_version": "latest"
+    }
+  },
+  {
     "description": "Immich photo management",
     "host": "immich",
     "package": "immich",

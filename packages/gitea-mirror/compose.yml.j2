@@ -1,0 +1,34 @@
+{% set gitea_mirror_root = infrastructure_config | homelab_host_mount_path(inventory_hostname, '/data/gitea-mirror') %}
+services:
+  gitea-mirror:
+    container_name: gitea-mirror
+    image: ghcr.io/raylabshq/gitea-mirror:{{ gitea_mirror_version }}
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.gitea-mirror.rule=Host(`git-mirror.${PUBLIC_DOMAIN}`,`git-mirror.${INTERNAL_DOMAIN}`)
+      - traefik.http.routers.gitea-mirror.entrypoints=websecure
+      - traefik.http.routers.gitea-mirror.tls=true
+      - traefik.http.services.gitea-mirror.loadbalancer.server.port=4321
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4321
+      DATABASE_URL: file:data/gitea-mirror.db
+      BETTER_AUTH_SECRET: {{ gitea_mirror_auth_secret | tojson }}
+      BETTER_AUTH_URL: "https://git-mirror.${PUBLIC_DOMAIN}"
+      BETTER_AUTH_TRUSTED_ORIGINS: "https://git-mirror.${PUBLIC_DOMAIN}"
+      PUBLIC_BETTER_AUTH_URL: "https://git-mirror.${PUBLIC_DOMAIN}"
+      BASE_URL: /
+      MIRROR_ISSUE_CONCURRENCY: 3
+      MIRROR_PULL_REQUEST_CONCURRENCY: 5
+    ports:
+      - "4321:4321"
+    volumes:
+      - {{ gitea_mirror_root }}:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=3 --spider http://localhost:4321/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s

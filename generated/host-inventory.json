@@ -100,12 +100,24 @@
       {
         "host": "/mnt/tank-nvme/gitea",
         "lxc": "/data/gitea"
+      },
+      {
+        "host": "/mnt/tank-nvme/gitea-mirror",
+        "lxc": "/data/gitea-mirror"
       }
     ],
     "packages": [
-      "gitea"
+      "gitea",
+      "gitea-mirror"
     ],
-    "services": [],
+    "services": [
+      {
+        "description": "Gitea Mirror \u2014 GitHub to Gitea sync",
+        "name": "gitea-mirror",
+        "port": 4321,
+        "proto": "http"
+      }
+    ],
     "vmid": 115
   },
   {

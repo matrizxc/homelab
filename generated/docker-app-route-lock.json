@@ -168,6 +168,35 @@
       }
     },
     {
+      "app": "gitea-mirror",
+      "compose_services": [
+        "gitea-mirror"
+      ],
+      "compose_template": "packages/gitea-mirror/compose.yml.j2",
+      "host": "gitea",
+      "routes": [
+        {
+          "compose_service": "gitea-mirror",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "git-mirror.${PUBLIC_DOMAIN}",
+            "git-mirror.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 4321,
+          "router": "gitea-mirror",
+          "service": "gitea-mirror",
+          "service_port": 4321,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
+    },
+    {
       "app": "immich",
       "compose_services": [
         "database",

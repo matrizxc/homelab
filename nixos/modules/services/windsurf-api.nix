@@ -19,6 +19,8 @@ in
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
 
+    path = [ pkgs.git ];
+
     environment = {
       NODE_ENV = "production";
       PORT = "3003";
@@ -30,6 +32,9 @@ in
       LS_BINARY_PATH = "${pkgs.windsurf}/lib/windsurf/resources/app/extensions/windsurf/bin/language_server_linux_x64";
       LS_DATA_DIR = "${stateDir}/ls-data";
       LS_PORT = "42100";
+      GIT_BINARY_PATH = "/etc/profiles/per-user/coder/bin/git";
+      DASHBOARD_PASSWORD = "0d640170f9daced1a3d0bd5256ff17daef53";
+      API_KEY = "2bfbb2bccfcfe2feb64d565c385484ac5955954b90c2acdc";
     };
 
     serviceConfig = {

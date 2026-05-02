@@ -201,10 +201,22 @@ hosts:
     mounts:
       - host: /mnt/tank-nvme/gitea
         lxc: /data/gitea
+      - host: /mnt/tank-nvme/gitea-mirror
+        lxc: /data/gitea-mirror
     tags: [apps, git, gitea]
     packages:
       - name: gitea
-    services: {}
+      - name: gitea-mirror
+    services:
+      gitea-mirror:
+        port: 4321
+        proto: http
+        description: Gitea Mirror — GitHub to Gitea sync
+        icon: gitea.png
+        proxy: true
+        proxy_hostname: git-mirror
+        tls: dns
+        sso: false
 
   sure:
     ip: 192.168.2.118

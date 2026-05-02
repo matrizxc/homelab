@@ -1,0 +1,23 @@
+name: gitea-mirror
+runtime: docker-compose
+description: Auto-sync GitHub repos to Gitea/Forgejo
+source:
+  type: homelab_template
+  repo_url: https://github.com/RayLabsHQ/gitea-mirror
+compose_template: compose.yml.j2
+homepage:
+  name: Gitea Mirror
+  group: Apps
+  icon: gitea.png
+  description: GitHub to Gitea mirror sync
+sso:
+  mode: none
+secrets:
+  - vault_gitea_mirror_auth_secret
+persistence:
+  - path: /data/gitea-mirror
+    required: true
+volumes:
+  - path: /data/gitea-mirror
+    owner: "1000"
+    group: "1000"

@@ -52,6 +52,16 @@
   {
     "consumers": [
       {
+        "group": "apps",
+        "host": "gitea",
+        "lxc_path": "/data/gitea-mirror"
+      }
+    ],
+    "host_path": "/mnt/tank-nvme/gitea-mirror"
+  },
+  {
+    "consumers": [
+      {
         "group": "media",
         "host": "immich",
         "lxc_path": "/data/immich"
