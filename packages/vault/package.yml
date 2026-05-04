@@ -5,8 +5,22 @@ source:
   type: homelab_template
   repo_url: https://github.com/hashicorp/vault
 compose_template: compose.yml.j2
+homepage:
+  name: Vault
+  group: Infra
+  icon: vault.png
+  description: HashiCorp Vault secrets manager
 sso:
-  mode: none
+  mode: native_oidc
+  provider: pocket-id
+  client:
+    id: vault
+    name: Vault
+    callback_urls:
+      - https://vault.${PUBLIC_DOMAIN}/ui/vault/auth/oidc/oidc/callback
+      - http://localhost:8250/oidc/callback
+      - http://127.0.0.1:8250/oidc/callback
+    launch_url: https://vault.${PUBLIC_DOMAIN}
 secrets: []
 persistence:
   - path: /opt/vault/data

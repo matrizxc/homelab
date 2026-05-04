@@ -18,8 +18,6 @@
     neovim
     nix-direnv
     opentofu
-    openssl
-    vault
     ripgrep
     sops
     tea

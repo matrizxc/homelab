@@ -2,8 +2,16 @@ services:
   vault:
     container_name: vault
     image: hashicorp/vault:{{ vault_version }}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.vault.rule=Host(`vault.${PUBLIC_DOMAIN}`,`vault.${INTERNAL_DOMAIN}`)
+      - traefik.http.routers.vault.entrypoints=websecure
+      - traefik.http.routers.vault.tls=true
+      - traefik.http.services.vault.loadbalancer.server.port=8200
     ports:
       - "8200:8200"
+    extra_hosts:
+      - "auth.${PUBLIC_DOMAIN}:host-gateway"
     environment:
       VAULT_ADDR: http://0.0.0.0:8200
       SKIP_SETCAP: "true"

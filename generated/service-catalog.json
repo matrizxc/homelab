@@ -307,6 +307,24 @@
     ]
   },
   {
+    "backend_port": 8200,
+    "compose_service": "vault",
+    "description": "Package route for vault",
+    "group": "infra",
+    "host": "infra",
+    "port": 8200,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "vault.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "vault",
+    "service": "vault",
+    "tls": "dns",
+    "urls": [
+      "https://vault.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 9200,
     "compose_service": "opencloud",
     "description": "Package route for opencloud",

@@ -23,5 +23,6 @@
 | infra | oauth2-proxy | http | 4180 | package | https://oauth.<public-domain-from-vault> |
 | infra | pocket-id | http | 1411 | package | https://auth.<public-domain-from-vault> |
 | infra | technitium | http | 5380 | package | https://dns.<public-domain-from-vault> |
+| infra | vault | http | 8200 | package | https://vault.<public-domain-from-vault> |
 | opencloud | opencloud | http | 9200 | package | https://opencloud.<public-domain-from-vault> |
 | sure | sure | http | 3000 | package | https://sure.<public-domain-from-vault> |

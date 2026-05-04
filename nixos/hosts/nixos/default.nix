@@ -3,8 +3,9 @@
 let
   # Network config generated from infrastructure.yml via `make generate`.
   # Falls back to defaults if the file doesn't exist yet (e.g., first boot).
-  networkConfigPath = ../../generated/network.json;
+  networkConfigPath = ../../../generated/network.json;
   networkConfig = builtins.fromJSON (builtins.readFile networkConfigPath);
+  domain = networkConfig.domain;
   dnsServer = networkConfig.dns_server;
   vaultAddr = networkConfig.vault_addr;
 in
@@ -31,7 +32,7 @@ in
     enable = true;
     settings = {
       server = [
-        "/1110836.xyz/${dnsServer}"
+        "/${domain}/${dnsServer}"
         "1.1.1.1"
         "8.8.8.8"
       ];
@@ -63,7 +64,7 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    vault
+    vault-bin
   ];
 
   environment.variables = {
