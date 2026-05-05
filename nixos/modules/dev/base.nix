@@ -21,7 +21,7 @@
     opentofu
     openssl
     python3
-    vault
+    vault-bin
     ripgrep
     sops
     tea
