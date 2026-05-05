@@ -5,6 +5,7 @@
     age
     ansible
     bat
+    bun
     curl
     direnv
     fd
@@ -19,6 +20,7 @@
     nix-direnv
     opentofu
     openssl
+    python3
     vault
     ripgrep
     sops
