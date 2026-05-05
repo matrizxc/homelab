@@ -77,3 +77,44 @@
   debug:
     msg: "Vault scoped tokens are stored on infra at /opt/vault/bootstrap/tokens.json. Keep matching values in ansible/group_vars/all/vault.yml."
   when: _vault_tokens_raw.content is defined
+
+- name: "Read Vault root token recovery file"
+  slurp:
+    src: "/opt/vault/bootstrap/root-token.recovery"
+  register: _vault_root_token_raw
+  failed_when: false
+  no_log: true
+
+- name: "Configure Vault Pocket ID OIDC auth"
+  shell: |
+    set -euo pipefail
+    oidc_client_id="$(docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault kv get -field=value homelab/apps/vault/oidc_client_id)"
+    oidc_client_secret="$(docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault kv get -field=value homelab/apps/vault/oidc_client_secret)"
+    if [ -z "$oidc_client_id" ] || [ -z "$oidc_client_secret" ]; then
+      echo "Vault OIDC client credentials are missing from homelab/apps/vault." >&2
+      exit 1
+    fi
+    if ! docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault auth list -format=json | grep -q '"oidc/"'; then
+      docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault auth enable oidc
+    fi
+    docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault write auth/oidc/config \
+      oidc_discovery_url={{ ('https://auth.' ~ public_domain) | quote }} \
+      oidc_client_id="$oidc_client_id" \
+      oidc_client_secret="$oidc_client_secret" \
+      default_role=homelab
+    docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" vault vault write auth/oidc/role/homelab \
+      bound_audiences="$oidc_client_id" \
+      allowed_redirect_uris={{ ('https://vault.' ~ public_domain ~ '/ui/vault/auth/oidc/oidc/callback') | quote }} \
+      allowed_redirect_uris=http://localhost:8250/oidc/callback \
+      allowed_redirect_uris=http://127.0.0.1:8250/oidc/callback \
+      user_claim=sub \
+      token_policies=default \
+      ttl=1h
+  args:
+    executable: /bin/bash
+  environment:
+    VAULT_TOKEN: "{{ _vault_root_token_raw.content | b64decode | trim }}"
+  when:
+    - _vault_root_token_raw.content is defined
+    - (_vault_root_token_raw.content | b64decode | trim | length) > 0
+  no_log: true

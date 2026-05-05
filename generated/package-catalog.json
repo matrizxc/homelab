@@ -344,9 +344,11 @@
       "repo_url": "https://github.com/hashicorp/vault",
       "type": "homelab_template"
     },
-    "sso_mode": "none",
-    "sso_provider": null,
-    "urls": [],
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://vault.<public-domain-from-vault>"
+    ],
     "versions": {
       "vault_version": "latest"
     }

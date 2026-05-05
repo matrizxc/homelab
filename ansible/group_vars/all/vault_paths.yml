@@ -20,6 +20,13 @@ vault_secret_paths:
   gitea_oidc_client_id: "data/apps/gitea/oidc_client_id"
   gitea_oidc_client_secret: "data/apps/gitea/oidc_client_secret"
 
+  # Gitea Mirror
+  gitea_mirror_auth_secret: "data/apps/gitea-mirror/auth_secret"
+
+  # Vault
+  vault_oidc_client_id: "data/apps/vault/oidc_client_id"
+  vault_oidc_client_secret: "data/apps/vault/oidc_client_secret"
+
   # Sure
   sure_secret_key_base: "data/apps/sure/secret_key_base"
   sure_postgres_password: "data/apps/sure/postgres_password"

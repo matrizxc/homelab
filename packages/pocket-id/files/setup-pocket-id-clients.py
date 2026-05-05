@@ -39,6 +39,10 @@ VAULT_PATH_MAP: dict[str, dict[str, str]] = {
         "client_id": "data/apps/opencloud/oidc_client_id",
         "client_secret": "data/apps/opencloud/oidc_client_secret",
     },
+    "vault": {
+        "client_id": "data/apps/vault/oidc_client_id",
+        "client_secret": "data/apps/vault/oidc_client_secret",
+    },
     "oauth2-proxy": {
         "client_id": "data/apps/oauth2-proxy/client_id",
         "client_secret": "data/apps/oauth2-proxy/client_secret",

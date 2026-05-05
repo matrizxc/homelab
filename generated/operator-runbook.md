@@ -5,8 +5,8 @@
 ## Current Scope
 
 - Managed hosts: 12
-- Declared services: 8
-- Package routes: 11
+- Declared services: 9
+- Package routes: 13
 - Homepage bookmarks: 1
 - Package hosts: actual-budget, ai, gitea, immich, infra, opencloud, sure
 

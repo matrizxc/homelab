@@ -157,6 +157,14 @@
   },
   {
     "kind": "alias",
+    "record": "vault.internal",
+    "service": "vault:vault",
+    "source_host": "infra",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
     "record": "openchamber.internal",
     "service": "openchamber",
     "source_host": "nixos",

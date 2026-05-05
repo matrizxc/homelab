@@ -56,6 +56,8 @@ SECRET_MAP: dict[str, str] = {
     "vault_immich_oidc_client_secret": "data/apps/immich/oidc_client_secret",
     "vault_actual_budget_oidc_client_id": "data/apps/actual-budget/oidc_client_id",
     "vault_actual_budget_oidc_client_secret": "data/apps/actual-budget/oidc_client_secret",
+    "vault_vault_oidc_client_id": "data/apps/vault/oidc_client_id",
+    "vault_vault_oidc_client_secret": "data/apps/vault/oidc_client_secret",
 
     # OAuth2 Proxy
     "vault_oauth2_proxy_client_id": "data/apps/oauth2-proxy/client_id",

@@ -388,10 +388,37 @@
       ],
       "compose_template": "packages/vault/compose.yml.j2",
       "host": "infra",
-      "routes": [],
+      "routes": [
+        {
+          "compose_service": "vault",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "vault.${PUBLIC_DOMAIN}",
+            "vault.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 8200,
+          "router": "vault",
+          "service": "vault",
+          "service_port": 8200,
+          "tls": true
+        }
+      ],
       "source": "homelab_template",
       "sso": {
-        "mode": "none"
+        "client": {
+          "callback_urls": [
+            "https://vault.${PUBLIC_DOMAIN}/ui/vault/auth/oidc/oidc/callback",
+            "http://localhost:8250/oidc/callback",
+            "http://127.0.0.1:8250/oidc/callback"
+          ],
+          "id": "vault",
+          "launch_url": "https://vault.${PUBLIC_DOMAIN}",
+          "name": "Vault"
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
       }
     },
     {
