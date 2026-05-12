@@ -66,11 +66,25 @@ hosts:
         tls: dns
 
   # Tailscale subnet router LXC.
-  # Kept on DHCP for access-path safety; managed via Ansible for
-  # Tailscale configuration and network tuning.
+  # Primary router stays on .100 during migration so remote access path remains up.
   tailscale:
     ip: 192.168.1.100
     vmid: 100
+    description: Tailscale subnet router
+    group: network
+    ram: 512
+    cores: 1
+    disk: 4
+    privileged: false
+    ansible_common: true
+    ansible_roles: [tailscale]
+    tags: [network, tailscale, vpn]
+    services: {}
+
+  # Secondary subnet router at .235 after cutover.
+  proxmox-tailscale:
+    ip: 192.168.1.235
+    vmid: 101
     description: Tailscale subnet router
     group: network
     ram: 512

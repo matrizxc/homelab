@@ -43,6 +43,11 @@ moved {
   to   = proxmox_virtual_environment_container.lxc["infra"]
 }
 
+moved {
+  from = proxmox_virtual_environment_container.lxc["tailscale-migrate"]
+  to   = proxmox_virtual_environment_container.lxc["proxmox-tailscale"]
+}
+
 resource "proxmox_virtual_environment_container" "lxc" {
   for_each = local.lxc_hosts
 

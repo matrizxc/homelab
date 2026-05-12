@@ -7,6 +7,14 @@ locals {
     var.infrastructure_spec_path != "" ? var.infrastructure_spec_path : "${path.module}/../infrastructure.yml"
   ))
 
+  _tun_secondary_lxc_hosts = {
+    for name, host in local._tun_infrastructure.hosts : name => host
+    if name == "proxmox-tailscale"
+    && try(lower(tostring(host.group)), "") != "proxmox_host"
+    && try(lower(tostring(try(host.guest_type, "lxc"))), "lxc") == "lxc"
+    && try(host.vmid, null) != null
+  }
+
   _tun_proxmox_hostname = try(keys({
     for name, host in local._tun_infrastructure.hosts : name => host
     if host.group == "proxmox_host"
@@ -45,6 +53,37 @@ resource "terraform_data" "tailscale_tun" {
       "grep -q 'lxc.mount.entry: /dev/net/tun' /etc/pve/lxc/100.conf || echo 'lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file' >> /etc/pve/lxc/100.conf",
       # Reboot container so kernel picks up the new device rules
       "pct reboot 100 || true"
+    ]
+  }
+}
+
+moved {
+  from = terraform_data.tailscale_tun_migrate["tailscale-migrate"]
+  to   = terraform_data.tailscale_tun_migrate["proxmox-tailscale"]
+}
+
+resource "terraform_data" "tailscale_tun_migrate" {
+  for_each = local._tun_secondary_lxc_hosts
+
+  triggers_replace = [
+    proxmox_virtual_environment_container.lxc[each.key].id
+  ]
+
+  connection {
+    type     = "ssh"
+    user     = "root"
+    host     = local._tun_proxmox_host
+    password = var.proxmox_password
+    timeout  = "30s"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      # Idempotent: only add lines if not already present
+      "grep -q 'lxc.cgroup2.devices.allow: c 10:200 rwm' /etc/pve/lxc/${each.value.vmid}.conf || echo 'lxc.cgroup2.devices.allow: c 10:200 rwm' >> /etc/pve/lxc/${each.value.vmid}.conf",
+      "grep -q 'lxc.mount.entry: /dev/net/tun' /etc/pve/lxc/${each.value.vmid}.conf || echo 'lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file' >> /etc/pve/lxc/${each.value.vmid}.conf",
+      # Reboot migration container so kernel picks up the new device rules
+      "pct reboot ${each.value.vmid} || true"
     ]
   }
 }
