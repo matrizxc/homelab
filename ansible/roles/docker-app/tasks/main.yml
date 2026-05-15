@@ -271,6 +271,7 @@
   run_once: true
   register: _docker_pocket_id_generated_clients_raw
   failed_when: false
+  no_log: true
   when: _docker_pocket_id_host | length > 0
 
 - name: Publish generated Pocket ID clients to package hosts
@@ -281,6 +282,7 @@
         if (_docker_pocket_id_generated_clients_raw is defined and _docker_pocket_id_generated_clients_raw.content is defined)
         else {'version': 1, 'clients': {}}
       }}
+  no_log: true
 
 - name: Deploy docker packages
   include_tasks: deploy_package.yml

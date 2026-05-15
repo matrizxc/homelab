@@ -1,1 +1,4 @@
+# renovate: datasource=docker depName=technitium/dns-server
+# versioning=loose
+# because the upstream image uses bare X.Y.Z without "v" prefix
 technitium_version: "14.0.0"

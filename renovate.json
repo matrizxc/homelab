@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json.schemastore.org/renovate.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Docker image versions in packages/*/values.yml",
+      "fileMatch": [
+        "^packages/[^/]+/values\\.yml$"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?:\\n# .*)*\\n[^:]+: \"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Garage binary release version",
+      "fileMatch": [
+        "^ansible/roles/garage/defaults/main\\.yml$"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\ngarage_version: \"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "OpenChamber npm version",
+      "fileMatch": [
+        "^nixos/modules/services/openchamber-version\\.txt$"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)$"
+      ],
+      "datasourceTemplate": "npm",
+      "depNameTemplate": "@openchamber/web"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Group Docker image updates",
+      "matchDatasources": ["docker"],
+      "groupName": "docker-images"
+    },
+    {
+      "description": "Group GitHub release updates",
+      "matchDatasources": ["github-releases"],
+      "groupName": "github-releases"
+    },
+    {
+      "description": "Immich server + ML should stay on the same release",
+      "matchPackageNames": ["ghcr.io/immich-app/immich-server"],
+      "groupName": "immich"
+    }
+  ]
+}

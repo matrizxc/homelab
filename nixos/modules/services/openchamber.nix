@@ -1,38 +1,31 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
+  svc = import ./lib.nix { inherit lib; };
   openchamberVersion = builtins.replaceStrings ["\n"] [""] (builtins.readFile ./openchamber-version.txt);
 in
 
-{
-  # Open port 3000 on the VM's firewall
-  networking.firewall.allowedTCPPorts = [ 3000 ];
+# OpenChamber is distributed as an npm package and has no Nix derivation.
+# We run it via npx so the pinned version is fetched on first start and
+# cached in the npm cache thereafter. Build tools are on PATH in case any
+# native modules need compilation during that first fetch.
+svc.mkCoderService {
+  name = "openchamber";
+  description = "OpenChamber Web Interface";
+  port = 3000;
 
-  systemd.services.openchamber = {
-    description = "OpenChamber Web Interface";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    wantedBy = [ "multi-user.target" ];
+  # Ensure OpenChamber can find the OpenCode CLI, node, git, ssh, and build tools for native modules!
+  path = [ pkgs.opencode pkgs.nodejs_22 pkgs.git pkgs.openssh pkgs.bash pkgs.python3 pkgs.gnumake pkgs.gcc ];
 
-    # Ensure OpenChamber can find the OpenCode CLI, node, git, ssh, and build tools for native modules!
-    path = [ pkgs.opencode pkgs.nodejs_22 pkgs.git pkgs.openssh pkgs.bash pkgs.python3 pkgs.gnumake pkgs.gcc ];
+  environment = {
+    PORT = "3000";
+    OPENCHAMBER_HOST = "0.0.0.0";
+  };
 
-    environment = {
-      PORT = "3000";
-      OPENCHAMBER_HOST = "0.0.0.0";
-    };
-
-    serviceConfig = {
-      Type = "simple";
-      User = "coder";
-      Group = "users";
-      WorkingDirectory = "/home/coder";
-      EnvironmentFile = "/etc/openchamber.env";
-      # Run the openchamber server in foreground (required for systemd Type=simple)
-      ExecStart = "${pkgs.nodejs_22}/bin/npx -y @openchamber/web@${openchamberVersion} serve --foreground";
-      Restart = "always";
-      RestartSec = "5s";
-      TimeoutStopSec = "40s";
-    };
+  serviceConfig = {
+    WorkingDirectory = "/home/coder";
+    EnvironmentFile = "/etc/openchamber.env";
+    # Run the openchamber server in foreground (required for systemd Type=simple)
+    ExecStart = "${pkgs.nodejs_22}/bin/npx -y @openchamber/web@${openchamberVersion} serve --foreground";
   };
 }

@@ -58,6 +58,9 @@ vault_secret_paths:
   oauth2_proxy_client_secret: "data/apps/oauth2-proxy/client_secret"
   oauth2_proxy_cookie_secret: "data/apps/oauth2-proxy/cookie_secret"
 
+  # Open WebUI
+  open_webui_db_password: "data/apps/open-webui/db_password"
+
   # OpenChamber
   openchamber_ui_password: "data/apps/openchamber/ui_password"
 

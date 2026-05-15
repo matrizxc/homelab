@@ -26,12 +26,14 @@
 - name: "Expose generated Pocket ID client secret for {{ _package_name }}"
   set_fact:
     "{{ _package_name | replace('-', '_') }}_oidc_client_secret": "{{ _package_generated_oidc_client.client_secret }}"
+  no_log: true
   when: _package_generated_oidc_client.client_secret is defined
 
 - name: "Expose generated OAuth2 Proxy client credentials"
   set_fact:
     oauth2_proxy_client_id: "{{ _package_generated_oidc_client.client_id }}"
     oauth2_proxy_client_secret: "{{ _package_generated_oidc_client.client_secret }}"
+  no_log: true
   when:
     - _package_name == 'oauth2-proxy'
     - _package_generated_oidc_client.client_id is defined
@@ -40,6 +42,7 @@
 - name: "Expose generated OAuth2 Proxy cookie secret"
   set_fact:
     oauth2_proxy_cookie_secret: "{{ _package_generated_oidc_client.cookie_secret }}"
+  no_log: true
   when:
     - _package_name == 'oauth2-proxy'
     - _package_generated_oidc_client.cookie_secret is defined

@@ -1,1 +1,2 @@
+# renovate: datasource=docker depName=traefik
 traefik_version: "v3.5.0"

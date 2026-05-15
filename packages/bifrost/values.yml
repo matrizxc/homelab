@@ -1,1 +1,2 @@
-bifrost_version: "v1.5.0-prerelease5"
+# renovate: datasource=docker depName=maximhq/bifrost
+bifrost_version: "v1.5.2"

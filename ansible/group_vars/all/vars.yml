@@ -78,6 +78,8 @@ circles_verify_url: "{{ lookup('homelab_vault', vault_secret_paths.circles_verif
 
 circles_refresh_url: "{{ lookup('homelab_vault', vault_secret_paths.circles_refresh_url, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_circles_refresh_url | default('')) }}"
 
+open_webui_db_password: "{{ lookup('homelab_vault', vault_secret_paths.open_webui_db_password, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_open_webui_db_password | default('')) }}"
+
 # Docker app lifecycle
 docker_app_post_roles:
   - technitium

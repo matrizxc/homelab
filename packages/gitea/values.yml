@@ -1,1 +1,5 @@
+# renovate: datasource=docker depName=gitea/gitea
+# versioning=semver-coerced
+# because Renovate does not handle "-rootless" suffix well with strict semver
+# https://docs.renovatebot.com/modules/versioning/semver-coerced/
 gitea_version: "1.26.0-rootless"

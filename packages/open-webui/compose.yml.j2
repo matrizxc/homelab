@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_USER: openwebui
       POSTGRES_DB: openwebui
-      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_PASSWORD: {{ open_webui_db_password | tojson }}
     volumes:
       - {{ open_webui_root }}/postgres:/var/lib/postgresql/data
     healthcheck:
@@ -48,7 +48,7 @@ services:
       MODELS_CACHE_TTL: "300"
       AIOHTTP_CLIENT_TIMEOUT: "1800"
       AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST: "15"
-      DATABASE_URL: postgresql://openwebui@postgres:5432/openwebui
+      DATABASE_URL: {{ ("postgresql://openwebui:" ~ open_webui_db_password ~ "@postgres:5432/openwebui") | tojson }}
     ports:
       - "3000:8080"
     volumes:

@@ -1,1 +1,2 @@
+# renovate: datasource=docker depName=opencloudeu/opencloud
 opencloud_version: "4.0.5"

@@ -12,6 +12,7 @@
     fzf
     git
     git-lfs
+    gnumake
     gnupg
     jq
     just

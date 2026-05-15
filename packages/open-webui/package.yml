@@ -22,7 +22,8 @@ sso:
     launch_url: https://chat.${PUBLIC_DOMAIN}
     is_public: false
     pkce_enabled: false
-secrets: []
+secrets:
+  - open_webui_db_password
 persistence:
   - path: /data/open-webui
     required: true
