@@ -2,6 +2,7 @@
 
 {
   home.stateVersion = "25.11";
+  home.sessionPath = [ "$HOME/.dual-graph" ];
 
   programs.git = {
     enable = true;
@@ -10,6 +11,7 @@
       user.name = "Kelvin";
       user.email = "kelvin@local";
       url."git@git.1110836.xyz:".insteadOf = "gitea:";
+      url."https://github.com/".insteadOf = "git@github.com:";
     };
   };
 

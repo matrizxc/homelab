@@ -21,7 +21,7 @@ vault_secret_paths:
   gitea_oidc_client_secret: "data/apps/gitea/oidc_client_secret"
 
   # Gitea Mirror
-  gitea_mirror_auth_secret: "data/apps/gitea-mirror/auth_secret"
+  gitea_mirror_auth_secret: "data/apps/gitea-mirror"
 
   # Vault
   vault_oidc_client_id: "data/apps/vault/oidc_client_id"
@@ -57,6 +57,9 @@ vault_secret_paths:
   oauth2_proxy_client_id: "data/apps/oauth2-proxy/client_id"
   oauth2_proxy_client_secret: "data/apps/oauth2-proxy/client_secret"
   oauth2_proxy_cookie_secret: "data/apps/oauth2-proxy/cookie_secret"
+
+  # OpenChamber
+  openchamber_ui_password: "data/apps/openchamber/ui_password"
 
   # Circles Proxy
   circles_local_api_keys: "data/apps/circles-proxy/local_api_keys"

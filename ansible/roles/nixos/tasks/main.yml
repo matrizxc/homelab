@@ -40,6 +40,16 @@
     state: directory
     mode: "0755"
 
+- name: Write OpenChamber environment file
+  copy:
+    dest: /etc/openchamber.env
+    mode: "0600"
+    owner: root
+    group: root
+    content: |
+      UI_PASSWORD={{ openchamber_ui_password }}
+  notify: nixos rebuild
+
 - name: Deploy NixOS configuration
   template:
     src: configuration.nix.j2

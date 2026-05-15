@@ -4,7 +4,7 @@
 
 ## Current Scope
 
-- Managed hosts: 12
+- Managed hosts: 13
 - Declared services: 9
 - Package routes: 13
 - Homepage bookmarks: 1

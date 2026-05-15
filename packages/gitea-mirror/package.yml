@@ -13,11 +13,11 @@ homepage:
 sso:
   mode: none
 secrets:
-  - vault_gitea_mirror_auth_secret
+  - gitea_mirror_auth_secret
 persistence:
   - path: /data/gitea-mirror
     required: true
 volumes:
   - path: /data/gitea-mirror
-    owner: "1000"
-    group: "1000"
+    owner: "1001"
+    group: "1001"

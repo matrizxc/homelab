@@ -9,7 +9,7 @@
 | ai | open-webui | open_webui_version=v0.9.2 | native_oidc (pocket-id) | /data/open-webui | - | https://chat.<public-domain-from-vault> |
 | ai | circles-proxy | - | none | - | vault_circles_local_api_keys<br>vault_circles_session_cookie<br>vault_circles_refresh_cookie | - |
 | gitea | gitea | gitea_version=1.26.0-rootless | native_oidc (pocket-id) | /data/gitea/data<br>/data/gitea/config<br>/data/gitea/postgres | gitea_db_password | https://git.<public-domain-from-vault> |
-| gitea | gitea-mirror | gitea_mirror_version=latest | none | /data/gitea-mirror | vault_gitea_mirror_auth_secret | https://git-mirror.<public-domain-from-vault> |
+| gitea | gitea-mirror | gitea_mirror_version=latest | none | /data/gitea-mirror | gitea_mirror_auth_secret | https://git-mirror.<public-domain-from-vault> |
 | immich | immich | immich_redis_version=6.2.14-alpine, immich_version=v2.7.5 | native_oidc (pocket-id) | /data/immich/upload<br>/data/immich/postgres | immich_db_password | https://immich.<public-domain-from-vault> |
 | infra | technitium | technitium_version=14.0.0 | forward_auth (pocket-id) | /opt/technitium/data | technitium_admin_password | https://dns.<public-domain-from-vault> |
 | infra | homepage | homepage_version=v1.8.0 | forward_auth (pocket-id) | /opt/homepage/config | homepage_proxmox_token<br>homepage_proxmox_secret | https://home.<public-domain-from-vault> |

@@ -20,3 +20,11 @@ opencode-update version:
 # Update opencode to latest GitHub release
 opencode-update-latest:
   bash scripts/update_opencode_release.sh latest
+
+# Update OpenChamber to the previous stable npm release
+openchamber-update:
+  python3 scripts/update_openchamber_release.py previous
+
+# Update OpenChamber to the latest stable npm release
+openchamber-update-latest:
+  python3 scripts/update_openchamber_release.py latest

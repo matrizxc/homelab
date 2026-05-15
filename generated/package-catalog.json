@@ -142,7 +142,7 @@
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "vault_gitea_mirror_auth_secret"
+      "gitea_mirror_auth_secret"
     ],
     "source": {
       "repo_url": "https://github.com/RayLabsHQ/gitea-mirror",

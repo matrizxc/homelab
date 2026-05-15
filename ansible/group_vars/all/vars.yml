@@ -66,6 +66,8 @@ oauth2_proxy_client_secret: "{{ lookup('homelab_vault', vault_secret_paths.oauth
 
 oauth2_proxy_cookie_secret: "{{ lookup('homelab_vault', vault_secret_paths.oauth2_proxy_cookie_secret, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_oauth2_proxy_cookie_secret | default('')) }}"
 
+openchamber_ui_password: "{{ lookup('homelab_vault', vault_secret_paths.openchamber_ui_password, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_openchamber_ui_password | default('')) }}"
+
 circles_local_api_keys: "{{ lookup('homelab_vault', vault_secret_paths.circles_local_api_keys, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_circles_local_api_keys | default('')) }}"
 
 circles_session_cookie: "{{ lookup('homelab_vault', vault_secret_paths.circles_session_cookie, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_circles_session_cookie | default('')) }}"

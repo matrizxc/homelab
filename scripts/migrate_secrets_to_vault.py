@@ -64,6 +64,9 @@ SECRET_MAP: dict[str, str] = {
     "vault_oauth2_proxy_client_secret": "data/apps/oauth2-proxy/client_secret",
     "vault_oauth2_proxy_cookie_secret": "data/apps/oauth2-proxy/cookie_secret",
 
+    # OpenChamber
+    "vault_openchamber_ui_password": "data/apps/openchamber/ui_password",
+
     # Circles Proxy
     "vault_circles_local_api_keys": "data/apps/circles-proxy/local_api_keys",
     "vault_circles_session_cookie": "data/apps/circles-proxy/session_cookie",

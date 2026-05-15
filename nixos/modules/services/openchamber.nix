@@ -1,5 +1,9 @@
 { pkgs, ... }:
 
+let
+  openchamberVersion = builtins.replaceStrings ["\n"] [""] (builtins.readFile ./openchamber-version.txt);
+in
+
 {
   # Open port 3000 on the VM's firewall
   networking.firewall.allowedTCPPorts = [ 3000 ];
@@ -23,8 +27,9 @@
       User = "coder";
       Group = "users";
       WorkingDirectory = "/home/coder";
+      EnvironmentFile = "/etc/openchamber.env";
       # Run the openchamber server in foreground (required for systemd Type=simple)
-      ExecStart = "${pkgs.nodejs_22}/bin/npx -y @openchamber/web serve --foreground";
+      ExecStart = "${pkgs.nodejs_22}/bin/npx -y @openchamber/web@${openchamberVersion} serve --foreground";
       Restart = "always";
       RestartSec = "5s";
       TimeoutStopSec = "40s";

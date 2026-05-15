@@ -44,3 +44,9 @@ result/
 .git-wiki/.txn/
 .git-wiki/.ingestignore
 .vscode/settings.json
+.dual-graph/
+.dual-graph-context/
+.claude/
+CLAUDE.md
+CODEX.md
+opencode.json

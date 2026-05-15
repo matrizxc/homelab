@@ -3,8 +3,8 @@ title: "Project Wiki"
 type: "index"
 status: "active"
 last_commit: "4e89a0814a3206dd5e6d514d75e15370c12b7dae"
-updated_at: "2026-04-29"
-page_count: 37
+updated_at: "2026-05-09"
+page_count: 38
 coverage_percent: 59
 ---
 
@@ -23,7 +23,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Spec Validation](concepts/spec-validation.md) | active | ansible/infrastructure_spec.py, ansible/validate_infrastructure.py, Makefile, .github/workflows/validate.yml |
 | [Validation and CI Contract](concepts/validation-contract.md) | active | Makefile, .github/workflows/validate.yml, ansible/validate_infrastructure.py, scripts/render_homelab_docs.py, tests/__init__.py, tests/conftest.py, tests/test_docker_app_routes.py, tests/test_host_rename_scenarios.py, tests/test_infrastructure_helpers.py, tests/test_infrastructure_spec.py, tests/test_update_docker_app_route_lock.py |
 
-## features/ (20 pages)
+## features/ (21 pages)
 
 | Page | Status | Source |
 |---|---|---|
@@ -37,6 +37,7 @@ Self-hosted wiki: the wiki skill documents its own source code.
 | [Inventory Plugin](features/inventory-plugin.md) | active | ansible/plugins/inventory/homelab_infrastructure.py, ansible/inventory.yml |
 | [Open WebUI](features/open-webui.md) | active | packages/open-webui/package.yml, packages/open-webui/compose.yml.j2, packages/open-webui/values.yml, packages/open-webui/pre-deploy.yml, packages/open-webui/post-deploy.yml |
 | [OpenCloud File Sync](features/opencloud.md) | active | infrastructure.yml, ansible/roles/opencloud/tasks/main.yml, ansible/roles/opencloud/templates/csp.yaml.j2, ansible/roles/opencloud/templates/banned-password-list.txt.j2, ansible/roles/opencloud/defaults/main.yml, ansible/roles/docker-app/templates/apps/opencloud/docker-compose.yml.j2, ansible/group_vars/all/vars.yml |
+| [OpenChamber Update Automation](features/openchamber-update-automation.md) | active | README.md, Makefile, justfile, nixos/modules/services/openchamber.nix, nixos/modules/services/openchamber-version.txt, scripts/update_openchamber_release.py, tests/test_update_openchamber_release.py |
 | [Opencode Update Automation](features/opencode-update-automation.md) | active | Makefile, scripts/update_opencode_release.sh, nixos/flake.nix |
 | [OpenTofu LXC Provisioning](features/opentofu-provisioning.md) | active | terraform/main.tf, terraform/lxc.tf, terraform/variables.tf, terraform/outputs.tf, terraform/validation.tf, terraform/terraform.tfvars.example |
 | [Operator Documentation Artifacts](features/operator-documentation-artifacts.md) | active | README.md, services.md, storage.md, wiki/vault-secrets.md, scripts/render_homelab_docs.py, generated/dns-proxy-map.json, generated/host-inventory.json, generated/mount-storage-map.json, generated/operator-runbook.md, generated/service-catalog.json, generated/service-catalog.md |
@@ -92,7 +93,6 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `generated/network.json` (14 lines)
 - `generated/package-catalog.json` (400 lines)
 - `generated/package-catalog.md` (20 lines)
-- `justfile` (22 lines)
 - `nixos/flake.lock` (246 lines)
 - `nixos/home/coder.nix` (44 lines)
 - `nixos/hosts/nixos/default.nix` (103 lines)
@@ -101,7 +101,6 @@ Self-hosted wiki: the wiki skill documents its own source code.
 - `nixos/modules/dev/gui.nix` (20 lines)
 - `nixos/modules/dev/playwright.nix` (15 lines)
 - `nixos/modules/proxmox-image.nix` (26 lines)
-- `nixos/modules/services/openchamber.nix` (33 lines)
 - `nixos/modules/services/windsurf-api.nix` (48 lines)
 - `packages/actual-budget/compose.yml.j2` (29 lines)
 - `packages/actual-budget/package.yml` (29 lines)

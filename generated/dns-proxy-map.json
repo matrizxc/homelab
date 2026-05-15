@@ -57,6 +57,13 @@
   },
   {
     "kind": "host",
+    "record": "proxmox-tailscale.internal",
+    "source_host": "proxmox-tailscale",
+    "target_ip": "192.168.1.235",
+    "via_proxy": false
+  },
+  {
+    "kind": "host",
     "record": "pve.internal",
     "source_host": "pve",
     "target_ip": "192.168.1.120",
