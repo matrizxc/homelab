@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from typing import Any
+from urllib import error, request
 
 from ansible.plugins.lookup import LookupBase
 
@@ -32,27 +32,21 @@ class LookupModule(LookupBase):
         if not url or not token or token == "ci-placeholder" or not path:
             return fallback
 
-        result = subprocess.run(
-            [
-                "curl",
-                "--fail",
-                "--silent",
-                "--show-error",
-                "--max-time",
-                "5",
-                "--header",
-                "X-Vault-Token: " + token,
-                f"{url}/v1/{mount}/{path}",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
+        req = request.Request(
+            f"{url}/v1/{mount}/{path}",
+            headers={"X-Vault-Token": token},
+            method="GET",
         )
-        if result.returncode != 0:
+        try:
+            with request.urlopen(req, timeout=5) as response:
+                raw = response.read().decode("utf-8")
+        except error.HTTPError:
+            return fallback
+        except error.URLError:
             return fallback
 
         try:
-            payload = json.loads(result.stdout)
+            payload = json.loads(raw)
         except ValueError:
             return fallback
 

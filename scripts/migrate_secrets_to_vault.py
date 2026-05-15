@@ -17,6 +17,7 @@ import base64
 import hashlib
 import json
 import os
+import ssl
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +28,9 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ANSIBLE_DIR = REPO_ROOT / "ansible"
+
+# One-time migration: accept self-signed/private TLS certs
+_SSL_CTX = ssl._create_unverified_context()
 
 # Mapping: fallback variable name -> Vault KV v2 logical path.
 # For CLI usage these are addressed as homelab/<path>.
@@ -234,7 +238,7 @@ def write_vault_direct(vault_addr: str, token: str, path: str, value: str) -> No
         method="POST",
     )
     try:
-        with request.urlopen(req, timeout=30) as response:  # noqa: S310
+        with request.urlopen(req, timeout=30, context=_SSL_CTX) as response:
             response.read()
     except error.HTTPError as exc:
         body = exc.read().decode("utf-8")
@@ -404,12 +408,21 @@ def main() -> int:
     token = os.environ.get("VAULT_TOKEN", "").strip()
     token_source = "VAULT_TOKEN"
     if not token:
+        _token_path = Path.home() / ".vault-token"
+        if _token_path.exists():
+            token = _token_path.read_text(encoding="utf-8").strip()
+            token_source = "~/.vault-token"
+    if not token:
         token = str(vault_vars.get(args.vault_token_var, "")).strip()
         token_source = args.vault_token_var
     if not token or token == "ci-placeholder":
         raise RuntimeError("VAULT_TOKEN is required, or a usable fallback token must exist")
     if args.apply and token_source != "VAULT_TOKEN":
         raise RuntimeError("Set VAULT_TOKEN explicitly for --apply so write authority is intentional")
+
+    migrated = 0
+    skipped = 0
+    forbidden = 0
 
     paths = list(secret_map.values())
     if args.direct:
@@ -447,8 +460,17 @@ def main() -> int:
     print(f"\nApplying {len(write_items)} Vault write(s)...")
     if args.direct:
         for item in write_items:
-            write_vault_direct(args.vault_addr, token, item["path"], item["value"])
-            print(f"written: homelab/{item['path']}")
+            try:
+                write_vault_direct(args.vault_addr, token, item["path"], item["value"])
+                print(f"written: homelab/{item['path']}")
+                migrated += 1
+            except RuntimeError as exc:
+                err = str(exc)
+                if "permission denied" in err or "403" in err:
+                    print(f"  FORBIDDEN homelab/{item['path']} (needs root token)")
+                    forbidden += 1
+                else:
+                    raise
     else:
         results = write_vault_remote(args.vault_addr, token, write_items, args.ssh_host, args.ssh_jump)
         failures = []
@@ -456,12 +478,23 @@ def main() -> int:
             result = results.get(item["path"], {})
             if result.get("ok"):
                 print(f"written: homelab/{item['path']}")
+                migrated += 1
             else:
-                failures.append(f"homelab/{item['path']}: {result.get('error', 'unknown error')}")
+                err = result.get("error", "unknown error")
+                if "permission denied" in err or "403" in err:
+                    print(f"  FORBIDDEN homelab/{item['path']} (needs root token)")
+                    forbidden += 1
+                else:
+                    failures.append(f"homelab/{item['path']}: {err}")
         if failures:
             raise RuntimeError("; ".join(failures))
 
+    skipped = summary.get("skip_source_missing", 0) + summary.get("unchanged", 0) + summary.get("drift", 0)
+    print(f"\nDone. Migrated: {migrated}, Skipped: {skipped}, Forbidden: {forbidden}")
     print("\nNext step: python3 scripts/check_vault_secrets.py")
+    print("  1. Verify with: vault kv list homelab/data/apps")
+    print("  2. Update ansible/group_vars/all/vars.yml to use Vault lookups")
+    print("  3. Remove migrated secrets from ansible/group_vars/all/vault.yml")
     return 0
 
 

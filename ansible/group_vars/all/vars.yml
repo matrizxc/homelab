@@ -1,7 +1,12 @@
 # Public variables that reference secrets.
 # Reads from Vault first and falls back to the legacy Ansible Vault variables
 # when Vault is unavailable, unconfigured, or returning an empty value.
-
+#
+# vault_ansible_token is a long-lived Vault service token stored in the encrypted
+# vault.yml file. It is NOT obtained via `vault login -method=oidc` because
+# Ansible automation runs non-interactively. Human operators should use OIDC
+# (`vault login -method=oidc`); automation uses this scoped service token.
+#
 # vault_addr is injected by the inventory plugin from infrastructure_config.hosts.infra.ip
 
 samba_password: "{{ lookup('homelab_vault', vault_secret_paths.samba_password, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_samba_password | default('')) }}"
