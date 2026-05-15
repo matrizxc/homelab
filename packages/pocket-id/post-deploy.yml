@@ -27,6 +27,8 @@
       sleep 2
     done
     exit 1
+  args:
+    executable: /bin/bash
   changed_when: false
 
 - name: "Ensure Pocket ID admin user exists for {{ _app.name }}"
@@ -50,6 +52,8 @@
         print('exists')
     PYEOF
     python3 /tmp/pocket-id-setup-admin.py
+  args:
+    executable: /bin/bash
   register: _pocket_id_admin
   changed_when: "_pocket_id_admin.stdout == 'created'"
 
@@ -57,6 +61,8 @@
   shell: |
     set -euo pipefail
     python3 -c "import sqlite3; conn = sqlite3.connect('/data/pocket-id/pocket-id.db'); c = conn.cursor(); c.execute(\"INSERT OR REPLACE INTO app_config_variables (key, value) VALUES ('allowUserSignups', 'true')\"); conn.commit()"
+  args:
+    executable: /bin/bash
   when: _pocket_id_admin.stdout | default('') == 'created'
 
 - name: "Restart Pocket ID after initial setup"
@@ -73,6 +79,8 @@
       sleep 2
     done
     exit 1
+  args:
+    executable: /bin/bash
   changed_when: false
   when: _pocket_id_admin.stdout | default('') == 'created'
 
@@ -86,6 +94,8 @@
       sleep 2
     done
     exit 1
+  args:
+    executable: /bin/bash
   changed_when: false
 
 - name: "Validate Pocket ID API key for client reconciliation"

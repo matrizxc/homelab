@@ -6,7 +6,3 @@
     mode: "0600"
   when: immich_oidc_client_id | default('') | length > 0
   register: _immich_oidc_config
-
-- name: "Restart immich-server to ensure current OIDC config is loaded"
-  command: docker restart immich_server
-  when: immich_oidc_client_id | default('') | length > 0

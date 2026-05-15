@@ -246,6 +246,8 @@
     # Persist
     mkdir -p /etc/iptables
     iptables-save > /etc/iptables/rules.v4
+  args:
+    executable: /bin/bash
   when:
     - inventory_hostname == 'infra'
     - _gitea_host_ip | default('') | length > 0

@@ -1,0 +1,6 @@
+---
+- name: "Restart immich-server after OIDC config change"
+  command: docker restart immich_server
+  when:
+    - immich_oidc_client_id | default('') | length > 0
+    - _immich_oidc_config is changed

@@ -5,5 +5,7 @@
     if [ -x /opt/open-webui/scripts/backup-db.py ]; then
       /usr/bin/python3 /opt/open-webui/scripts/backup-db.py
     fi
+  args:
+    executable: /bin/bash
   register: _openwebui_pre_backup
   changed_when: "'Backup created' in _openwebui_pre_backup.stdout"
