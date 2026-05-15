@@ -33,6 +33,10 @@ vault_secret_paths:
   sure_oidc_client_id: "data/apps/sure/oidc_client_id"
   sure_oidc_client_secret: "data/apps/sure/oidc_client_secret"
 
+  # Proxmox
+  proxmox_oidc_client_id: "data/apps/proxmox/oidc_client_id"
+  proxmox_oidc_client_secret: "data/apps/proxmox/oidc_client_secret"
+
   # OpenCloud
   opencloud_admin_password: "data/apps/opencloud/admin_password"
   opencloud_oidc_client_id: "data/apps/opencloud/oidc_client_id"
