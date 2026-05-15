@@ -2,7 +2,7 @@
 title: Vault Secrets Management
 type: feature
 status: active
-updated_at: "2026-05-15"
+updated_at: "2026-05-16"
 page_id: feature-vault-secrets-management
 source_paths:
   - packages/vault/package.yml
@@ -13,6 +13,7 @@ source_paths:
   - packages/vault/vault.hcl
   - scripts/setup_vault_bootstrap.py
   - scripts/migrate_secrets_to_vault.py
+  - scripts/check_vault_secrets.py
   - ansible/plugins/lookup/homelab_vault.py
   - ansible/group_vars/all/vars.yml
   - ansible/group_vars/all/vault_paths.yml
@@ -41,6 +42,10 @@ HashiCorp Vault runs as a package-backed Docker Compose app on `infra` and is th
 
 Ansible secret variables in `ansible/group_vars/all/vars.yml` use the local `homelab_vault` lookup plugin. The plugin calls Vault's HTTP API and returns encrypted Ansible Vault fallback values when Vault is unavailable, unset, or missing a secret.
 
+`scripts/check_vault_secrets.py` is the read-only audit path for proving whether runtime secrets are truly Vault-backed. It decrypts the local Ansible Vault fallback file, reads Vault KV v2 through the NixOS VM by default, hashes both sides, and prints only statuses such as `match`, `vault_only`, `fallback_only`, `missing_both`, or `mismatch`. This is necessary because fallback is intentionally silent during deployments.
+
+`scripts/migrate_secrets_to_vault.py` is the write-side companion. It plans migrations by default, uses the same VM/ProxyJump path as the checker, and writes only when `--apply` is passed with an explicit `VAULT_TOKEN`. Existing Vault values are not overwritten unless operators also pass `--force`.
+
 **Policies and access levels**:
 - `ansible-read` / `terraform-read` / `nixos-read` — scoped service tokens used by automation
 - `migration-write` — temporary token for one-time secret migration (revoke after use)
@@ -49,12 +54,48 @@ Ansible secret variables in `ansible/group_vars/all/vars.yml` use the local `hom
 
 The OIDC role (`auth/oidc/role/homelab`) grants `default,homelab-operator`, so `vault login -method=oidc` gives human operators read access to all secrets and write access to app secrets without needing a root token. Infrastructure-level paths (e.g. `data/bootstrap/*`) remain read-only for humans. Root token recovery lives on `infra` at `/opt/vault/bootstrap/root-token.recovery`.
 
+## Verification Contract
+
+Run the checker after bootstrapping, migration, or secret rotation:
+
+```bash
+python3 scripts/check_vault_secrets.py
+```
+
+Default route:
+
+- SSH to `coder@192.168.2.130`
+- ProxyJump through `root@192.168.1.234`
+- Read Vault at `http://192.168.1.120:8200`
+- Use `vault_ansible_token` from encrypted `ansible/group_vars/all/vault.yml`
+
+Status meanings:
+
+- `match` — Vault and encrypted fallback both exist and hash to the same value
+- `mismatch` — both exist but differ; investigate before deploying
+- `vault_only` — Vault has the value and fallback is absent; acceptable after migration
+- `fallback_only` — only encrypted fallback exists; runtime will silently use fallback
+- `missing_both` — neither Vault nor fallback has a usable value
+
+The 2026-05-16 audit found no mismatches. It reported `match=28`, `vault_only=8`, and `missing_both=3` for `apps/openchamber/ui_password`, `apps/circles-proxy/verify_url`, and `apps/circles-proxy/refresh_url`.
+
+The `vault_only` values are expected for secrets created after the original fallback file was populated: Gitea Mirror auth, Open WebUI database password, plus generated Pocket ID OIDC/client credentials for Vault, Sure, and Actual Budget. They are available to normal deployments because Vault has them, but they are not available if Vault is down and Ansible must rely only on `ansible/group_vars/all/vault.yml`. Operators can either accept this as part of retiring full fallback coverage or manually add the values to the encrypted fallback file for disaster recovery.
+
+The migration script reports actions rather than raw values:
+
+- `unchanged` — source and Vault already match
+- `create` — source has a value and Vault is missing it
+- `drift` — source and Vault differ; no write unless `--force` is used
+- `overwrite` — `--force` is set and `--apply` will replace the Vault value
+- `skip_source_missing` — local source has no usable value, so migration cannot write it
+
 ## Source References
 
 - [packages/vault/compose.yml.j2](/packages/vault/compose.yml.j2) — Vault container runtime contract
 - [packages/vault/post-deploy.yml](/packages/vault/post-deploy.yml) — bootstrap and auto-unseal installation
 - [scripts/setup_vault_bootstrap.py](/scripts/setup_vault_bootstrap.py) — initialization, policies, tokens, root recovery
 - [scripts/migrate_secrets_to_vault.py](/scripts/migrate_secrets_to_vault.py) — one-time migration into KV v2
+- [scripts/check_vault_secrets.py](/scripts/check_vault_secrets.py) — read-only Vault/fallback parity check without printing secrets
 - [homelab_vault.py](/ansible/plugins/lookup/homelab_vault.py) — safe Vault-first/fallback lookup for Ansible vars
 
 ## See Also

@@ -60,7 +60,9 @@
       }
     ],
     "runtime": "docker-compose",
-    "secrets": [],
+    "secrets": [
+      "open_webui_db_password"
+    ],
     "source": {
       "repo_url": "https://github.com/open-webui/open-webui",
       "type": "homelab_template"

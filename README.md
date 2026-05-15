@@ -127,6 +127,48 @@ HashiCorp Vault is deployed as the long-term secret store on `infra` (`http://19
 
 Keep the unseal key and root recovery token in a password manager. Local working copies are ignored by git as `vault-unseal-key.txt` and `vault-root-token.txt`.
 
+#### Vault Migration And Verification
+
+Vault-backed secret reads are intentionally bootstrap-safe: `ansible/group_vars/all/vars.yml` reads Vault first through the `homelab_vault` lookup plugin, then falls back to encrypted values in `ansible/group_vars/all/vault.yml` when Vault is unavailable, unconfigured, missing a key, or returning an empty value. Because fallback is silent, use the checker script after bootstrapping, after rotating tokens, and before removing any legacy fallback value.
+
+```bash
+# Plan migration from legacy Ansible Vault + terraform.tfvars into Vault KV v2.
+# This is read-only by default and prints only actions, not secret values.
+python3 scripts/migrate_secrets_to_vault.py
+
+# Apply planned create operations. Set VAULT_TOKEN explicitly for write authority.
+VAULT_TOKEN="<migration-or-root-token>" python3 scripts/migrate_secrets_to_vault.py --apply
+
+# Overwrite Vault values that differ from local fallback values.
+VAULT_TOKEN="<migration-or-root-token>" python3 scripts/migrate_secrets_to_vault.py --apply --force
+
+# Limit migration to one fallback variable or Vault path.
+VAULT_TOKEN="<migration-or-root-token>" \
+  python3 scripts/migrate_secrets_to_vault.py --apply --only vault_openchamber_ui_password
+
+# Check Vault health and compare Vault values against Ansible Vault fallbacks.
+# The default path reaches Vault through the nixos VM via the Proxmox jump host.
+python3 scripts/check_vault_secrets.py
+
+# Use this stricter mode before deleting fallback values.
+python3 scripts/check_vault_secrets.py --fail-on any
+
+# If running from a host that can reach Vault directly:
+python3 scripts/check_vault_secrets.py --direct
+```
+
+Checker status meanings:
+
+| Status | Meaning |
+|---|---|
+| `match` | Vault and encrypted fallback both exist and hash to the same value |
+| `mismatch` | Both exist but differ; investigate before deploying |
+| `vault_only` | Vault has the value and the fallback is absent; acceptable after migration |
+| `fallback_only` | Runtime will silently use the encrypted fallback; migrate or write the Vault key |
+| `missing_both` | Neither Vault nor fallback has a usable value |
+
+The 2026-05-16 audit found no mismatches. It found eight `vault_only` values: generated Pocket ID OIDC/client credentials for Vault, Sure, and Actual Budget, plus the Gitea Mirror auth secret and Open WebUI database password. These are available to normal deployments because Vault has them, but they are not present in the legacy encrypted fallback file. That is acceptable for post-migration Vault-first operation; copy them into `ansible/group_vars/all/vault.yml` only if the encrypted fallback must remain a complete disaster-recovery source. The audit also found three missing configured paths: `apps/openchamber/ui_password`, `apps/circles-proxy/verify_url`, and `apps/circles-proxy/refresh_url`.
+
 ### 3. Configure Services
 
 ```bash
