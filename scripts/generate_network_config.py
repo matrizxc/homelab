@@ -38,6 +38,7 @@ def build_network_config(data: dict) -> dict:
 
     return {
         "domain": data.get("domain", "internal"),
+        "public_domain": data.get("public_domain", ""),
         "gateway": data.get("gateway", ""),
         "dns_server": data.get("dns_server", infra_ip),
         "vault_addr": f"http://{infra_ip}:8200" if infra_ip else "",

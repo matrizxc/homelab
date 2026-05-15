@@ -1,5 +1,6 @@
 {
   "domain": "internal",
+  "public_domain": "1110836.xyz",
   "gateway": "192.168.1.254",
   "dns_server": "192.168.1.120",
   "vault_addr": "http://192.168.1.120:8200",

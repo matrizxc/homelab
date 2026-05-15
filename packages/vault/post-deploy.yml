@@ -108,7 +108,7 @@
       allowed_redirect_uris=http://localhost:8250/oidc/callback \
       allowed_redirect_uris=http://127.0.0.1:8250/oidc/callback \
       user_claim=sub \
-      token_policies=default \
+      token_policies=default,homelab-operator \
       ttl=1h
   args:
     executable: /bin/bash

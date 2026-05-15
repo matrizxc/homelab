@@ -2,7 +2,7 @@
 title: Vault Secrets Management
 type: feature
 status: active
-updated_at: "2026-04-29"
+updated_at: "2026-05-15"
 page_id: feature-vault-secrets-management
 source_paths:
   - packages/vault/package.yml
@@ -40,6 +40,14 @@ HashiCorp Vault runs as a package-backed Docker Compose app on `infra` and is th
 `scripts/setup_vault_bootstrap.py` initializes Vault with one Shamir unseal share, enables KV v2 at `homelab/`, creates read-scoped Ansible/OpenTofu/NixOS tokens, and retains a root-only recovery token at `/opt/vault/bootstrap/root-token.recovery`. It creates a temporary migration token only on first bootstrap; operators revoke/remove it after migration.
 
 Ansible secret variables in `ansible/group_vars/all/vars.yml` use the local `homelab_vault` lookup plugin. The plugin calls Vault's HTTP API and returns encrypted Ansible Vault fallback values when Vault is unavailable, unset, or missing a secret.
+
+**Policies and access levels**:
+- `ansible-read` / `terraform-read` / `nixos-read` — scoped service tokens used by automation
+- `migration-write` — temporary token for one-time secret migration (revoke after use)
+- `homelab-operator` — human OIDC policy: `read`/`list` on all `homelab/data/*` and `homelab/metadata/*`; `create`/`update`/`read`/`list` on `homelab/data/apps/*`
+- `default` — base policy attached to all tokens
+
+The OIDC role (`auth/oidc/role/homelab`) grants `default,homelab-operator`, so `vault login -method=oidc` gives human operators read access to all secrets and write access to app secrets without needing a root token. Infrastructure-level paths (e.g. `data/bootstrap/*`) remain read-only for humans. Root token recovery lives on `infra` at `/opt/vault/bootstrap/root-token.recovery`.
 
 ## Source References
 

@@ -199,6 +199,17 @@ path "homelab/metadata/*" {
   capabilities = ["read", "list"]
 }
 """,
+        "homelab-operator": """
+path "homelab/data/*" {
+  capabilities = ["read", "list"]
+}
+path "homelab/metadata/*" {
+  capabilities = ["read", "list"]
+}
+path "homelab/data/apps/*" {
+  capabilities = ["create", "update", "read", "list"]
+}
+""",
         "migration-write": """
 path "homelab/data/*" {
   capabilities = ["create", "update", "read", "delete", "list"]

@@ -21,6 +21,7 @@ def minimal_config() -> dict[str, Any]:
     """The smallest valid infrastructure config."""
     return {
         "domain": "internal",
+        "public_domain": "example.com",
         "gateway": "192.168.1.254",
         "subnet": "192.168.1.0/24",
         "dns_server": "192.168.1.120",
@@ -57,6 +58,7 @@ def full_config() -> dict[str, Any]:
     """A more complete config with multiple hosts, proxy services, and bookmarks."""
     return {
         "domain": "internal",
+        "public_domain": "example.com",
         "gateway": "192.168.1.254",
         "subnet": "192.168.1.0/24",
         "dns_server": "192.168.1.120",

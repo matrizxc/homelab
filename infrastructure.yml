@@ -34,6 +34,7 @@
 #   4. Run make generate, then make validate, then deploy.
 
 domain: internal
+public_domain: 1110836.xyz
 gateway: 192.168.1.254
 subnet: 192.168.1.0/24
 dns_server: 192.168.1.120

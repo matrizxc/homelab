@@ -20,6 +20,7 @@ ALLOWED_TOP_LEVEL_KEYS = {
     "gateway",
     "homepage",
     "hosts",
+    "public_domain",
     "subnet",
 }
 REQUIRED_TOP_LEVEL_KEYS = {

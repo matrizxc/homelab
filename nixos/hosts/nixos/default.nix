@@ -6,6 +6,7 @@ let
   networkConfigPath = ../../../generated/network.json;
   networkConfig = builtins.fromJSON (builtins.readFile networkConfigPath);
   domain = networkConfig.domain;
+  publicDomain = networkConfig.public_domain;
   dnsServer = networkConfig.dns_server;
   vaultAddr = networkConfig.vault_addr;
 in
@@ -24,7 +25,7 @@ in
   time.timeZone = "Asia/Singapore";
 
   # DNS configuration using dnsmasq for wildcard domain routing
-  # All *.1110836.xyz queries go to local DNS (from infrastructure.yml)
+  # All *.internal and *.1110836.xyz queries go to local DNS (from infrastructure.yml)
   # Everything else goes to public DNS (1.1.1.1, 8.8.8.8)
   networking.nameservers = [ "127.0.0.1" ];
   services.resolved.enable = false;
@@ -33,6 +34,7 @@ in
     settings = {
       server = [
         "/${domain}/${dnsServer}"
+        "/${publicDomain}/${dnsServer}"
         "1.1.1.1"
         "8.8.8.8"
       ];
@@ -65,6 +67,7 @@ in
 
   environment.systemPackages = with pkgs; [
     vault-bin
+    gh
   ];
 
   environment.variables = {

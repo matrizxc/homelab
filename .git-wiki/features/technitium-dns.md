@@ -2,7 +2,7 @@
 title: Technitium DNS
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-05-15"
 page_id: feature-technitium-dns
 source_paths:
   - ansible/roles/technitium/tasks/main.yml
@@ -40,7 +40,11 @@ Technitium DNS runs as a Docker Compose app on the `infra` host (LXC 120, 192.16
 7. Create public domain override zone with wildcard A record pointing to `dns_server` (split-horizon DNS)
 8. Logout
 
-**Split-horizon DNS**: Internal clients resolve `*.internal` and `*.<public-domain>` to the Traefik ingress IP (192.168.1.120). External Tailscale clients use the same DNS via split-DNS configuration.
+**Split-horizon DNS**: `infrastructure.yml` declares `public_domain` as a top-level key. Technitium creates a primary override zone for the public domain with a wildcard A record pointing to `dns_server` (the ingress IP). Internal clients resolve both `*.internal` and `*.<public-domain>` to `192.168.1.120`.
+
+**NixOS dnsmasq**: The `nixos` VM runs `dnsmasq` with `no-resolv`. Its upstream config forwards `*.internal` and `*.<public_domain>` to the Technitium DNS server (`192.168.1.120`), while all other queries go to public resolvers (`1.1.1.1`, `8.8.8.8`). This is driven by `nixos/hosts/nixos/default.nix` reading `public_domain` from `generated/network.json`, which is produced by `scripts/generate_network_config.py` from `infrastructure.yml`.
+
+**Tailscale split DNS**: Tailscale advertises `192.168.1.120` as the DNS server for both `internal` and the public domain, so remote clients get the same split-horizon resolution.
 
 **Alias rendering template** (`ansible/roles/technitium/templates/proxy_aliases.j2`): Emits helper-derived alias records as JSON for API payload generation, ensuring aliases stay in sync with proxy hostnames and route-lock entries.
 

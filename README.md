@@ -26,7 +26,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 
 ### Single Source of Truth
 
-`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, package assignments, and host-level Ansible metadata. App implementation details live in `packages/<name>/`. These inputs are consumed by:
+`infrastructure.yml` at repo root defines all hosts, IPs, VMIDs, ports, services, Homepage bookmarks, package assignments, and host-level Ansible metadata. It also declares `domain` (`.internal`) and `public_domain` (e.g. `1110836.xyz`) as top-level keys so non-Ansible consumers such as NixOS can read them without Vault access. App implementation details live in `packages/<name>/`. These inputs are consumed by:
 - **OpenTofu** — `local.infrastructure` in `main.tf`
 - **Ansible inventory plugin** — hosts/groups + `ansible_ssh_common_args` + validated per-host role stacks
 - **docker-app role** — deploys package-backed Docker Compose projects from `packages/<name>/`, upstream git repos, or pinned compose URLs, with env/override generation. Auto-installs Docker Engine and a read-only Docker socket proxy on package hosts, firewalled so only the Homepage host can reach it.
@@ -123,7 +123,7 @@ ansible-vault edit group_vars/all/vault.yml
 # Secrets: vault_samba_password, vault_immich_db_password, vault_gitea_db_password, vault_proxmox_oidc_client_id (optional), vault_proxmox_oidc_client_secret (optional), vault_opencloud_admin_password (or legacy vault_opencloud_jwt_secret fallback), vault_technitium_admin_password, vault_pocket_id_encryption_key, vault_pocket_id_api_key, vault_public_domain, vault_cloudflare_api_token, vault_homepage_proxmox_token, vault_homepage_proxmox_secret, vault_circles_local_api_keys, vault_circles_session_cookie, vault_circles_refresh_cookie
 ```
 
-HashiCorp Vault is deployed as the long-term secret store on `infra` (`http://192.168.1.120:8200`). The Vault package bootstraps KV v2 at `homelab/`, stores scoped Ansible/OpenTofu/NixOS tokens under `/opt/vault/bootstrap/tokens.json`, and enables `vault-unseal.service` for local file-backed unseal after reboot.
+HashiCorp Vault is deployed as the long-term secret store on `infra` (`http://192.168.1.120:8200`). The Vault package bootstraps KV v2 at `homelab/`, stores scoped Ansible/OpenTofu/NixOS tokens under `/opt/vault/bootstrap/tokens.json`, and enables `vault-unseal.service` for local file-backed unseal after reboot. The OIDC role grants `default,homelab-operator`, so `vault login -method=oidc` gives human operators read access to all secrets and write access to app secrets without needing a root token.
 
 Keep the unseal key and root recovery token in a password manager. Local working copies are ignored by git as `vault-unseal-key.txt` and `vault-root-token.txt`.
 
@@ -217,6 +217,29 @@ The intended operator workflow for GitHub apps is:
 2. Otherwise create a pinned fork or wrapper package with the final Compose file for your homelab.
 3. Add or update `packages/<name>/`, add it to `infrastructure.yml`, run `make generate`, validate, then deploy.
 
+### OpenChamber Updates
+
+OpenChamber on the `nixos` VM is pinned by `nixos/modules/services/openchamber-version.txt`.
+
+```bash
+make openchamber-update         # pin to the previous stable npm release
+make openchamber-update-latest  # pin to the latest stable npm release
+cd nixos && sudo nixos-rebuild switch --flake .#nixos
+```
+
+### OpenChamber UI Password (Vault-backed)
+
+OpenChamber reads `UI_PASSWORD` from `/etc/openchamber.env`, which is managed by Ansible and sourced from Vault key `homelab/data/apps/openchamber/ui_password` (field `value`).
+
+```bash
+# 1) Write or rotate the OpenChamber UI password in Vault
+VAULT_ADDR="http://<VAULT_IP>:8200" VAULT_TOKEN="<VAULT_ROOT_OR_ANSIBLE_TOKEN>" \
+  vault kv put homelab/apps/openchamber/ui_password value="<OPENCHAMBER_UI_PASSWORD>"
+
+# 2) Apply config to the nixos host so /etc/openchamber.env and systemd are updated
+ansible-playbook -i ansible/inventory.yml ansible/site.yml --limit nixos
+```
+
 ### 5. Post-Deploy
 
 ```bash
@@ -277,9 +300,10 @@ Phone → Syncthing/S3Drive → tank-nvme/media → Immich external library (RW,
 
 ## Networking
 
-- **Local DNS**: Technitium DNS on LXC 120 (`192.168.1.120`) — authoritative for `.internal` zone. All LXCs use it as primary DNS with `1.1.1.1` as fallback. Upstream: Cloudflare DoH + Google DoH.
+- **Local DNS**: Technitium DNS on LXC 120 (`192.168.1.120`) — authoritative for `.internal` zone and public domain split-horizon override. All LXCs use it as primary DNS with `1.1.1.1` as fallback. Upstream: Cloudflare DoH + Google DoH.
+- **NixOS dnsmasq**: The `nixos` VM runs `dnsmasq` with `no-resolv`, forwarding both `*.internal` and `*.<public_domain>` to Technitium (`192.168.1.120`) while sending everything else to public resolvers. This ensures internal clients resolve public hostnames to the ingress IP instead of Cloudflare.
 - **Traefik reverse proxy**: On LXC 120. Non-Docker services with `proxy: true` in `infrastructure.yml` render into the Traefik file provider. Package apps expose routes through Traefik labels captured in `generated/docker-app-route-lock.json`. Public TLS uses Cloudflare DNS-01; internal HTTPS uses a repo-managed private CA + wildcard cert generated on the infra host under `/opt/traefik/config/certs/`. HTTPS backends use an insecure `ServersTransport` where needed.
-- **Tailscale split DNS**: Nameserver `192.168.1.120`, domain `internal` — enables `.internal` resolution on client devices.
+- **Tailscale split DNS**: Nameserver `192.168.1.120`, domains `internal` and `<public_domain>` — enables `.internal` and public domain resolution on client devices via the same split-horizon override.
 - **Ansible ProxyJump**: All LXC SSH goes through Proxmox host as bastion (`ansible_ssh_common_args` generated by the inventory plugin). Includes `StrictHostKeyChecking=accept-new`, connection timeout/retry options, and disabled SSH multiplexing for more stable runs.
 - **Static ARP**: `lxc-static-arp.service` on Proxmox host sets permanent ARP entries. **Restarts on every Ansible run** to pick up new LXC MAC addresses after `tofu apply` recreates containers.
 - **Garage IP note**: VMID 113 uses IP `.113` on the routed guest subnet (`192.168.2.0/24`).
