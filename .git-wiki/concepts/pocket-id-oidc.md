@@ -55,7 +55,7 @@ Client metadata is rendered from `packages/*/package.yml` into `setup-pocket-id-
 **Integration pattern — Gitea**:
 The package post-deploy hook registers Pocket ID as an OAuth2 auth source via `gitea admin auth add-oauth --provider openidConnect` or updates the existing source with `update-oauth`. It uses the auto-discovery URL at `https://auth.${PUBLIC_DOMAIN}/.well-known/openid-configuration` and requests `openid profile email` scopes.
 
-**SSH Access**: Gitea's SSH server runs on port 2222. The `docker-app` role adds an iptables DNAT+MASQUERADE rule on the infra host (`192.168.1.120:2222 -> 192.168.2.115:2222`) so `git clone ssh://git@git.1110836.xyz:2222/...` works from remote machines. Rules are persisted with `iptables-persistent`.
+**SSH Access**: Gitea's SSH server runs on port 2222. The `docker-app` role adds an iptables DNAT+MASQUERADE rule on the infra host (`192.168.1.120:2222 -> 192.168.1.115:2222` today; `192.168.2.115:2222` after the planned `vmbr1` cutover) so `git clone ssh://git@git.1110836.xyz:2222/...` works from remote machines. Rules are persisted with `iptables-persistent`.
 
 Operational note (as of 2026-04-29): the Pocket ID provider secret, generated state, Vault, and the app's local OIDC config must remain synchronized. For Gitea, the running `gitea` process must also restart after `update-oauth`; otherwise it can continue using a stale in-memory OAuth source and keep failing `/api/oidc/token` with `invalid client secret`.
 

@@ -17,7 +17,7 @@ The failure was not fixed by a full OpenTofu and Ansible redeploy because the dr
 | Pocket ID | `infra` / `192.168.1.120` | Provider-side OIDC client and hashed secret in `/data/pocket-id/pocket-id.db` |
 | Generated client state | `infra` / `192.168.1.120` | Plaintext generated OIDC secrets in `/data/pocket-id/generated-clients.json` |
 | Vault | `infra` / `192.168.1.120` | Plaintext generated OIDC secrets under `homelab/data/apps/<app>/...` |
-| Gitea | `gitea` / `192.168.2.115` | OAuth source in the Gitea PostgreSQL `login_source` table |
+| Gitea | `gitea` / `192.168.1.115` (current live host; target spec moves to `192.168.2.115`) | OAuth source in the Gitea PostgreSQL `login_source` table |
 
 Pocket ID stores the provider-side secret as a hash. You cannot prove provider-side equality by reading the Pocket ID database. The reliable check is a token endpoint request with a fake authorization code: the request should fail after secret validation, not with `invalid client secret`.
 
@@ -50,7 +50,7 @@ ssh root@192.168.1.120 'docker logs --since 10m pocket-id 2>&1 | grep -i "invali
 Gitea logs show the callback failure:
 
 ```bash
-ssh root@192.168.2.115 'docker logs --since 10m gitea 2>&1 | grep -i "Invalid client secret"'
+ssh root@192.168.1.115 'docker logs --since 10m gitea 2>&1 | grep -i "Invalid client secret"'
 ```
 
 The Gitea client ID involved in this incident was:
@@ -80,7 +80,7 @@ token_check_failed_after_secret_validation=true
 Command:
 
 ```bash
-ssh root@192.168.2.115 'python3 - <<'"'"'PY'"'"'
+ssh root@192.168.1.115 'python3 - <<'"'"'PY'"'"'
 import json
 import subprocess
 import urllib.error
@@ -228,7 +228,7 @@ cd ansible
 ANSIBLE_LOCAL_TEMP="../.tmp/ansible-local" TMPDIR="../.tmp" \
   ansible-playbook -i inventory.yml site.yml --limit gitea --tags docker-app
 
-ssh root@192.168.2.115 'docker restart gitea'
+ssh root@192.168.1.115 'docker restart gitea'
 ```
 
 ## Permanent Fixes Added

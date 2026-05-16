@@ -1,6 +1,6 @@
 # Homelab Master Context
 
-*Last updated: 2026-05-15*
+*Last updated: 2026-05-16*
 
 ## Current State
 
@@ -42,8 +42,8 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 | 111 | opencloud | 192.168.2.111 | tank-fast (8GB) | OpenCloud file sync (oCIS fork) |
 | 112 | immich | 192.168.2.112 | tank-fast (16GB) | Immich photo management |
 | 113 | garage | 192.168.2.113 | tank-fast (4GB) | Garage S3-compatible storage |
-| 115 | gitea | 192.168.2.115 | tank-fast (8GB) | Gitea self-hosted Git forge |
-| 116 | ai | 192.168.2.116 | tank-fast (16GB) | Bifrost AI gateway + custom proxies |
+| 115 | gitea | 192.168.1.115 | tank-fast (8GB) | Gitea self-hosted Git forge |
+| 116 | ai | 192.168.2.116 | tank-fast (10GB) | AI inference hub + Open WebUI + custom proxies |
 | 117 | actual-budget | 192.168.2.117 | tank-fast (8GB) | Actual Budget personal finance |
 | 118 | sure | 192.168.2.118 | tank-fast (16GB) | Sure personal finance management |
 | 120 | infra | 192.168.1.120 | tank-fast (4GB) | Technitium DNS + Homepage + Traefik + Vault |
@@ -62,8 +62,10 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - **Static ARP**: `lxc-static-arp.service` on Proxmox sets permanent ARP entries for LXC IPs on vmbr0. **Restarts on every Ansible run** to pick up new LXC MAC addresses after recreation (`tofu apply` generates new MACs).
 - **Routed guest subnet**: `vmbr1` / `192.168.2.0/24` is intentional for app LXCs and the `nixos` VM. Main-LAN package hosts can add routes to routed guest subnets via Proxmox, but guests already on `vmbr1` must not route that same subnet back through `192.168.1.234`.
 - **Local DNS**: Technitium DNS on LXC 120 (192.168.1.120) — authoritative for `.internal` zone and public domain split-horizon override. NixOS runs `dnsmasq` forwarding both `*.internal` and `*.<public_domain>` to Technitium; everything else goes to public DNS. This ensures internal clients resolve public hostnames to the ingress IP instead of Cloudflare.
-- **Traefik reverse proxy**: On LXC 120. Proxied hostnames resolve to Traefik ingress IP via DNS split-horizon. Public routes use Cloudflare DNS-01 certs and internal routes use a private CA wildcard cert (`*.internal`). Services marked with `sso: true` or `forward_auth` now receive Pocket ID forward-auth on both public and internal routers.
+- **Traefik reverse proxy**: On LXC 120. Proxied hostnames resolve to Traefik ingress IP via DNS split-horizon. Public routes use Cloudflare DNS-01 certs and internal routes use a private CA wildcard cert (`*.internal`). Live validation currently confirms Pocket ID forward-auth on public management names such as `home.1110836.xyz` and `dns.1110836.xyz`; internal `.internal` behavior should be treated as a separate trust boundary until revalidated after future proxy changes.
 - **Tailscale split DNS**: Nameserver `192.168.1.120`, domains `internal` and `1110836.xyz` — enables `.internal` and public domain resolution on client devices via Tailscale.
+- **Android Private DNS path**: Android phones use an AdGuard DNS cloud profile with a wildcard DNS rewrite for `*.1110836.xyz -> 192.168.1.120` instead of Tailscale DNS on the handset. This works around Android Private DNS bypassing tailnet DNS behavior while still letting Tailscale carry the actual service traffic.
+- **Ingress validation**: Live checks on 2026-05-16 confirmed `home.1110836.xyz` and `dns.1110836.xyz` return Pocket ID auth challenges, `idontexist.1110836.xyz` fails closed with `404`, and `home.internal` / `dns.internal` still answer directly with the internal CA certificate chain.
 - **`infrastructure.yml`** now declares `public_domain: 1110836.xyz` as a top-level key so non-Ansible consumers (e.g. NixOS `network.json` generation) can read it without Vault access.
 - **Single source of truth**: `infrastructure.yml` at repo root defines all IPs, VMIDs, ports, services, package assignments, and host-level Ansible metadata (`ansible_roles`, `ansible_common`, `packages`). Package implementation details live under `packages/<name>/`. It is the authoritative source for:
   - OpenTofu (LXC provisioning)
@@ -99,7 +101,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 ### IaC & Secrets
 
 - **OpenTofu**: `terraform/` — provisions guests (LXC + VM) via bpg/proxmox provider. `main.tf` loads `infrastructure.yml` into `local.infrastructure`. Canonical spec validation lives in `ansible/validate_infrastructure.py` and is enforced by `make validate`; `terraform/validation.tf` is only a pointer to that ownership boundary.
-- **State reconciliation**: static-IP guests that predate or escaped state can be imported with `tofu import proxmox_virtual_environment_container.lxc["<name>"] pve/<vmid>`. The current reconciliation set is `tailscale` (100), `proxmox-tailscale` (101), `ai` (116), `actual-budget` (117), and `sure` (118). The `ai` host is also preserved for older states via a `bifrost` → `ai` moved block in `terraform/lxc.tf`.
+- **State reconciliation**: static-IP guests that predate or escaped state can be imported with `tofu import proxmox_virtual_environment_container.lxc["<name>"] pve/<vmid>`. The current reconciliation set is `tailscale` (100), `proxmox-tailscale` (101), `ai` (116), `actual-budget` (117), and `sure` (118). The `ai` host is also preserved for older states via a `bifrost` → `ai` moved block in `terraform/lxc.tf`. `gitea` (115) is intentionally outside that import-only set because the live guest is still on `192.168.1.115` / `vmbr0` with only `/data/gitea`, while the declared target state is a deliberate cutover to `192.168.2.115` / `vmbr1` plus `/data/gitea-mirror`.
 - **CI enforcement**: GitHub Actions runs [.github/workflows/validate.yml](../.github/workflows/validate.yml) on pushes and pull requests. It bootstraps CI-safe placeholder vault inputs, initializes OpenTofu providers with `tofu init -backend=false`, and enforces the same `make validate` contract used locally.
 - **Ansible**: `ansible/` — inventory is generated by custom plugin (`plugins/inventory/homelab_infrastructure.py`) from `infrastructure.yml`; the same spec validator powers `validate_infrastructure.py`; services configured via roles (`common`, `docker`, `docker-app`, `samba`, `opencloud`, `immich`, `garage`, `technitium`, `homepage`, `traefik`, `sanoid`, `proxmox-host`, `gitea`). All role ports, paths, mounts, and route/bookmark URLs are derived from `infrastructure_config` at runtime — no duplicated values in role defaults. The `docker-app` role provides generic package-backed Docker Compose deployment (render package templates or consume upstream compose sources, generate `.env`, create volumes, `docker compose up -d`).
 - **Routed subnet behavior**: Docker package hosts on the main LAN can need static routes to routed guest subnets via Proxmox, but hosts already inside `192.168.2.0/24` must not route that same subnet via `192.168.1.234`; Linux rejects that with `Nexthop has invalid gateway`.
@@ -129,6 +131,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - ✅ All LXCs use Technitium as primary DNS (192.168.1.120)
 - ✅ NixOS dnsmasq forwards `*.1110836.xyz` to Technitium for split-horizon DNS
 - ✅ Let's Encrypt wildcard cert for `*.1110836.xyz` via Cloudflare DNS-01
+- ✅ Android Private DNS remote access works via AdGuard DNS cloud wildcard rewrite -> `192.168.1.120` -> Tailscale subnet route -> Traefik ingress
 
 ### Pending
 
@@ -137,4 +140,4 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - Immich external library: create library in Immich UI pointing at `/usr/src/app/external` after deploy
 - Syncthing setup for phone camera roll → `tank-nvme/media`
 
-See also: `hardware.md`, `storage.md`, `services.md`, `README.md`, `vault-secrets.md`
+See also: `android-private-dns-tailscale.md`, `hardware.md`, `storage.md`, `services.md`, `README.md`, `vault-secrets.md`

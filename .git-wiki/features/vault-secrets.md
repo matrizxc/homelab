@@ -77,8 +77,6 @@ Status meanings:
 - `fallback_only` — only encrypted fallback exists; runtime will silently use fallback
 - `missing_both` — neither Vault nor fallback has a usable value
 
-The 2026-05-16 audit found no mismatches. It reported `match=28`, `vault_only=8`, and `missing_both=3` for `apps/openchamber/ui_password`, `apps/circles-proxy/verify_url`, and `apps/circles-proxy/refresh_url`.
-
 The 2026-05-16 audit found no mismatches. It reported `match=28`, `vault_only=8`, and `missing_both=1` for `apps/openchamber/ui_password`.
 
 The `vault_only` values are expected for secrets created after the original fallback file was populated: Gitea Mirror auth, Open WebUI database password, plus generated Pocket ID OIDC/client credentials for Vault, Sure, and Actual Budget. They are available to normal deployments because Vault has them, but they are not available if Vault is down and Ansible must rely only on `ansible/group_vars/all/vault.yml`. Operators can either accept this as part of retiring full fallback coverage or manually add the values to the encrypted fallback file for disaster recovery.

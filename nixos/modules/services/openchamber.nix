@@ -2,7 +2,12 @@
 
 let
   svc = import ./lib.nix { inherit lib; };
-  openchamberVersion = builtins.replaceStrings ["\n"] [""] (builtins.readFile ./openchamber-version.txt);
+  openchamberVersion =
+    let
+      lines = lib.splitString "\n" (builtins.readFile ./openchamber-version.txt);
+      versionLine = lib.findFirst (line: line != "" && !lib.strings.hasPrefix "#" line) "" lines;
+    in
+      lib.trim versionLine;
 in
 
 # OpenChamber is distributed as an npm package and has no Nix derivation.

@@ -5,7 +5,7 @@
 Gitea is the self-hosted Git forge for the homelab. It provides Git repository hosting, issue tracking, CI/CD integration, and package management.
 
 - **URL**: `https://git.1110836.xyz`
-- **Host**: gitea (192.168.2.115, VMID 115)
+- **Host**: gitea (live: `192.168.1.115`, target spec: `192.168.2.115` on `vmbr1`, VMID 115)
 - **Image**: `gitea/gitea:1.25.5-rootless`
 - **Database**: PostgreSQL 16 (Alpine) — `gitea-db` container
 - **Compose file**: `/data/gitea/docker-compose.yml` on host
@@ -82,10 +82,39 @@ ansible-playbook site.yml --tags gitea --vault-password-file .vault_password
 
 ### Manual (emergency)
 
+Use `192.168.1.115` until the planned `vmbr1` cutover is executed, then switch to `192.168.2.115` afterwards.
+
 ```bash
-scp /path/to/docker-compose.yml root@192.168.2.115:/data/gitea/
-ssh root@192.168.2.115 "cd /data/gitea && docker compose up -d"
+scp /path/to/docker-compose.yml root@<gitea-ip>:/data/gitea/
+ssh root@<gitea-ip> "cd /data/gitea && docker compose up -d"
 ```
+
+## Planned `vmbr1` Cutover (not yet applied)
+
+`infrastructure.yml` already stages the target `gitea` host shape: `192.168.2.115` on `vmbr1`, the existing `/data/gitea` mount, and a new `/data/gitea-mirror` mount for the `gitea-mirror` package. The imported live LXC is still the pre-cutover guest on `192.168.1.115` / `vmbr0`, so the next targeted OpenTofu apply for `gitea` will be a real replacement.
+
+### Preflight checklist
+
+1. Confirm you have a maintenance window for Git web and SSH traffic.
+2. Verify current ZFS snapshots or another backup of `/mnt/tank-nvme/gitea`.
+3. Create or verify the future mirror path at `/mnt/tank-nvme/gitea-mirror`.
+4. Confirm `gitea_mirror_auth_secret` exists in Vault or encrypted fallback storage.
+5. Review the targeted replacement only:
+
+```bash
+cd ~/projs/homelab/terraform
+export TF_VAR_proxmox_password="<proxmox-root-password>"
+tofu plan -target='proxmox_virtual_environment_container.lxc["gitea"]' -no-color
+```
+
+### Future cutover sequence
+
+1. Freeze pushes and announce maintenance.
+2. Apply only the `gitea` LXC replacement from `terraform/`.
+3. Reconfigure the new guest from `ansible/` with `ansible-playbook -i inventory.yml site.yml --limit gitea`.
+4. Verify `docker compose ps` under `/opt/gitea` and `/opt/gitea-mirror` on the new host.
+5. Update any local SSH overrides from `192.168.1.115` to `192.168.2.115`.
+6. Rerun `tofu plan -no-color` and confirm `gitea` is no longer a replacement.
 
 ## Initial Setup Notes
 
@@ -103,12 +132,14 @@ If your network path does not resolve `git.1110836.xyz` directly to the Gitea ho
 
 ```sshconfig
 Host git.1110836.xyz
-  HostName 192.168.2.115
+  HostName 192.168.1.115
   Port 2222
   User git
   IdentityFile ~/.ssh/id_ed25519
   IdentitiesOnly yes
 ```
+
+Update `HostName` to `192.168.2.115` after the planned `vmbr1` cutover completes.
 
 ### 1) One-time local setup
 
@@ -227,7 +258,7 @@ ssh -T git@git.1110836.xyz
 The `gitea-db` container isn't running or isn't on the same Docker network. Check:
 
 ```bash
-ssh root@192.168.2.115 "docker ps | grep gitea"
+ssh root@<gitea-ip> "docker ps | grep gitea"
 ```
 
 Both `gitea` and `gitea-db` containers should be running.

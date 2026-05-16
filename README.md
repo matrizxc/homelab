@@ -11,6 +11,18 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
    Proxmox API                  SSH via ProxyJump (Proxmox bastion)
 ```
 
+Remote Android access to homelab web apps currently uses a cloud DNS rewrite path instead of Tailscale DNS on the handset:
+
+```text
+Android Private DNS -> AdGuard DNS (cloud) -> wildcard dnsrewrite for *.1110836.xyz -> 192.168.1.120
+                                                                                      ↓
+                                                                         Tailscale subnet router
+                                                                                      ↓
+                                                                         Traefik on infra (192.168.1.120)
+```
+
+This avoids Android's tendency to bypass tailnet DNS behavior when Private DNS is enabled. The public hostnames still terminate on the normal Traefik ingress and remain subject to explicit host routing and Pocket ID forward-auth where configured.
+
 | Guest | IP | Service | Storage |
 |---|---|---|---|
 | tailscale (100) | 192.168.1.100 | Primary Tailscale subnet router | — |
@@ -18,7 +30,7 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
 | opencloud (111) | 192.168.2.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
-| gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
+| gitea (115) | 192.168.1.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
 | ai (116) | 192.168.2.116 | Bifrost AI gateway + Open WebUI + custom proxies (Docker) | tank-nvme/bifrost, tank-nvme/open-webui |
 | actual-budget (117) | 192.168.2.117 | Actual Budget personal finance (Docker) | tank-nvme/actual-budget |
@@ -79,6 +91,24 @@ Then open a new shell and verify:
 nix --version
 ```
 
+## Remote Access Pattern
+
+- `1110836.xyz` is reserved for homelab service names; it does not host unrelated public sites
+- Android phones use **Private DNS** with an AdGuard DNS server profile rather than Tailscale DNS
+- AdGuard DNS applies a wildcard rewrite for `*.1110836.xyz` to `192.168.1.120`
+- Tailscale subnet routing carries traffic from the phone to `192.168.1.120` when the VPN is connected
+- Traefik on `infra` decides whether the requested hostname is a valid route; unknown names fail closed with `404`
+- Public management hostnames such as `home.1110836.xyz` and `dns.1110836.xyz` are protected by Pocket ID forward-auth
+- Internal `.internal` hostnames use the private `homelab-internal-ca` certificate chain and currently remain useful for trusted LAN/tailnet clients
+
+Validated behavior on 2026-05-16:
+
+- `home.1110836.xyz` -> `401` auth challenge via `auth.1110836.xyz`
+- `dns.1110836.xyz` -> `401` auth challenge via `auth.1110836.xyz`
+- `idontexist.1110836.xyz` -> `404` from Traefik
+- `home.internal` -> `200`
+- `dns.internal` -> `200`
+
 ## Quick Start
 
 ### 1. Provision LXCs
@@ -123,6 +153,8 @@ tofu apply
 ```
 
 The follow-up apply lets derived resources such as the Tailscale TUN passthrough converge after the container imports. Older states that still track the AI host as `bifrost` are preserved by a `moved` block in `terraform/lxc.tf`.
+
+Gitea (115) is intentionally not in that import-only reconciliation set: the imported live LXC is still on `192.168.1.115` / `vmbr0` with only the original `/data/gitea` bind mount, while `infrastructure.yml` now describes a deliberate cutover to `192.168.2.115` / `vmbr1` plus `/data/gitea-mirror`. Treat the resulting `gitea` replacement plan as an operator-driven migration window, not routine drift.
 
 **Proxmox endpoint priority** (set in `terraform.tfvars` or via `TF_VAR_*`):
 1. `proxmox_endpoint` — explicit override (e.g. `https://pve.1110836.xyz`)

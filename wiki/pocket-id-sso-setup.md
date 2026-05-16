@@ -99,7 +99,7 @@ Key env vars:
 
 Gitea also needs a `custom/conf/app.ini` with the OAuth2 provider config. The env vars above handle this automatically.
 
-**SSH Access**: Gitea's SSH server runs on port 2222 in the container, exposed on the Gitea host (`192.168.2.115:2222`). The infra host (`192.168.1.120`) forwards port 2222 to the Gitea backend so `git clone ssh://git@git.1110836.xyz:2222/...` works from remote machines. This is managed by the `docker-app` role via iptables DNAT + MASQUERADE and persisted with `iptables-persistent`.
+**SSH Access**: Gitea's SSH server runs on port 2222 in the container, exposed on the current Gitea host (`192.168.1.115:2222` today; `192.168.2.115:2222` after the planned `vmbr1` cutover). The infra host (`192.168.1.120`) forwards port 2222 to the current Gitea backend so `git clone ssh://git@git.1110836.xyz:2222/...` works from remote machines. This is managed by the `docker-app` role via iptables DNAT + MASQUERADE and persisted with `iptables-persistent`.
 
 ### Proxmox VE
 
@@ -168,7 +168,7 @@ Quick log checks:
 
 ```bash
 ssh root@192.168.1.120 'docker logs --since 10m pocket-id 2>&1 | grep -i "invalid client secret"'
-ssh root@192.168.2.115 'docker logs --since 10m gitea 2>&1 | grep -i "Invalid client secret"'
+ssh root@192.168.1.115 'docker logs --since 10m gitea 2>&1 | grep -i "Invalid client secret"'
 ```
 
 Do not delete or recreate LXC/VM/storage resources for this. The fix is secret resynchronization plus an app restart.

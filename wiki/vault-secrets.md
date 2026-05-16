@@ -115,7 +115,7 @@ The 2026-05-16 verification showed:
 
 - `match=28`
 - `vault_only=8`
-- `missing_both=3`
+- `missing_both=1`
 - `mismatch=0`
 
 The eight `vault_only` values are expected in a Vault-first setup when secrets were created after the original fallback file was populated. They are:

@@ -2,7 +2,7 @@
 title: Gitea Git Forge
 type: feature
 status: active
-updated_at: "2026-04-29"
+updated_at: "2026-05-16"
 page_id: feature-gitea
 source_paths:
   - infrastructure.yml
@@ -25,7 +25,7 @@ quality_score: "0.82"
 
 # Gitea Git Forge
 
-Gitea runs as a Docker Compose app on LXC 115 (192.168.2.115), providing a self-hosted Git forge with PostgreSQL backend and Pocket ID OIDC authentication.
+Gitea runs as a Docker Compose app on LXC 115. The live imported guest is still on `192.168.1.115` / `vmbr0`, while `infrastructure.yml` now stages the target cutover to `192.168.2.115` / `vmbr1` with an added `gitea-mirror` mount.
 
 ## Key Details
 
@@ -42,11 +42,13 @@ Gitea runs as a Docker Compose app on LXC 115 (192.168.2.115), providing a self-
 
 **Traefik routing**: Host rule `git.${PUBLIC_DOMAIN}` on websecure entrypoint with TLS. Load balancer port 3000.
 
-**Volumes**: `/data/gitea/data`, `/data/gitea/config`, `/data/gitea/postgres` — all from the `gitea` host's mount in `infrastructure.yml`.
+**Volumes**: the live guest currently serves `/data/gitea/data`, `/data/gitea/config`, and `/data/gitea/postgres` from the existing `/data/gitea` bind mount. The staged target cutover also adds `/data/gitea-mirror` from `/mnt/tank-nvme/gitea-mirror` for the `gitea-mirror` package.
 
 **Version**: Pinned in `group_vars/all/vars.yml` (`gitea_version: "1.26.0-rootless"` as of 2026-04-21).
 
 **Operational state (2026-04-19)**: Git SSH is intentionally exposed on container/host port 2222 to support domain-based repository access once DNS and SSH routing align.
+
+**Migration state (2026-05-16)**: OpenTofu imports confirm the remaining `gitea` plan is a real replacement, not import noise. Operators should treat the `vmbr1` move as a maintenance-window cutover instead of a routine `tofu apply`.
 
 ## Source References
 

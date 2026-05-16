@@ -2,7 +2,7 @@
 title: OpenTofu LXC Provisioning
 type: feature
 status: active
-updated_at: "2026-04-19"
+updated_at: "2026-05-16"
 page_id: feature-opentofu-provisioning
 source_paths:
   - terraform/main.tf

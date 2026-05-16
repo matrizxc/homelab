@@ -49,7 +49,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   memory {
     dedicated = try(each.value.ram, 2048)
-    floating  = try(each.value.floating_ram, null)
+    floating  = try(each.value.floating_ram, try(each.value.ram, 2048))
   }
 
   disk {
@@ -88,6 +88,9 @@ resource "proxmox_virtual_environment_vm" "vm" {
 
   lifecycle {
     prevent_destroy = true
+    ignore_changes = [
+      clone,
+    ]
   }
 
   initialization {
