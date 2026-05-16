@@ -40,12 +40,34 @@ http:
 {% endif %}
       tls:
         certResolver: cloudflare
+{% if service.sso | default(false) and forward_auth.host %}
+    svc-{{ hostname }}-{{ service_name }}-oauth2:
+      rule: "({{ host_rule([public_fqdn]) }}) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+      tls:
+        certResolver: cloudflare
+{% endif %}
     svc-{{ hostname }}-{{ service_name }}-internal:
       rule: '{{ host_regexp_rule([internal_fqdn]) }}'
       entryPoints:
         - websecure
       service: svc-{{ hostname }}-{{ service_name }}
+{% if service.sso | default(false) %}
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+{% endif %}
       tls: {}
+{% if service.sso | default(false) and forward_auth.host %}
+    svc-{{ hostname }}-{{ service_name }}-oauth2-internal:
+      rule: '({{ host_regexp_rule([internal_fqdn]) }}) && PathPrefix(`/oauth2/`)'
+      entryPoints:
+        - websecure
+      service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+      tls: {}
+{% endif %}
 {% else %}
 {% set fqdn = (infrastructure_config | homelab_service_hostnames(hostname, service, public_domain))[0] %}
     svc-{{ hostname }}-{{ service_name }}:
@@ -64,6 +86,20 @@ http:
 {% endif %}
 {% if service.tls is defined %}
       tls: {}
+{% endif %}
+{% if service.sso | default(false) and forward_auth.host %}
+    svc-{{ hostname }}-{{ service_name }}-oauth2:
+{% if fqdn.endswith('.' ~ infrastructure_config.domain) %}
+      rule: '({{ host_regexp_rule([fqdn]) }}) && PathPrefix(`/oauth2/`)'
+{% else %}
+      rule: "({{ host_rule([fqdn]) }}) && PathPrefix(`/oauth2/`)"
+{% endif %}
+      entryPoints:
+        - {{ 'websecure' if service.tls is defined else 'web' }}
+      service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+{% if service.tls is defined %}
+      tls: {}
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}
@@ -97,6 +133,19 @@ http:
       tls:
         certResolver: cloudflare
 {% endif %}
+{% if route.sso_mode | default('none') == 'forward_auth' and forward_auth.host %}
+    {{ route_name }}-oauth2:
+      rule: "({{ host_rule(resolved_hosts.public_values) }}) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+{% for entrypoint in route.entrypoints %}
+        - {{ entrypoint }}
+{% endfor %}
+      service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+{% if route.tls %}
+      tls:
+        certResolver: cloudflare
+{% endif %}
+{% endif %}
 {% endif %}
 {% if resolved_hosts.internal_values %}
     {{ route_name }}-internal:
@@ -106,8 +155,25 @@ http:
         - {{ entrypoint }}
 {% endfor %}
       service: {{ route_name }}
+{% if route.sso_mode | default('none') == 'forward_auth' %}
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+{% endif %}
 {% if route.tls %}
       tls: {}
+{% endif %}
+{% if route.sso_mode | default('none') == 'forward_auth' and forward_auth.host %}
+    {{ route_name }}-oauth2-internal:
+      rule: '({{ host_regexp_rule(resolved_hosts.internal_values) }}) && PathPrefix(`/oauth2/`)'
+      entryPoints:
+{% for entrypoint in route.entrypoints %}
+        - {{ entrypoint }}
+{% endfor %}
+      service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
+{% if route.tls %}
+      tls: {}
+{% endif %}
 {% endif %}
 {% endif %}
 {% endfor %}
@@ -151,6 +217,8 @@ http:
           - "401-403"
         service: docker-{{ forward_auth.host }}-oauth2-proxy-oauth2-proxy
         query: "/oauth2/sign_in?rd={url}"
+        statusRewrites:
+          "401": 302
 {% endif %}
   serversTransports:
     proxmox-ca:

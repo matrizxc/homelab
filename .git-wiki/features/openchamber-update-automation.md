@@ -35,6 +35,8 @@ The repo now pins the OpenChamber npm release used by the `nixos` VM instead of 
 
 - `nixos/modules/services/openchamber.nix` now reads the pinned version from `nixos/modules/services/openchamber-version.txt` and starts `@openchamber/web@<version>` explicitly.
 - The OpenChamber service reads `UI_PASSWORD` from `/etc/openchamber.env`; Ansible writes that file from `openchamber_ui_password`, which is resolved via Vault path `homelab/data/apps/openchamber/ui_password`.
+- `infrastructure.yml` sets `sso: true` on the `openchamber` service, and Traefik applies Pocket ID forward-auth to both the public and internal routers for that service.
+- Native OIDC is not currently wired into the OpenChamber service path in this repo, so `UI_PASSWORD` remains as defense in depth for direct/local access while Pocket ID handles edge SSO.
 - `scripts/update_openchamber_release.py` reads npm metadata for `@openchamber/web`, filters to stable semver releases, and supports three targets:
   - `previous` (default) — pin one stable release behind npm `latest`
   - `latest` — pin the current npm `latest` stable release
@@ -87,11 +89,14 @@ ansible-playbook -i ansible/inventory.yml ansible/site.yml --limit nixos
 - [justfile](../../justfile) — alternate command entrypoints
 - [openchamber.nix](../../nixos/modules/services/openchamber.nix) — pinned service startup command
 - [ansible/roles/nixos/tasks/main.yml](../../ansible/roles/nixos/tasks/main.yml) — writes `/etc/openchamber.env`
+- [infrastructure.yml](../../infrastructure.yml) — `openchamber` service routing and `sso: true` declaration
+- [dynamic.yml.j2](../../ansible/roles/traefik/templates/dynamic.yml.j2) — forward-auth on public and internal OpenChamber routers
 - [vars.yml](../../ansible/group_vars/all/vars.yml) — `openchamber_ui_password` Vault lookup
 - [vault_paths.yml](../../ansible/group_vars/all/vault_paths.yml) — Vault path mapping
 - [migrate_secrets_to_vault.py](../../scripts/migrate_secrets_to_vault.py) — includes OpenChamber migration path
 - [openchamber-version.txt](../../nixos/modules/services/openchamber-version.txt) — active pinned release
 - [update_openchamber_release.py](../../scripts/update_openchamber_release.py) — version selection and pin update logic
+- [test_rendered_templates.py](../../tests/test_rendered_templates.py) — regression coverage for internal/public forward-auth routing
 - [test_update_openchamber_release.py](../../tests/test_update_openchamber_release.py) — workflow regression coverage
 
 ## See Also

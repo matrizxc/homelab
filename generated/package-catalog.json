@@ -46,7 +46,7 @@
       "https://ai.<public-domain-from-vault>"
     ],
     "versions": {
-       "bifrost_version": "v1.5.2"
+      "bifrost_version": "v1.5.2"
     }
   },
   {

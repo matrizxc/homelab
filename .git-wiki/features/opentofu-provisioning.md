@@ -45,6 +45,17 @@ OpenTofu provisions Debian 13 LXCs on Proxmox VE, driven entirely by `infrastruc
 - Unprivileged flag from `privileged` (inverted: `unprivileged = !privileged`)
 - Swap defaults to `min(1024, max(256, ram/2))`
 
+**State preservation** (`terraform/lxc.tf`): `moved` blocks preserve older resource addresses during refactors, including the `bifrost` → `ai` host rename and the `tailscale-migrate` → `proxmox-tailscale` migration container rename.
+
+**State reconciliation workflow**: If a declared static-IP guest already exists in Proxmox but is missing from OpenTofu state, import it before planning. The current reconciliation set is:
+- `proxmox_virtual_environment_container.lxc["tailscale"]` ← `pve/100`
+- `proxmox_virtual_environment_container.lxc["proxmox-tailscale"]` ← `pve/101`
+- `proxmox_virtual_environment_container.lxc["ai"]` ← `pve/116`
+- `proxmox_virtual_environment_container.lxc["actual-budget"]` ← `pve/117`
+- `proxmox_virtual_environment_container.lxc["sure"]` ← `pve/118`
+
+Run `tofu apply` after those imports so derived resources such as the Tailscale TUN passthrough converge cleanly.
+
 **Inputs** (`terraform/variables.tf`): `proxmox_endpoint` (optional override), `public_domain` (optional, for Traefik-routed TLS), `proxmox_password` (sensitive), and `node_name`. All host data comes from `infrastructure.yml`.
 
 **Validation note** (`terraform/validation.tf`): Terraform intentionally delegates canonical model validation to `ansible/validate_infrastructure.py`; Terraform consumes the already-validated model.

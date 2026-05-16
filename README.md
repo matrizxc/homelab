@@ -13,16 +13,18 @@ OpenTofu (creates guests)  →  Ansible (configures LXC services)
 
 | Guest | IP | Service | Storage |
 |---|---|---|---|
-| tailscale (100) | 192.168.1.100 | Tailscale subnet router + exit node | — |
+| tailscale (100) | 192.168.1.100 | Primary Tailscale subnet router | — |
+| proxmox-tailscale (101) | 192.168.1.235 | Secondary Tailscale subnet router | — |
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
 | opencloud (111) | 192.168.2.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
 | gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
-| ai (116) | 192.168.2.116 | Bifrost AI gateway + custom proxies (Docker) | tank-nvme/bifrost |
+| ai (116) | 192.168.2.116 | Bifrost AI gateway + Open WebUI + custom proxies (Docker) | tank-nvme/bifrost, tank-nvme/open-webui |
 | actual-budget (117) | 192.168.2.117 | Actual Budget personal finance (Docker) | tank-nvme/actual-budget |
 | sure (118) | 192.168.2.118 | Sure personal finance management (Docker) | tank-nvme/sure |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik + Vault (Docker) | tank-nvme/vault |
+| nixos (130) | 192.168.2.130 | OpenChamber + NixOS utility VM | tank-fast (128GB) |
 
 ### Single Source of Truth
 
@@ -102,6 +104,26 @@ tofu plan
 tofu apply
 ```
 
+### Reconciling Existing Guests Into OpenTofu State
+
+If a declared static-IP guest already exists in Proxmox, import it before planning so OpenTofu adopts the live guest instead of proposing a replacement. The current reconciliation set for this repo is:
+
+```bash
+cd terraform
+export TF_VAR_proxmox_password="<proxmox-root-password>"
+
+tofu import 'proxmox_virtual_environment_container.lxc["tailscale"]' pve/100
+tofu import 'proxmox_virtual_environment_container.lxc["proxmox-tailscale"]' pve/101
+tofu import 'proxmox_virtual_environment_container.lxc["ai"]' pve/116
+tofu import 'proxmox_virtual_environment_container.lxc["actual-budget"]' pve/117
+tofu import 'proxmox_virtual_environment_container.lxc["sure"]' pve/118
+
+tofu plan
+tofu apply
+```
+
+The follow-up apply lets derived resources such as the Tailscale TUN passthrough converge after the container imports. Older states that still track the AI host as `bifrost` are preserved by a `moved` block in `terraform/lxc.tf`.
+
 **Proxmox endpoint priority** (set in `terraform.tfvars` or via `TF_VAR_*`):
 1. `proxmox_endpoint` — explicit override (e.g. `https://pve.1110836.xyz`)
 2. `public_domain` — Traefik-routed domain with valid TLS (e.g. `1110836.xyz` → `https://pve.1110836.xyz`)
@@ -167,7 +189,7 @@ Checker status meanings:
 | `fallback_only` | Runtime will silently use the encrypted fallback; migrate or write the Vault key |
 | `missing_both` | Neither Vault nor fallback has a usable value |
 
-The 2026-05-16 audit found no mismatches. It found eight `vault_only` values: generated Pocket ID OIDC/client credentials for Vault, Sure, and Actual Budget, plus the Gitea Mirror auth secret and Open WebUI database password. These are available to normal deployments because Vault has them, but they are not present in the legacy encrypted fallback file. That is acceptable for post-migration Vault-first operation; copy them into `ansible/group_vars/all/vault.yml` only if the encrypted fallback must remain a complete disaster-recovery source. The audit also found three missing configured paths: `apps/openchamber/ui_password`, `apps/circles-proxy/verify_url`, and `apps/circles-proxy/refresh_url`.
+The 2026-05-16 audit found no mismatches. It found eight `vault_only` values: generated Pocket ID OIDC/client credentials for Vault, Sure, and Actual Budget, plus the Gitea Mirror auth secret and Open WebUI database password. These are available to normal deployments because Vault has them, but they are not present in the legacy encrypted fallback file. That is acceptable for post-migration Vault-first operation; copy them into `ansible/group_vars/all/vault.yml` only if the encrypted fallback must remain a complete disaster-recovery source. The remaining missing required app secret was `apps/openchamber/ui_password`. Optional Circles Proxy verify/refresh URLs can still live in Vault for explicit overrides, but they are no longer treated as required by the package contract or audit scripts.
 
 ### 3. Configure Services
 
@@ -273,6 +295,8 @@ cd nixos && sudo nixos-rebuild switch --flake .#nixos
 
 OpenChamber reads `UI_PASSWORD` from `/etc/openchamber.env`, which is managed by Ansible and sourced from Vault key `homelab/data/apps/openchamber/ui_password` (field `value`).
 
+OpenChamber does not currently expose native OIDC configuration in this repo's service wiring. Instead, `infrastructure.yml` sets `sso: true` for the proxied service and Traefik applies Pocket ID forward-auth to both `https://openchamber.<public_domain>` and `https://openchamber.internal`. `UI_PASSWORD` remains in place as defense in depth for direct or local access.
+
 ```bash
 # 1) Write or rotate the OpenChamber UI password in Vault
 VAULT_ADDR="http://<VAULT_IP>:8200" VAULT_TOKEN="<VAULT_ROOT_OR_ANSIBLE_TOKEN>" \
@@ -343,8 +367,9 @@ Phone → Syncthing/S3Drive → tank-nvme/media → Immich external library (RW,
 ## Networking
 
 - **Local DNS**: Technitium DNS on LXC 120 (`192.168.1.120`) — authoritative for `.internal` zone and public domain split-horizon override. All LXCs use it as primary DNS with `1.1.1.1` as fallback. Upstream: Cloudflare DoH + Google DoH.
+- **Routed guest subnet**: `vmbr1` / `192.168.2.0/24` is intentional for app LXCs and the `nixos` VM. Main-LAN package hosts add static routes to routed guest subnets via the Proxmox host, while guests already on `vmbr1` must not route that same subnet back through `192.168.1.234`.
 - **NixOS dnsmasq**: The `nixos` VM runs `dnsmasq` with `no-resolv`, forwarding both `*.internal` and `*.<public_domain>` to Technitium (`192.168.1.120`) while sending everything else to public resolvers. This ensures internal clients resolve public hostnames to the ingress IP instead of Cloudflare.
-- **Traefik reverse proxy**: On LXC 120. Non-Docker services with `proxy: true` in `infrastructure.yml` render into the Traefik file provider. Package apps expose routes through Traefik labels captured in `generated/docker-app-route-lock.json`. Public TLS uses Cloudflare DNS-01; internal HTTPS uses a repo-managed private CA + wildcard cert generated on the infra host under `/opt/traefik/config/certs/`. HTTPS backends use an insecure `ServersTransport` where needed.
+- **Traefik reverse proxy**: On LXC 120. Non-Docker services with `proxy: true` in `infrastructure.yml` render into the Traefik file provider. Package apps expose routes through Traefik labels captured in `generated/docker-app-route-lock.json`. Public TLS uses Cloudflare DNS-01; internal HTTPS uses a repo-managed private CA + wildcard cert generated on the infra host under `/opt/traefik/config/certs/`. HTTPS backends use an insecure `ServersTransport` where needed. Services marked with `sso: true` or `forward_auth` now receive Pocket ID forward-auth on both their public and internal routers.
 - **Tailscale split DNS**: Nameserver `192.168.1.120`, domains `internal` and `<public_domain>` — enables `.internal` and public domain resolution on client devices via the same split-horizon override.
 - **Ansible ProxyJump**: All LXC SSH goes through Proxmox host as bastion (`ansible_ssh_common_args` generated by the inventory plugin). Includes `StrictHostKeyChecking=accept-new`, connection timeout/retry options, and disabled SSH multiplexing for more stable runs.
 - **Static ARP**: `lxc-static-arp.service` on Proxmox host sets permanent ARP entries. **Restarts on every Ansible run** to pick up new LXC MAC addresses after `tofu apply` recreates containers.

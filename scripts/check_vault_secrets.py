@@ -62,8 +62,6 @@ SECRET_MAP: dict[str, str] = {
     "vault_circles_local_api_keys": "apps/circles-proxy/local_api_keys",
     "vault_circles_session_cookie": "apps/circles-proxy/session_cookie",
     "vault_circles_refresh_cookie": "apps/circles-proxy/refresh_cookie",
-    "vault_circles_verify_url": "apps/circles-proxy/verify_url",
-    "vault_circles_refresh_url": "apps/circles-proxy/refresh_url",
     "vault_tailscale_auth_key": "bootstrap/tailscale_auth_key",
 }
 

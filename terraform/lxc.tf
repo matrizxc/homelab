@@ -44,6 +44,11 @@ moved {
 }
 
 moved {
+  from = proxmox_virtual_environment_container.lxc["bifrost"]
+  to   = proxmox_virtual_environment_container.lxc["ai"]
+}
+
+moved {
   from = proxmox_virtual_environment_container.lxc["tailscale-migrate"]
   to   = proxmox_virtual_environment_container.lxc["proxmox-tailscale"]
 }
