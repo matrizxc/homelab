@@ -82,21 +82,6 @@ hosts:
     tags: [network, tailscale, vpn]
     services: {}
 
-  # Secondary subnet router at .235 after cutover.
-  proxmox-tailscale:
-    ip: 192.168.1.235
-    vmid: 101
-    description: Tailscale subnet router
-    group: network
-    ram: 512
-    cores: 1
-    disk: 4
-    privileged: false
-    ansible_common: true
-    ansible_roles: [tailscale]
-    tags: [network, tailscale, vpn]
-    services: {}
-
   nixos:
     guest_type: vm
     template_vmid: 9000
@@ -109,7 +94,7 @@ hosts:
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 130
     description: NixOS VM with CachyOS kernel
-    group: apps
+    group: dev
     ram: 8192
     cores: 4
     disk: 128
@@ -159,7 +144,7 @@ hosts:
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 111
     description: OpenCloud file sync (oCIS fork)
-    group: apps
+    group: sync
     ram: 1024
     cores: 2
     disk: 8
@@ -207,7 +192,7 @@ hosts:
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 115
     description: Gitea self-hosted Git forge
-    group: apps
+    group: dev
     ram: 1024
     cores: 2
     disk: 8
@@ -240,9 +225,9 @@ hosts:
     gateway: 192.168.2.1
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 118
-    description: Sure personal finance management
+    description: Personal finance management (Sure + Actual Budget)
     group: finance
-    ram: 2048
+    ram: 2560
     cores: 2
     disk: 16
     privileged: false
@@ -250,9 +235,12 @@ hosts:
     mounts:
       - host: /mnt/tank-nvme/sure
         lxc: /data/sure
-    tags: [finance, sure]
+      - host: /mnt/tank-nvme/actual-budget
+        lxc: /data/actual-budget
+    tags: [finance, sure, budget]
     packages:
       - name: sure
+      - name: actual-budget
     services: {}
 
   ai:
@@ -263,7 +251,7 @@ hosts:
     dns_servers: [192.168.1.120, 1.1.1.1]
     vmid: 116
     description: AI inference hub (Bifrost + custom proxies)
-    group: apps
+    group: ai
     ram: 2560
     cores: 1
     disk: 10
@@ -288,28 +276,6 @@ hosts:
           CIRCLES_REFRESH_COOKIE: "{{ circles_refresh_cookie }}"
           CIRCLES_VERIFY_URL: "{{ circles_verify_url }}"
           CIRCLES_REFRESH_URL: "{{ circles_refresh_url }}"
-    services: {}
-
-  actual-budget:
-    ip: 192.168.2.117
-    bridge: vmbr1
-    subnet: 192.168.2.0/24
-    gateway: 192.168.2.1
-    dns_servers: [192.168.1.120, 1.1.1.1]
-    vmid: 117
-    description: Actual Budget personal finance
-    group: finance
-    ram: 512
-    cores: 1
-    disk: 8
-    privileged: false
-    ansible_roles: []
-    mounts:
-      - host: /mnt/tank-nvme/actual-budget
-        lxc: /data/actual-budget
-    tags: [apps, finance, budget]
-    packages:
-      - name: actual-budget
     services: {}
 
   garage:

@@ -9,6 +9,7 @@ homepage:
   name: Gitea
   icon: gitea.png
   description: Self-hosted Git forge
+  group: Dev
 sso:
   mode: native_oidc
   provider: pocket-id

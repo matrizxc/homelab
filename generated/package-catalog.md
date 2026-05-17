@@ -4,7 +4,6 @@
 
 | Host | Package | Version(s) | SSO | Persistence | Secrets | URLs |
 |---|---|---|---|---|---|---|
-| actual-budget | actual-budget | actual_budget_version=latest-alpine | native_oidc (pocket-id) | /data/actual-budget | - | https://actual.<public-domain-from-vault> |
 | ai | bifrost | bifrost_version=v1.5.2 | none | /opt/bifrost/data | - | https://ai.<public-domain-from-vault> |
 | ai | open-webui | open_webui_version=v0.9.2 | native_oidc (pocket-id) | /data/open-webui | open_webui_db_password | https://chat.<public-domain-from-vault> |
 | ai | circles-proxy | - | none | - | circles_local_api_keys<br>circles_session_cookie<br>circles_refresh_cookie | - |
@@ -19,3 +18,4 @@
 | infra | vault | vault_version=latest | native_oidc (pocket-id) | /opt/vault/data<br>/opt/vault/config | - | https://vault.<public-domain-from-vault> |
 | opencloud | opencloud | opencloud_version=4.0.5 | native_oidc (pocket-id) | /data/opencloud/config<br>/data/opencloud/data<br>/data/opencloud/apps | opencloud_admin_password | https://opencloud.<public-domain-from-vault> |
 | sure | sure | sure_postgres_version=16, sure_redis_version=7-alpine, sure_version=stable | native_oidc (pocket-id) | /data/sure/storage<br>/data/sure/postgres<br>/data/sure/redis | sure_secret_key_base<br>sure_postgres_password | https://sure.<public-domain-from-vault> |
+| sure | actual-budget | actual_budget_version=latest-alpine | native_oidc (pocket-id) | /data/actual-budget | - | https://actual.<public-domain-from-vault> |

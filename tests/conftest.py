@@ -28,7 +28,7 @@ def minimal_config() -> dict[str, Any]:
         "hosts": {
             "testhost": {
                 "description": "Test host",
-                "group": "apps",
+                "group": "dev",
                 "ip": "192.168.1.50",
                 "vmid": 150,
                 "ram": 512,

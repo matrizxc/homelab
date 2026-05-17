@@ -1,46 +1,6 @@
 {
   "apps": [
     {
-      "app": "actual-budget",
-      "compose_services": [
-        "actual-budget"
-      ],
-      "compose_template": "packages/apps/actual-budget/compose.yml.j2",
-      "host": "actual-budget",
-      "routes": [
-        {
-          "compose_service": "actual-budget",
-          "entrypoints": [
-            "websecure"
-          ],
-          "hostnames": [
-            "actual.${PUBLIC_DOMAIN}",
-            "actual.${INTERNAL_DOMAIN}"
-          ],
-          "published_port": 5006,
-          "router": "actual-budget",
-          "service": "actual-budget",
-          "service_port": 5006,
-          "tls": true
-        }
-      ],
-      "source": "homelab_template",
-      "sso": {
-        "client": {
-          "callback_urls": [
-            "https://actual.${PUBLIC_DOMAIN}/openid/callback"
-          ],
-          "id": "actual-budget",
-          "is_public": false,
-          "launch_url": "https://actual.${PUBLIC_DOMAIN}",
-          "name": "Actual Budget",
-          "pkce_enabled": false
-        },
-        "mode": "native_oidc",
-        "provider": "pocket-id"
-      }
-    },
-    {
       "app": "bifrost",
       "compose_services": [
         "bifrost"
@@ -456,6 +416,46 @@
           "launch_url": "https://opencloud.${PUBLIC_DOMAIN}",
           "name": "OpenCloud",
           "pkce_enabled": true
+        },
+        "mode": "native_oidc",
+        "provider": "pocket-id"
+      }
+    },
+    {
+      "app": "actual-budget",
+      "compose_services": [
+        "actual-budget"
+      ],
+      "compose_template": "packages/apps/actual-budget/compose.yml.j2",
+      "host": "sure",
+      "routes": [
+        {
+          "compose_service": "actual-budget",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "actual.${PUBLIC_DOMAIN}",
+            "actual.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 5006,
+          "router": "actual-budget",
+          "service": "actual-budget",
+          "service_port": 5006,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "client": {
+          "callback_urls": [
+            "https://actual.${PUBLIC_DOMAIN}/openid/callback"
+          ],
+          "id": "actual-budget",
+          "is_public": false,
+          "launch_url": "https://actual.${PUBLIC_DOMAIN}",
+          "name": "Actual Budget",
+          "pkce_enabled": false
         },
         "mode": "native_oidc",
         "provider": "pocket-id"

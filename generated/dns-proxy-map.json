@@ -1,13 +1,6 @@
 [
   {
     "kind": "host",
-    "record": "actual-budget.internal",
-    "source_host": "actual-budget",
-    "target_ip": "192.168.2.117",
-    "via_proxy": false
-  },
-  {
-    "kind": "host",
     "record": "ai.internal",
     "source_host": "ai",
     "target_ip": "192.168.1.120",
@@ -57,13 +50,6 @@
   },
   {
     "kind": "host",
-    "record": "proxmox-tailscale.internal",
-    "source_host": "proxmox-tailscale",
-    "target_ip": "192.168.1.235",
-    "via_proxy": false
-  },
-  {
-    "kind": "host",
     "record": "pve.internal",
     "source_host": "pve",
     "target_ip": "192.168.1.120",
@@ -89,14 +75,6 @@
     "source_host": "tailscale",
     "target_ip": "192.168.1.100",
     "via_proxy": false
-  },
-  {
-    "kind": "alias",
-    "record": "actual.internal",
-    "service": "actual-budget:actual-budget",
-    "source_host": "actual-budget",
-    "target_ip": "192.168.1.120",
-    "via_proxy": true
   },
   {
     "kind": "alias",
@@ -175,6 +153,14 @@
     "record": "openchamber.internal",
     "service": "openchamber",
     "source_host": "nixos",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "actual.internal",
+    "service": "actual-budget:actual-budget",
+    "source_host": "sure",
     "target_ip": "192.168.1.120",
     "via_proxy": true
   },

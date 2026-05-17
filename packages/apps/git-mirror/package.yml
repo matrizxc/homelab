@@ -7,7 +7,9 @@ source:
 compose_template: compose.yml.j2
 homepage:
   name: Git Mirror
-  group: Apps
+  icon: gitea.png
+  description: GitHub to Gitea sync
+  group: Dev
   icon: gitea.png
   description: GitHub to Gitea mirror sync
 sso:

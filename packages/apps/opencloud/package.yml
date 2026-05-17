@@ -7,7 +7,9 @@ source:
 compose_template: compose.yml.j2
 homepage:
   name: OpenCloud
-  group: Apps
+  icon: opencloud.png
+  description: File sync and sharing
+  group: Sync
   icon: opencloud.png
   description: OpenCloud file sync
 sso:

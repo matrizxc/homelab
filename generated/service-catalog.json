@@ -57,7 +57,7 @@
   },
   {
     "description": "Git Mirror \u2014 GitHub to Gitea sync",
-    "group": "apps",
+    "group": "dev",
     "host": "gitea",
     "port": 4321,
     "proto": "http",
@@ -86,7 +86,7 @@
   },
   {
     "description": "OpenChamber Web UI",
-    "group": "apps",
+    "group": "dev",
     "host": "nixos",
     "port": 3000,
     "proto": "http",
@@ -127,28 +127,10 @@
     ]
   },
   {
-    "backend_port": 5006,
-    "compose_service": "actual-budget",
-    "description": "Package route for actual-budget",
-    "group": "finance",
-    "host": "actual-budget",
-    "port": 5006,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "actual.<public-domain-from-vault>",
-    "route_source": "package",
-    "router": "actual-budget",
-    "service": "actual-budget",
-    "tls": "dns",
-    "urls": [
-      "https://actual.<public-domain-from-vault>"
-    ]
-  },
-  {
     "backend_port": 8080,
     "compose_service": "bifrost",
     "description": "Package route for bifrost",
-    "group": "apps",
+    "group": "ai",
     "host": "ai",
     "port": 8080,
     "proto": "http",
@@ -166,7 +148,7 @@
     "backend_port": 8080,
     "compose_service": "open-webui",
     "description": "Package route for open-webui",
-    "group": "apps",
+    "group": "ai",
     "host": "ai",
     "port": 3000,
     "proto": "http",
@@ -184,7 +166,7 @@
     "backend_port": 4321,
     "compose_service": "git-mirror",
     "description": "Package route for git-mirror",
-    "group": "apps",
+    "group": "dev",
     "host": "gitea",
     "port": 4321,
     "proto": "http",
@@ -202,7 +184,7 @@
     "backend_port": 3000,
     "compose_service": "gitea",
     "description": "Package route for gitea",
-    "group": "apps",
+    "group": "dev",
     "host": "gitea",
     "port": 3000,
     "proto": "http",
@@ -328,7 +310,7 @@
     "backend_port": 9200,
     "compose_service": "opencloud",
     "description": "Package route for opencloud",
-    "group": "apps",
+    "group": "sync",
     "host": "opencloud",
     "port": 9200,
     "proto": "http",
@@ -340,6 +322,24 @@
     "tls": "dns",
     "urls": [
       "https://opencloud.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "backend_port": 5006,
+    "compose_service": "actual-budget",
+    "description": "Package route for actual-budget",
+    "group": "finance",
+    "host": "sure",
+    "port": 5006,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "actual.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "actual-budget",
+    "service": "actual-budget",
+    "tls": "dns",
+    "urls": [
+      "https://actual.<public-domain-from-vault>"
     ]
   },
   {

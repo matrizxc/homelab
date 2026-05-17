@@ -214,7 +214,7 @@ class TestHostValidation:
     def test_rejects_duplicate_ips(self, minimal_config):
         minimal_config["hosts"]["testhost2"] = {
             "description": "Another host",
-            "group": "apps",
+            "group": "dev",
             "ip": "192.168.1.50",  # same as testhost
             "vmid": 151,
             "services": {},
@@ -226,7 +226,7 @@ class TestHostValidation:
     def test_rejects_duplicate_vmids(self, minimal_config):
         minimal_config["hosts"]["testhost2"] = {
             "description": "Another host",
-            "group": "apps",
+            "group": "dev",
             "ip": "192.168.1.51",
             "vmid": 150,  # same as testhost
             "services": {},

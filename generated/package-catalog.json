@@ -1,30 +1,5 @@
 [
   {
-    "description": "Actual Budget personal finance",
-    "host": "actual-budget",
-    "package": "actual-budget",
-    "persistence": [
-      {
-        "path": "/data/actual-budget",
-        "required": true
-      }
-    ],
-    "runtime": "docker-compose",
-    "secrets": [],
-    "source": {
-      "repo_url": "https://github.com/actualbudget/actual",
-      "type": "homelab_template"
-    },
-    "sso_mode": "native_oidc",
-    "sso_provider": "pocket-id",
-    "urls": [
-      "https://actual.<public-domain-from-vault>"
-    ],
-    "versions": {
-      "actual_budget_version": "latest-alpine"
-    }
-  },
-  {
     "description": "AI gateway (OpenAI-compatible API)",
     "host": "ai",
     "package": "bifrost",
@@ -426,6 +401,31 @@
       "sure_postgres_version": "16",
       "sure_redis_version": "7-alpine",
       "sure_version": "stable"
+    }
+  },
+  {
+    "description": "Actual Budget personal finance",
+    "host": "sure",
+    "package": "actual-budget",
+    "persistence": [
+      {
+        "path": "/data/actual-budget",
+        "required": true
+      }
+    ],
+    "runtime": "docker-compose",
+    "secrets": [],
+    "source": {
+      "repo_url": "https://github.com/actualbudget/actual",
+      "type": "homelab_template"
+    },
+    "sso_mode": "native_oidc",
+    "sso_provider": "pocket-id",
+    "urls": [
+      "https://actual.<public-domain-from-vault>"
+    ],
+    "versions": {
+      "actual_budget_version": "latest-alpine"
     }
   }
 ]

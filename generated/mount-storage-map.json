@@ -3,7 +3,7 @@
     "consumers": [
       {
         "group": "finance",
-        "host": "actual-budget",
+        "host": "sure",
         "lxc_path": "/data/actual-budget"
       }
     ],
@@ -12,7 +12,7 @@
   {
     "consumers": [
       {
-        "group": "apps",
+        "group": "ai",
         "host": "ai",
         "lxc_path": "/opt/bifrost/data"
       }
@@ -42,7 +42,7 @@
   {
     "consumers": [
       {
-        "group": "apps",
+        "group": "dev",
         "host": "gitea",
         "lxc_path": "/data/git-mirror"
       }
@@ -52,7 +52,7 @@
   {
     "consumers": [
       {
-        "group": "apps",
+        "group": "dev",
         "host": "gitea",
         "lxc_path": "/data/gitea"
       }
@@ -77,7 +77,7 @@
         "lxc_path": "/data/media"
       },
       {
-        "group": "apps",
+        "group": "sync",
         "host": "opencloud",
         "lxc_path": "/data/media"
       },
@@ -92,7 +92,7 @@
   {
     "consumers": [
       {
-        "group": "apps",
+        "group": "ai",
         "host": "ai",
         "lxc_path": "/data/open-webui"
       }
@@ -102,7 +102,7 @@
   {
     "consumers": [
       {
-        "group": "apps",
+        "group": "sync",
         "host": "opencloud",
         "lxc_path": "/data/opencloud"
       }

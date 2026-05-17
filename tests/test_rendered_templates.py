@@ -60,7 +60,7 @@ def test_homepage_services_template_uses_guest_type_and_proxmox_hostname(full_co
         "vmid": 130,
         "guest_type": "vm",
         "description": "NixOS VM",
-        "group": "apps",
+        "group": "dev",
         "services": {
             "openchamber": {
                 "port": 3000,
@@ -111,7 +111,7 @@ def test_traefik_dynamic_template_applies_sso_to_public_and_internal_dns_service
         "vmid": 130,
         "guest_type": "vm",
         "description": "NixOS VM",
-        "group": "apps",
+        "group": "dev",
         "services": {
             "openchamber": {
                 "port": 3000,

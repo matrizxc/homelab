@@ -2,27 +2,8 @@
   {
     "ansible_common": true,
     "ansible_roles": [],
-    "description": "Actual Budget personal finance",
-    "group": "finance",
-    "hostname": "actual-budget",
-    "ip": "192.168.2.117",
-    "mounts": [
-      {
-        "host": "/mnt/tank-nvme/actual-budget",
-        "lxc": "/data/actual-budget"
-      }
-    ],
-    "packages": [
-      "actual-budget"
-    ],
-    "services": [],
-    "vmid": 117
-  },
-  {
-    "ansible_common": true,
-    "ansible_roles": [],
     "description": "AI inference hub (Bifrost + custom proxies)",
-    "group": "apps",
+    "group": "ai",
     "hostname": "ai",
     "ip": "192.168.2.116",
     "mounts": [
@@ -93,7 +74,7 @@
       "gitea"
     ],
     "description": "Gitea self-hosted Git forge",
-    "group": "apps",
+    "group": "dev",
     "hostname": "gitea",
     "ip": "192.168.2.115",
     "mounts": [
@@ -196,7 +177,7 @@
       "nixos"
     ],
     "description": "NixOS VM with CachyOS kernel",
-    "group": "apps",
+    "group": "dev",
     "hostname": "nixos",
     "ip": "192.168.2.130",
     "mounts": [],
@@ -217,7 +198,7 @@
       "opencloud"
     ],
     "description": "OpenCloud file sync (oCIS fork)",
-    "group": "apps",
+    "group": "sync",
     "hostname": "opencloud",
     "ip": "192.168.2.111",
     "mounts": [
@@ -235,20 +216,6 @@
     ],
     "services": [],
     "vmid": 111
-  },
-  {
-    "ansible_common": true,
-    "ansible_roles": [
-      "tailscale"
-    ],
-    "description": "Tailscale subnet router",
-    "group": "network",
-    "hostname": "proxmox-tailscale",
-    "ip": "192.168.1.235",
-    "mounts": [],
-    "packages": [],
-    "services": [],
-    "vmid": 101
   },
   {
     "ansible_common": false,
@@ -305,7 +272,7 @@
   {
     "ansible_common": true,
     "ansible_roles": [],
-    "description": "Sure personal finance management",
+    "description": "Personal finance management (Sure + Actual Budget)",
     "group": "finance",
     "hostname": "sure",
     "ip": "192.168.2.118",
@@ -313,10 +280,15 @@
       {
         "host": "/mnt/tank-nvme/sure",
         "lxc": "/data/sure"
+      },
+      {
+        "host": "/mnt/tank-nvme/actual-budget",
+        "lxc": "/data/actual-budget"
       }
     ],
     "packages": [
-      "sure"
+      "sure",
+      "actual-budget"
     ],
     "services": [],
     "vmid": 118
