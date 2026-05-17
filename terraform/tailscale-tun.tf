@@ -57,11 +57,6 @@ resource "terraform_data" "tailscale_tun" {
   }
 }
 
-moved {
-  from = terraform_data.tailscale_tun_migrate["tailscale-migrate"]
-  to   = terraform_data.tailscale_tun_migrate["proxmox-tailscale"]
-}
-
 resource "terraform_data" "tailscale_tun_migrate" {
   for_each = local._tun_secondary_lxc_hosts
 

@@ -100,6 +100,7 @@ hosts:
     disk: 128
     datastore: tank-fast
     tags: [nixos, vm]
+    started: true
     ansible_common: false
     ansible_roles: [nixos]
     services:

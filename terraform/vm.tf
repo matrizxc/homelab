@@ -24,6 +24,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   vm_id     = each.value.vmid
 
   on_boot = try(each.value.start_on_boot, true)
+  started = try(each.value.started, true)
   bios    = try(each.value.bios, "ovmf")
   machine = try(each.value.machine, "q35")
 
