@@ -20,8 +20,8 @@ vault_secret_paths:
   gitea_oidc_client_id: "data/apps/gitea/oidc_client_id"
   gitea_oidc_client_secret: "data/apps/gitea/oidc_client_secret"
 
-  # Git Mirror
-  git_mirror_auth_secret: "data/apps/git-mirror"
+  # Gitea Mirror
+  gitea_mirror_auth_secret: "data/apps/gitea-mirror"
 
   # Vault
   vault_oidc_client_id: "data/apps/vault/oidc_client_id"

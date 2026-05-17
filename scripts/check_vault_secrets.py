@@ -5,6 +5,7 @@ The script decrypts the local Ansible Vault fallback file, reads the matching
 Vault KV v2 entries, and compares SHA-256 digests. It reports only status:
 match, mismatch, vault_only, fallback_only, or missing_both.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -19,51 +20,13 @@ from typing import Any
 from urllib import error, request
 
 import yaml
+from vault_secret_map import load_fallback_secret_map
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ANSIBLE_DIR = REPO_ROOT / "ansible"
 
-# Keep this aligned with scripts/migrate_secrets_to_vault.py and
-# ansible/group_vars/all/vault_paths.yml.
-SECRET_MAP: dict[str, str] = {
-    "vault_public_domain": "bootstrap/public_domain",
-    "vault_cloudflare_api_token": "common/cloudflare_api_token",
-    "vault_samba_password": "apps/samba/password",
-    "vault_immich_db_password": "apps/immich/db_password",
-    "vault_immich_oidc_client_id": "apps/immich/oidc_client_id",
-    "vault_immich_oidc_client_secret": "apps/immich/oidc_client_secret",
-    "vault_gitea_db_password": "apps/gitea/db_password",
-    "vault_gitea_oidc_client_id": "apps/gitea/oidc_client_id",
-    "vault_gitea_oidc_client_secret": "apps/gitea/oidc_client_secret",
-    "vault_git_mirror_auth_secret": "apps/git-mirror",
-    "vault_vault_oidc_client_id": "apps/vault/oidc_client_id",
-    "vault_vault_oidc_client_secret": "apps/vault/oidc_client_secret",
-    "vault_sure_secret_key_base": "apps/sure/secret_key_base",
-    "vault_sure_postgres_password": "apps/sure/postgres_password",
-    "vault_sure_oidc_client_id": "apps/sure/oidc_client_id",
-    "vault_sure_oidc_client_secret": "apps/sure/oidc_client_secret",
-    "vault_proxmox_oidc_client_id": "apps/proxmox/oidc_client_id",
-    "vault_proxmox_oidc_client_secret": "apps/proxmox/oidc_client_secret",
-    "vault_opencloud_admin_password": "apps/opencloud/admin_password",
-    "vault_opencloud_oidc_client_id": "apps/opencloud/oidc_client_id",
-    "vault_opencloud_oidc_client_secret": "apps/opencloud/oidc_client_secret",
-    "vault_actual_budget_oidc_client_id": "apps/actual-budget/oidc_client_id",
-    "vault_actual_budget_oidc_client_secret": "apps/actual-budget/oidc_client_secret",
-    "vault_technitium_admin_password": "apps/technitium/admin_password",
-    "vault_pocket_id_encryption_key": "apps/pocket-id/encryption_key",
-    "vault_pocket_id_api_key": "apps/pocket-id/api_key",
-    "vault_homepage_proxmox_token": "apps/homepage/proxmox_token",
-    "vault_homepage_proxmox_secret": "apps/homepage/proxmox_secret",
-    "vault_oauth2_proxy_client_id": "apps/oauth2-proxy/client_id",
-    "vault_oauth2_proxy_client_secret": "apps/oauth2-proxy/client_secret",
-    "vault_oauth2_proxy_cookie_secret": "apps/oauth2-proxy/cookie_secret",
-    "vault_open_webui_db_password": "apps/open-webui/db_password",
-    "vault_openchamber_ui_password": "apps/openchamber/ui_password",
-    "vault_circles_local_api_keys": "apps/circles-proxy/local_api_keys",
-    "vault_circles_session_cookie": "apps/circles-proxy/session_cookie",
-    "vault_circles_refresh_cookie": "apps/circles-proxy/refresh_cookie",
-    "vault_tailscale_auth_key": "bootstrap/tailscale_auth_key",
-}
+# Canonical mapping source: ansible/group_vars/all/vault_paths.yml.
+SECRET_MAP: dict[str, str] = load_fallback_secret_map()
 
 
 def parse_args() -> argparse.Namespace:
@@ -117,7 +80,9 @@ def parse_args() -> argparse.Namespace:
 def load_ansible_vault(path: Path) -> dict[str, Any]:
     env = {
         **os.environ,
-        "ANSIBLE_LOCAL_TEMP": os.environ.get("ANSIBLE_LOCAL_TEMP", "/private/tmp/ansible-local"),
+        "ANSIBLE_LOCAL_TEMP": os.environ.get(
+            "ANSIBLE_LOCAL_TEMP", "/private/tmp/ansible-local"
+        ),
         "TMPDIR": os.environ.get("TMPDIR", "/private/tmp"),
     }
     result = subprocess.run(
@@ -144,7 +109,9 @@ def sha256_text(value: Any) -> str:
     return hashlib.sha256(str(value).encode("utf-8")).hexdigest()
 
 
-def vault_read_hashes_direct(vault_addr: str, token: str, paths: list[str]) -> dict[str, dict[str, Any]]:
+def vault_read_hashes_direct(
+    vault_addr: str, token: str, paths: list[str]
+) -> dict[str, dict[str, Any]]:
     results: dict[str, dict[str, Any]] = {}
     for path in paths:
         req = request.Request(
@@ -271,7 +238,11 @@ def vault_read_hashes_remote(
         check=False,
     )
     if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or "remote Vault check failed")
+        raise RuntimeError(
+            result.stderr.strip()
+            or result.stdout.strip()
+            or "remote Vault check failed"
+        )
     output = json.loads(result.stdout)
     return output.get("health"), output["secrets"]
 
@@ -292,7 +263,10 @@ def should_fail(statuses: list[str], fail_on: str) -> bool:
     if fail_on == "mismatch":
         return "mismatch" in statuses
     if fail_on == "missing":
-        return any(status in {"mismatch", "fallback_only", "missing_both"} for status in statuses)
+        return any(
+            status in {"mismatch", "fallback_only", "missing_both"}
+            for status in statuses
+        )
     return any(status != "match" for status in statuses)
 
 
@@ -330,7 +304,9 @@ def main() -> int:
 
     statuses = []
     for var_name, path in SECRET_MAP.items():
-        status = status_for(vault_vars.get(var_name), vault_results.get(path, {"present": False}))
+        status = status_for(
+            vault_vars.get(var_name), vault_results.get(path, {"present": False})
+        )
         statuses.append(status)
         print(f"{var_name} -> {path}: {status}")
 

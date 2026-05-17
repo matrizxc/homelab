@@ -7,9 +7,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Docker image versions in packages/*/values.yml",
+      "description": "Docker image versions in packages/(apps|platform)/*/values.yml",
       "fileMatch": [
-        "^packages/[^/]+/values\\.yml$"
+        "^packages/(apps|platform)/[^/]+/values\\.yml$"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?:\\n# .*)*\\n[^:]+: \"(?<currentValue>[^\"]+)\""

@@ -1,0 +1,68 @@
+---
+- name: "Resolve persisted auth secret source for {{ _app.name }}"
+  set_fact:
+    _gitea_mirror_proxmox_host: "{{ infrastructure_config | homelab_proxmox_hostname }}"
+    _gitea_mirror_host_data_path: >-
+      {{
+        (
+          infrastructure_config.hosts[inventory_hostname].mounts
+          | selectattr('lxc', 'equalto', '/data/gitea-mirror')
+          | map(attribute='host')
+          | first
+        )
+      }}
+  when: gitea_mirror_auth_secret | default('') | trim | length == 0
+
+- name: "Read persisted auth secret for {{ _app.name }}"
+  slurp:
+    src: "{{ _gitea_mirror_host_data_path }}/.encryption_secret"
+  delegate_to: "{{ _gitea_mirror_proxmox_host }}"
+  register: _gitea_mirror_auth_secret_file
+  failed_when: false
+  no_log: true
+  when:
+    - gitea_mirror_auth_secret | default('') | trim | length == 0
+    - _gitea_mirror_host_data_path | default('') | trim | length > 0
+
+- name: "Reuse persisted auth secret for {{ _app.name }}"
+  set_fact:
+    gitea_mirror_auth_secret: "{{ _gitea_mirror_auth_secret_file.content | b64decode | trim }}"
+  no_log: true
+  when:
+    - gitea_mirror_auth_secret | default('') | trim | length == 0
+    - _gitea_mirror_auth_secret_file.content is defined
+    - (_gitea_mirror_auth_secret_file.content | b64decode | trim | length) > 0
+
+- name: "Inspect legacy gitea-mirror container for {{ _app.name }}"
+  command:
+    argv:
+      - docker
+      - container
+      - inspect
+      - gitea-mirror
+  register: _gitea_mirror_legacy_container
+  changed_when: false
+  failed_when: false
+
+- name: "Inspect managed gitea-mirror container for {{ _app.name }}"
+  command:
+    argv:
+      - docker
+      - container
+      - inspect
+      - gitea-mirror
+  register: _gitea_mirror_managed_container
+  changed_when: false
+  failed_when: false
+
+- name: "Remove legacy gitea-mirror container for {{ _app.name }}"
+  command:
+    argv:
+      - docker
+      - rm
+      - -f
+      - gitea-mirror
+  when:
+    - not ansible_check_mode
+    - _gitea_mirror_legacy_container.rc == 0
+    - _gitea_mirror_managed_container.rc != 0

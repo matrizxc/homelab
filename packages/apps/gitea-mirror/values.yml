@@ -1,0 +1,3 @@
+# Intentional exception: upstream promotes `latest` as the supported tag and
+# does not publish a stable semver release contract for this image yet.
+gitea_mirror_version: "latest"

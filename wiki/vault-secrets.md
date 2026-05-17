@@ -120,7 +120,7 @@ The 2026-05-16 verification showed:
 
 The eight `vault_only` values are expected in a Vault-first setup when secrets were created after the original fallback file was populated. They are:
 
-- `vault_git_mirror_auth_secret`
+- `vault_gitea_mirror_auth_secret`
 - `vault_vault_oidc_client_id`
 - `vault_vault_oidc_client_secret`
 - `vault_sure_oidc_client_id`

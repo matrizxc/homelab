@@ -26,17 +26,17 @@ This avoids Android's tendency to bypass tailnet DNS behavior when Private DNS i
 | Guest | IP | Service | Storage |
 |---|---|---|---|
 | tailscale (100) | 192.168.1.100 | Primary Tailscale subnet router | — |
-| proxmox-tailscale (101) | 192.168.1.235 | Secondary Tailscale subnet router | — |
 | samba (110) | 192.168.1.110 | Samba + shadow_copy2 | tank-nvme/files, tank-nvme/media |
 | opencloud (111) | 192.168.2.111 | OpenCloud v4.0.5 file sync (Docker) | tank-nvme/opencloud, tank-nvme/media |
 | immich (112) | 192.168.2.112 | Immich photo mgmt (Docker) | tank-nvme/immich, tank-nvme/media |
-| gitea (115) | 192.168.1.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea |
+| gitea (115) | 192.168.2.115 | Gitea self-hosted Git forge (Docker) | tank-nvme/gitea, tank-nvme/gitea-mirror |
 | garage (113) | 192.168.2.113 | Garage S3 storage | tank-nvme/garage |
 | ai (116) | 192.168.2.116 | Bifrost AI gateway + Open WebUI + custom proxies (Docker) | tank-nvme/bifrost, tank-nvme/open-webui |
-| actual-budget (117) | 192.168.2.117 | Actual Budget personal finance (Docker) | tank-nvme/actual-budget |
-| sure (118) | 192.168.2.118 | Sure personal finance management (Docker) | tank-nvme/sure |
+| sure (118) | 192.168.2.118 | Sure + Actual Budget personal finance (Docker) | tank-nvme/sure, tank-nvme/actual-budget |
 | infra (120) | 192.168.1.120 | Technitium DNS + Homepage + Traefik + Vault (Docker) | tank-nvme/vault |
 | nixos (130) | 192.168.2.130 | OpenChamber + NixOS utility VM | tank-fast (128GB) |
+
+`proxmox-tailscale` (VMID 101, `192.168.1.235`) is maintained as a break-glass fallback access path to Proxmox and is not part of the normal active service inventory declared in `infrastructure.yml`.
 
 ### Single Source of Truth
 
@@ -143,9 +143,7 @@ cd terraform
 export TF_VAR_proxmox_password="<proxmox-root-password>"
 
 tofu import 'proxmox_virtual_environment_container.lxc["tailscale"]' pve/100
-tofu import 'proxmox_virtual_environment_container.lxc["proxmox-tailscale"]' pve/101
 tofu import 'proxmox_virtual_environment_container.lxc["ai"]' pve/116
-tofu import 'proxmox_virtual_environment_container.lxc["actual-budget"]' pve/117
 tofu import 'proxmox_virtual_environment_container.lxc["sure"]' pve/118
 
 tofu plan
@@ -154,7 +152,25 @@ tofu apply
 
 The follow-up apply lets derived resources such as the Tailscale TUN passthrough converge after the container imports. Older states that still track the AI host as `bifrost` are preserved by a `moved` block in `terraform/lxc.tf`.
 
-Gitea (115) is intentionally not in that import-only reconciliation set: the imported live LXC is still on `192.168.1.115` / `vmbr0` with only the original `/data/gitea` bind mount, while `infrastructure.yml` now describes a deliberate cutover to `192.168.2.115` / `vmbr1` plus `/data/git-mirror`. Treat the resulting `gitea` replacement plan as an operator-driven migration window, not routine drift.
+If your environment still maintains `proxmox-tailscale` as break-glass fallback infrastructure, treat it as an explicitly managed exception: keep it out of routine app-topology drift decisions and operate it via the emergency access runbook.
+
+Gitea (115) is intentionally not in that import-only reconciliation set because the target declaration is `192.168.2.115` on `vmbr1` with both `/data/gitea` and `/data/gitea-mirror`. If live state is still on legacy placement, treat convergence as an operator-driven migration window, not routine drift.
+
+When intentionally decommissioning guests that were removed from `infrastructure.yml`, keep `prevent_destroy` protection for declared hosts and explicitly remove only the legacy address from Terraform state first:
+
+```bash
+cd terraform
+export TF_VAR_proxmox_password="<proxmox-root-password>"
+
+# Example: stop managing legacy LXC entries still tracked in state.
+tofu state rm 'proxmox_virtual_environment_container.lxc["actual-budget"]'
+tofu state rm 'proxmox_virtual_environment_container.lxc["tailscale-migrate"]'
+
+# Re-check remaining managed drift.
+tofu plan
+```
+
+Use `tofu state rm` the same way for removed VMs. After state removal, decide separately whether to keep the guest as an unmanaged fallback or retire it directly in Proxmox during a maintenance window.
 
 **Proxmox endpoint priority** (set in `terraform.tfvars` or via `TF_VAR_*`):
 1. `proxmox_endpoint` — explicit override (e.g. `https://pve.1110836.xyz`)

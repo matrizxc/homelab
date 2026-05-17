@@ -102,16 +102,16 @@
   },
   {
     "kind": "alias",
-    "record": "git-mirror.internal",
-    "service": "git-mirror",
+    "record": "gitea-mirror.internal",
+    "service": "gitea-mirror",
     "source_host": "gitea",
     "target_ip": "192.168.1.120",
     "via_proxy": true
   },
   {
     "kind": "alias",
-    "record": "git-mirror.internal",
-    "service": "git-mirror:git-mirror",
+    "record": "gitea-mirror.internal",
+    "service": "gitea-mirror:gitea-mirror",
     "source_host": "gitea",
     "target_ip": "192.168.1.120",
     "via_proxy": true

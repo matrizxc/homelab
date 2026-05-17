@@ -25,7 +25,7 @@ quality_score: "0.82"
 
 # Gitea Git Forge
 
-Gitea runs as a Docker Compose app on LXC 115. The live imported guest is still on `192.168.1.115` / `vmbr0`, while `infrastructure.yml` now stages the target cutover to `192.168.2.115` / `vmbr1` with an added `git-mirror` mount.
+Gitea runs as a Docker Compose app on LXC 115. The live imported guest is still on `192.168.1.115` / `vmbr0`, while `infrastructure.yml` now stages the target cutover to `192.168.2.115` / `vmbr1` with an added `gitea-mirror` mount.
 
 ## Key Details
 
@@ -42,7 +42,7 @@ Gitea runs as a Docker Compose app on LXC 115. The live imported guest is still 
 
 **Traefik routing**: Host rule `git.${PUBLIC_DOMAIN}` on websecure entrypoint with TLS. Load balancer port 3000.
 
-**Volumes**: the live guest currently serves `/data/gitea/data`, `/data/gitea/config`, and `/data/gitea/postgres` from the existing `/data/gitea` bind mount. The staged target cutover also adds `/data/git-mirror` from `/mnt/tank-nvme/git-mirror` for the `git-mirror` package.
+**Volumes**: the live guest currently serves `/data/gitea/data`, `/data/gitea/config`, and `/data/gitea/postgres` from the existing `/data/gitea` bind mount. The staged target cutover also adds `/data/gitea-mirror` from `/mnt/tank-nvme/gitea-mirror` for the `gitea-mirror` package.
 
 **Version**: Pinned in `group_vars/all/vars.yml` (`gitea_version: "1.26.0-rootless"` as of 2026-04-21).
 

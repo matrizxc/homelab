@@ -7,10 +7,10 @@
 | Category | Purpose | Guests | Blast Radius If Lost |
 |---|---|---|---|
 | **Control Plane** | DNS, ingress, auth, secrets, dashboard | `infra` | **Total**: Every service becomes unreachable by name; SSO breaks; secrets unreadable; dashboard gone. Recovery order: DNS → Traefik → Vault → Pocket ID → Homepage. |
-| **Network** | Tailscale subnet routing | `tailscale`, `proxmox-tailscale` | Remote access to `192.168.1.0/24` and `192.168.2.0/24` is cut off. Fallback: direct local network or Proxmox console. |
+| **Network** | Tailscale subnet routing | `tailscale` (`proxmox-tailscale` break-glass fallback) | Remote access to `192.168.1.0/24` and `192.168.2.0/24` is cut off. Fallback: start `proxmox-tailscale` or use local network / Proxmox console. |
 | **Storage** | File shares, object storage, sync | `samba`, `garage`, `opencloud` | File access stops. `garage` loss = S3-dependent apps (Immich, AI) cannot read/write objects. `samba` loss = SMB mounts break. `opencloud` loss = sync clients stop. |
 | **Media** | Photo/video management | `immich` | Photo library UI/API unavailable. Mobile sync pauses. External library on `/data/media` remains accessible via Samba. |
-| **Finance** | Personal finance apps | `actual-budget`, `sure` | Budget tracking stops. Data persists on ZFS mounts; app loss is temporary. |
+| **Finance** | Personal finance apps | `sure` (hosts `actual-budget` package) | Budget tracking stops. Data persists on ZFS mounts; app loss is temporary. |
 | **Dev / Git** | Source control | `gitea` | Git push/pull stop. CI/web UI down. Mirror sync stops. Data persists on `/data/gitea`. |
 | **AI** | Inference + chat UI | `ai` | Chat UI and API proxy stop. Circles-proxy and Open WebUI become unreachable. Bifrost data persists. |
 | **VM** | NixOS utility workload | `nixos` | OpenChamber UI stops. Any NixOS-specific tools unavailable. |
@@ -24,14 +24,13 @@
 |---|---|---|---|---|
 | `pve` | Hypervisor | Cannot create/destroy guests | Existing guests keep running | P4 |
 | `tailscale` | Network | Remote access to `192.168.1.0/24` lost | None locally | P2 |
-| `proxmox-tailscale` | Network | Redundant remote path lost | None if primary `tailscale` is up | P4 |
+| `proxmox-tailscale` | Network (fallback) | Break-glass remote path unavailable | None if primary `tailscale` is up | P4 |
 | `infra` | Control Plane | **Everything** | All `.internal` names fail; SSO fails; secrets unreadable; dashboard dead; Traefik can't route; no DNS recursion | **P1** |
 | `samba` | Storage | SMB shares unavailable | Immich external library still accessible via local mount; OpenCloud can read `/data/media` directly | P2 |
 | `garage` | Storage | S3 API down | Immich can't read/write S3 objects; AI (Bifrost) can't persist data | P2 |
 | `opencloud` | Storage | File sync stops | Mobile/desktop clients pause. No cascade to other guests | P3 |
 | `immich` | Media | Photo UI/API down | Mobile sync pauses. External library unaffected (still on Samba) | P3 |
-| `actual-budget` | Finance | Budget app down | No cascade | P4 |
-| `sure` | Finance | Finance app down | No cascade | P4 |
+| `sure` | Finance | Sure + Actual Budget down | No cascade | P4 |
 | `gitea` | Dev / Git | Git push/pull stop | CI stops. Mirror sync stops. Data safe on ZFS | P3 |
 | `ai` | AI | Chat UI + API proxy stop | No cascade to other guests | P3 |
 | `nixos` | VM | OpenChamber stops | No cascade to LXCs | P3 |
@@ -61,24 +60,28 @@ If `garage` dies:
 | VMID | Name | OS | Storage | RAM | Cores | IP | Purpose |
 |---|---|---|---|---|---|---|---|
 | 100 | tailscale | Debian 13 | tank-fast (4GB) | 512MB | 1 | 192.168.1.100 | Primary Tailscale subnet router |
-| 101 | proxmox-tailscale | Debian 13 | tank-fast (4GB) | 512MB | 1 | 192.168.1.235 | Secondary Tailscale subnet router |
 | 110 | samba | Debian 13 | tank-fast (4GB) | 512MB | 1 | 192.168.1.110 | Samba + shadow_copy2 + sanoid snapshots |
 | 111 | opencloud | Debian 13 | tank-fast (8GB) | 1GB | 2 | 192.168.2.111 | OpenCloud v4.0.5 file sync (oCIS fork) |
 | 112 | immich | Debian 13 | tank-fast (16GB) | 4GB | 4 | 192.168.2.112 | Immich photo management (Docker) |
 | 113 | garage | Debian 13 | tank-fast (4GB) | 256MB | 1 | 192.168.2.113 | Garage S3-compatible storage (Rust) |
-| 115 | gitea | Debian 13 | tank-fast (8GB) | 2GB | 2 | 192.168.1.115 | Gitea self-hosted Git forge (Docker) |
+| 115 | gitea | Debian 13 | tank-fast (8GB) | 2GB | 2 | 192.168.2.115 | Gitea self-hosted Git forge (Docker) |
 | 116 | ai | Debian 13 | tank-fast (10GB) | 2560MB | 1 | 192.168.2.116 | AI inference hub + Open WebUI + custom proxies (Docker) |
-| 117 | actual-budget | Debian 13 | tank-fast (8GB) | 512MB | 1 | 192.168.2.117 | Actual Budget personal finance (Docker) |
-| 118 | sure | Debian 13 | tank-fast (16GB) | 2GB | 2 | 192.168.2.118 | Sure personal finance management (Docker) |
+| 118 | sure | Debian 13 | tank-fast (16GB) | 2GB | 2 | 192.168.2.118 | Sure + Actual Budget personal finance (Docker) |
 | 120 | infra | Debian 13 | tank-fast (4GB) | 1GB | 2 | 192.168.1.120 | Technitium DNS + Homepage + Traefik + Vault (Docker) |
 | 130 | nixos | NixOS | tank-fast (128GB) | 8GB | 4 | 192.168.2.130 | OpenChamber + NixOS utility VM |
+
+### Fallback-Only Guests
+
+| VMID | Name | Role | Notes |
+|---|---|---|---|
+| 101 | proxmox-tailscale | Break-glass Tailscale router | Emergency-only fallback for restoring remote Proxmox access when the primary homelab path is down. Keep route ownership explicit to avoid conflicts with `tailscale` (100). |
 
 ### Service Notes
 
 - **OpenCloud** (v6.0.0): Config generated via `opencloud init`, lives at `/home/opencloud/.opencloud/config/opencloud.yaml`. Admin password printed during init. Do NOT template the config manually — it has dozens of interdependent secrets.
 - **Immich**: Runs Docker Compose inside a privileged LXC (required for Docker). External library (RW) on `/data/media` for shared media — scans periodically. Create the library in Immich UI: Admin → External Libraries → path `/usr/src/app/external`.
 - **Garage**: Layout must be assigned after first start (`garage -c /etc/garage/garage.toml layout assign ...`). Current: 256 partitions, 1TB capacity, zone dc1.
-- **Gitea** (LXC 115): The live imported guest is still on `vmbr0` at `192.168.1.115` with the original `/data/gitea` bind mount. `infrastructure.yml` already stages the deliberate cutover target (`192.168.2.115` on `vmbr1` plus `/data/git-mirror`), so a future targeted OpenTofu apply should be treated as a real migration window rather than routine drift convergence.
+- **Gitea** (LXC 115): Target topology is `vmbr1` at `192.168.2.115` with `/data/gitea` and `/data/gitea-mirror` mounts. If live state still differs, treat convergence as an operator-run migration window.
 - **Samba**: shadow_copy2 VFS module exposes ZFS snapshots as Windows Previous Versions.
 - **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. The current UI hostname is generated in `generated/service-catalog.md`.
 - **Homepage** (LXC 120): Dashboard with service tiles and management bookmarks auto-generated from `infrastructure.yml`. Management bookmarks are declared under `homepage.bookmarks`; the current dashboard URL is generated in `generated/service-catalog.md`.
@@ -100,7 +103,7 @@ If `garage` dies:
 | Immich | `/mnt/tank-nvme/media` | `/data/media` → Docker `/usr/src/app/external` | External library (RW) — scans for photos |
 | Garage | `/mnt/tank-nvme/garage` | `/data/garage` | S3 API (S3 Drive, Cyberduck, rclone) |
 | Gitea | `/mnt/tank-nvme/gitea` | `/data/gitea` | Git web/SSH service data |
-| Git Mirror (planned) | `/mnt/tank-nvme/git-mirror` | `/data/git-mirror` | GitHub → Gitea sync state after the vmbr1 cutover |
+| Gitea Mirror | `/mnt/tank-nvme/gitea-mirror` | `/data/gitea-mirror` | GitHub → Gitea sync state |
 | Actual Budget | `/mnt/tank-nvme/actual-budget` | `/data/actual-budget` | Budget app data |
 | Sure | `/mnt/tank-nvme/sure` | `/data/sure` | Rails storage, PostgreSQL, Redis |
 | Vault | `/mnt/tank-nvme/vault` | `/opt/vault/data` | Vault Raft storage |
@@ -118,7 +121,7 @@ If `garage` dies:
 
 Android handset note:
 
-- `proxmox-tailscale` (LXC 101 at `192.168.1.235`) is staged as the secondary subnet-router container for cutover work and state reconciliation.
+- `proxmox-tailscale` (LXC 101 at `192.168.1.235`) is reserved as break-glass fallback and should only be promoted when primary remote access through `tailscale` is unavailable.
 
 - With Tailscale connected, `home.1110836.xyz` and similar names resolve through AdGuard DNS to `192.168.1.120`, then ride the tailnet/subnet-router path back to `infra`.
 - Without Tailscale connected, DNS can still resolve but traffic to `192.168.1.120` will not reach the homelab.

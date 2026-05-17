@@ -1,4 +1,4 @@
-name: git-mirror
+name: gitea-mirror
 runtime: docker-compose
 description: Auto-sync GitHub repos to Gitea/Forgejo
 source:
@@ -6,20 +6,18 @@ source:
   repo_url: https://github.com/RayLabsHQ/gitea-mirror
 compose_template: compose.yml.j2
 homepage:
-  name: Git Mirror
+  name: Gitea Mirror
   icon: gitea.png
   description: GitHub to Gitea sync
   group: Dev
-  icon: gitea.png
-  description: GitHub to Gitea mirror sync
 sso:
   mode: none
 secrets:
-  - git_mirror_auth_secret
+  - gitea_mirror_auth_secret
 persistence:
-  - path: /data/git-mirror
+  - path: /data/gitea-mirror
     required: true
 volumes:
-  - path: /data/git-mirror
+  - path: /data/gitea-mirror
     owner: "1001"
     group: "1001"

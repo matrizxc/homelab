@@ -7,6 +7,9 @@ locals {
     var.infrastructure_spec_path != "" ? var.infrastructure_spec_path : "${path.module}/../infrastructure.yml"
   ))
 
+  # Optional break-glass fallback router.
+  # This stays no-op unless infrastructure.yml explicitly declares
+  # proxmox-tailscale as a managed LXC host.
   _tun_secondary_lxc_hosts = {
     for name, host in local._tun_infrastructure.hosts : name => host
     if name == "proxmox-tailscale"

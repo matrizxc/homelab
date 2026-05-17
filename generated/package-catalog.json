@@ -110,16 +110,16 @@
   {
     "description": "Auto-sync GitHub repos to Gitea/Forgejo",
     "host": "gitea",
-    "package": "git-mirror",
+    "package": "gitea-mirror",
     "persistence": [
       {
-        "path": "/data/git-mirror",
+        "path": "/data/gitea-mirror",
         "required": true
       }
     ],
     "runtime": "docker-compose",
     "secrets": [
-      "git_mirror_auth_secret"
+      "gitea_mirror_auth_secret"
     ],
     "source": {
       "repo_url": "https://github.com/RayLabsHQ/gitea-mirror",
@@ -128,10 +128,10 @@
     "sso_mode": "none",
     "sso_provider": null,
     "urls": [
-      "https://git-mirror.<public-domain-from-vault>"
+      "https://gitea-mirror.<public-domain-from-vault>"
     ],
     "versions": {
-      "git_mirror_version": "latest"
+      "gitea_mirror_version": "latest"
     }
   },
   {
@@ -327,7 +327,7 @@
       "https://vault.<public-domain-from-vault>"
     ],
     "versions": {
-      "vault_version": "latest"
+      "vault_version": "1.21.4"
     }
   },
   {
@@ -425,7 +425,7 @@
       "https://actual.<public-domain-from-vault>"
     ],
     "versions": {
-      "actual_budget_version": "latest-alpine"
+      "actual_budget_version": "25.3.1-alpine"
     }
   }
 ]

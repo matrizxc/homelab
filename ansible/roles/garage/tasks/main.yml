@@ -71,21 +71,25 @@
   when: garage_config_stat.stat.exists
   changed_when: false
   failed_when: false
+  no_log: true
 
 - name: Set existing rpc_secret fact
   set_fact:
     garage_rpc_secret: "{{ garage_existing_secret.stdout }}"
   when: garage_config_stat.stat.exists and garage_existing_secret.stdout | length > 0
+  no_log: true
 
 - name: Generate Garage rpc_secret
   command: openssl rand -hex 32
   register: garage_rpc_secret_gen
   when: not garage_config_stat.stat.exists or garage_existing_secret.stdout | length == 0
+  no_log: true
 
 - name: Set generated rpc_secret fact
   set_fact:
     garage_rpc_secret: "{{ garage_rpc_secret_gen.stdout }}"
   when: garage_rpc_secret_gen is defined and garage_rpc_secret_gen.stdout is defined
+  no_log: true
 
 - name: Deploy Garage config
   template:

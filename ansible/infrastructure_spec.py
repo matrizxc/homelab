@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from package_apps import PackageAppError, normalize_package_ref, package_dir
 
 
@@ -42,26 +41,32 @@ ALLOWED_HOMEPAGE_BOOKMARK_KEYS = {
 REQUIRED_HOMEPAGE_BOOKMARK_KEYS = {"host", "service"}
 ALLOWED_HOST_KEYS = {
     "ansible_common",
+    "bios",
     "ansible_roles",
     "bridge",
+    "cloud_init_datastore",
     "cloud_init_user",
     "cpu_type",
     "cores",
     "datastore",
     "description",
+    "disk_interface",
     "disk",
     "dns_servers",
+    "floating_ram",
     "guest_type",
     "gateway",
     "group",
     "interface_name",
     "ip",
+    "machine",
     "mounts",
     "packages",
     "nesting",
     "privileged",
     "ram",
     "services",
+    "started",
     "start_on_boot",
     "subnet",
     "swap",
@@ -93,7 +98,13 @@ ALLOWED_DOCKER_APP_VOLUME_KEYS = {"group", "mode", "owner", "path"}
 ALLOWED_DOCKER_APP_NETWORK_KEYS = {"aliases", "external", "name"}
 ALLOWED_DOCKER_APP_SOURCES = {"compose_url", "git", "homelab_template"}
 ALLOWED_DOCKER_APP_HOMEPAGE_KEYS = {"description", "group", "icon", "name"}
-ALLOWED_PACKAGE_REF_KEYS = {"compose_flags", "discovery_service", "env", "name", "volumes"}
+ALLOWED_PACKAGE_REF_KEYS = {
+    "compose_flags",
+    "discovery_service",
+    "env",
+    "name",
+    "volumes",
+}
 ALLOWED_PACKAGE_METADATA_KEYS = {
     "compose_template",
     "description",
@@ -219,7 +230,9 @@ def validate_infrastructure_config(
 
         bridge_name = "vmbr0"
         if "bridge" in host:
-            bridge_name = _require_non_empty_string(host["bridge"], f"{host_path}.bridge")
+            bridge_name = _require_non_empty_string(
+                host["bridge"], f"{host_path}.bridge"
+            )
             host["bridge"] = bridge_name
 
         has_host_subnet = "subnet" in host
@@ -371,11 +384,27 @@ def validate_infrastructure_config(
 
         for field in ("cores", "disk", "ram", "swap"):
             if field in host:
-                host[field] = _validate_positive_int(host[field], f"{host_path}.{field}")
+                host[field] = _validate_positive_int(
+                    host[field], f"{host_path}.{field}"
+                )
 
-        for field in ("start_on_boot",):
+        if "floating_ram" in host:
+            host["floating_ram"] = _validate_positive_int(
+                host["floating_ram"], f"{host_path}.floating_ram"
+            )
+            if guest_type != "vm":
+                raise InfrastructureValidationError(
+                    f"{host_path}.floating_ram is only valid for VM hosts"
+                )
+
+        for field in ("start_on_boot", "started"):
             if field in host:
                 host[field] = _validate_bool(host[field], f"{host_path}.{field}")
+
+        if guest_type != "vm" and "started" in host:
+            raise InfrastructureValidationError(
+                f"{host_path}.started is only valid for VM hosts"
+            )
 
         if guest_type == "lxc":
             for field in ("privileged", "nesting"):
@@ -411,6 +440,16 @@ def validate_infrastructure_config(
                 raise InfrastructureValidationError(
                     f"{host_path}.cpu_type is only valid for VM hosts"
                 )
+
+        for field in ("bios", "machine", "disk_interface", "cloud_init_datastore"):
+            if field in host:
+                host[field] = _require_non_empty_string(
+                    host[field], f"{host_path}.{field}"
+                )
+                if guest_type != "vm":
+                    raise InfrastructureValidationError(
+                        f"{host_path}.{field} is only valid for VM hosts"
+                    )
 
         if "mounts" in host:
             if guest_type != "lxc":
@@ -568,7 +607,9 @@ def validate_infrastructure_config(
             f"found {len(proxmox_hosts)} ({', '.join(proxmox_hosts)})"
         )
 
-    docker_hosts = [hostname for hostname, host in hosts.items() if bool(host.get("packages"))]
+    docker_hosts = [
+        hostname for hostname, host in hosts.items() if bool(host.get("packages"))
+    ]
     if docker_hosts:
         homepage_hosts = sorted(
             hostname
@@ -749,9 +790,7 @@ def _validate_app_volumes(value: Any, context: str) -> list[Any]:
             _reject_unknown_keys(item, ALLOWED_DOCKER_APP_VOLUME_KEYS, item_path)
             _require_keys(item, {"path"}, item_path)
             volume_spec = {
-                "path": _require_non_empty_string(
-                    item["path"], f"{item_path}.path"
-                ),
+                "path": _require_non_empty_string(item["path"], f"{item_path}.path"),
             }
             for key in ("owner", "group", "mode"):
                 if key in item:
@@ -774,7 +813,9 @@ def _validate_app_networks(value: Any, context: str) -> dict[str, Any]:
     validated: dict[str, Any] = {}
     for raw_name, raw_config in networks.items():
         if not isinstance(raw_name, str) or not raw_name.strip():
-            raise InfrastructureValidationError(f"{context} keys must be non-empty strings")
+            raise InfrastructureValidationError(
+                f"{context} keys must be non-empty strings"
+            )
         network_name = raw_name.strip()
         network_path = f"{context}.{network_name}"
         network_config = _expect_mapping(raw_config, network_path)
@@ -914,7 +955,9 @@ def _validate_package_metadata(
             f"{context}.source.type must be one of {', '.join(sorted(ALLOWED_DOCKER_APP_SOURCES))}"
         )
     if "repo_url" in source:
-        repo_url = _require_non_empty_string(source["repo_url"], f"{context}.source.repo_url")
+        repo_url = _require_non_empty_string(
+            source["repo_url"], f"{context}.source.repo_url"
+        )
         if not (
             repo_url.startswith("https://")
             or repo_url.startswith("ssh://")
@@ -934,19 +977,29 @@ def _validate_package_metadata(
             package_root,
             f"{context}.compose_template",
         )
-        _reject_source_conflicts(source, {"compose_path", "compose_url", "ref", "sha256"}, f"{context}.source")
+        _reject_source_conflicts(
+            source,
+            {"compose_path", "compose_url", "ref", "sha256"},
+            f"{context}.source",
+        )
     elif source_type == "git":
         _require_keys(source, {"ref", "repo_url"}, f"{context}.source")
-        source["ref"] = _require_non_empty_string(source["ref"], f"{context}.source.ref")
+        source["ref"] = _require_non_empty_string(
+            source["ref"], f"{context}.source.ref"
+        )
         if "compose_path" in source:
             _validate_relative_compose_path(
-                _require_non_empty_string(source["compose_path"], f"{context}.source.compose_path"),
+                _require_non_empty_string(
+                    source["compose_path"], f"{context}.source.compose_path"
+                ),
                 f"{context}.source.compose_path",
             )
         _reject_source_conflicts(source, {"compose_url", "sha256"}, f"{context}.source")
     elif source_type == "compose_url":
         _require_keys(source, {"compose_url", "sha256"}, f"{context}.source")
-        compose_url = _require_non_empty_string(source["compose_url"], f"{context}.source.compose_url")
+        compose_url = _require_non_empty_string(
+            source["compose_url"], f"{context}.source.compose_url"
+        )
         if not compose_url.startswith("https://"):
             raise InfrastructureValidationError(
                 f"{context}.source.compose_url must be a full HTTPS URL"
@@ -1038,7 +1091,9 @@ def _validate_package_metadata(
                     )
 
     if "secrets" in metadata:
-        metadata["secrets"] = _validate_string_list(metadata["secrets"], f"{context}.secrets")
+        metadata["secrets"] = _validate_string_list(
+            metadata["secrets"], f"{context}.secrets"
+        )
 
     if "persistence" in metadata:
         _validate_package_persistence(metadata["persistence"], f"{context}.persistence")
@@ -1071,7 +1126,9 @@ def _validate_package_persistence(value: Any, context: str) -> None:
         if "required" in spec:
             spec["required"] = _validate_bool(spec["required"], f"{item_path}.required")
         if "class" in spec:
-            spec["class"] = _require_non_empty_string(spec["class"], f"{item_path}.class")
+            spec["class"] = _require_non_empty_string(
+                spec["class"], f"{item_path}.class"
+            )
 
 
 def _validate_required_package_persistence(
@@ -1088,14 +1145,19 @@ def _validate_required_package_persistence(
 
     for package_ref in package_refs:
         package_name = str(package_ref["name"])
-        metadata = _load_package_metadata(package_dir(packages_dir, package_name) / "package.yml")
+        metadata = _load_package_metadata(
+            package_dir(packages_dir, package_name) / "package.yml"
+        )
         for index, persistence in enumerate(metadata.get("persistence", [])):
             if not isinstance(persistence, dict):
                 continue
             if not bool(persistence.get("required", False)):
                 continue
             path = str(persistence.get("path", "")).rstrip("/")
-            if any(path == mount_path or path.startswith(f"{mount_path}/") for mount_path in mount_paths):
+            if any(
+                path == mount_path or path.startswith(f"{mount_path}/")
+                for mount_path in mount_paths
+            ):
                 continue
             raise InfrastructureValidationError(
                 f"{host_path}.packages[{package_name}].persistence[{index}] requires '{path}' "
@@ -1119,7 +1181,9 @@ def _validate_forward_auth_gateway(
             package_name = str(package_ref.get("name", ""))
             if package_name == "oauth2-proxy":
                 oauth2_proxy_hosts.append(str(hostname))
-            metadata = _load_package_metadata(package_dir(packages_dir, package_name) / "package.yml")
+            metadata = _load_package_metadata(
+                package_dir(packages_dir, package_name) / "package.yml"
+            )
             sso = metadata.get("sso", {})
             if isinstance(sso, dict) and sso.get("mode") == "forward_auth":
                 forward_auth_refs.append(f"{hostname}/{package_name}")
@@ -1136,17 +1200,25 @@ def _validate_forward_auth_gateway(
         )
 
 
-def _validate_relative_package_path(value: str, package_root: Path, context: str) -> Path:
+def _validate_relative_package_path(
+    value: str, package_root: Path, context: str
+) -> Path:
     relative_path = Path(value)
     if relative_path.is_absolute() or any(part == ".." for part in relative_path.parts):
-        raise InfrastructureValidationError(f"{context} must stay within {package_root}")
+        raise InfrastructureValidationError(
+            f"{context} must stay within {package_root}"
+        )
     resolved = (package_root / relative_path).resolve()
     try:
         resolved.relative_to(package_root.resolve())
     except ValueError as exc:
-        raise InfrastructureValidationError(f"{context} must stay within {package_root}") from exc
+        raise InfrastructureValidationError(
+            f"{context} must stay within {package_root}"
+        ) from exc
     if not resolved.is_file():
-        raise InfrastructureValidationError(f"{context} references missing file '{value}'")
+        raise InfrastructureValidationError(
+            f"{context} references missing file '{value}'"
+        )
     return resolved
 
 

@@ -44,20 +44,20 @@
       {
         "group": "dev",
         "host": "gitea",
-        "lxc_path": "/data/git-mirror"
+        "lxc_path": "/data/gitea"
       }
     ],
-    "host_path": "/mnt/tank-nvme/git-mirror"
+    "host_path": "/mnt/tank-nvme/gitea"
   },
   {
     "consumers": [
       {
         "group": "dev",
         "host": "gitea",
-        "lxc_path": "/data/gitea"
+        "lxc_path": "/data/gitea-mirror"
       }
     ],
-    "host_path": "/mnt/tank-nvme/gitea"
+    "host_path": "/mnt/tank-nvme/gitea-mirror"
   },
   {
     "consumers": [

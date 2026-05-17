@@ -70,19 +70,23 @@
     force: true
   when: _app.source == "compose_url"
 
-- name: "Render compose template for {{ _app.name }}"
-  template:
-    src: "{{ _app.compose_template_src | default(_app.compose_template) }}"
-    dest: "{{ _docker_app_compose_file }}"
-    mode: "0600"
-  when: _app.source == "homelab_template"
-
 - name: "Set compose directory facts for {{ _app.name }}"
   set_fact:
     _docker_app_compose_dir: "{{ _docker_app_compose_file | dirname }}"
     _docker_app_compose_name: "{{ _docker_app_compose_file | basename }}"
     _docker_app_override_file: "{{ (_docker_app_compose_file | dirname) ~ '/compose.override.homelab.yml' }}"
     _docker_app_env_file: "{{ (_docker_app_compose_file | dirname) ~ '/.env' }}"
+
+- name: "Run package pre-deploy tasks for {{ _app.name }}"
+  include_tasks: "{{ _app.pre_deploy_tasks }}"
+  when: _app.pre_deploy_tasks is defined
+
+- name: "Render compose template for {{ _app.name }}"
+  template:
+    src: "{{ _app.compose_template_src | default(_app.compose_template) }}"
+    dest: "{{ _docker_app_compose_file }}"
+    mode: "0600"
+  when: _app.source == "homelab_template"
 
 - name: "Validate required package secrets for {{ _app.name }}"
   assert:
@@ -109,10 +113,6 @@
     dest: "{{ _docker_app_env_file }}"
     mode: "0600"
   no_log: true
-
-- name: "Run package pre-deploy tasks for {{ _app.name }}"
-  include_tasks: "{{ _app.pre_deploy_tasks }}"
-  when: _app.pre_deploy_tasks is defined
 
 - name: "Deploy override compose for {{ _app.name }}"
   template:

@@ -1,1 +1,2 @@
-vault_version: latest
+# renovate: datasource=docker depName=hashicorp/vault
+vault_version: "1.21.4"

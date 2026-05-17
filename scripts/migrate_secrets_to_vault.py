@@ -10,6 +10,7 @@ It never prints secret values. By default it is a dry run; pass --apply to
 write missing Vault entries. Existing differing Vault values are reported as
 drift and are not overwritten unless --force is also supplied.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,6 +26,7 @@ from typing import Any
 from urllib import error, request
 
 import yaml
+from vault_secret_map import load_fallback_secret_map
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ANSIBLE_DIR = REPO_ROOT / "ansible"
@@ -33,47 +35,10 @@ ANSIBLE_DIR = REPO_ROOT / "ansible"
 _SSL_CTX = ssl._create_unverified_context()
 
 # Mapping: fallback variable name -> Vault KV v2 logical path.
+# Canonical source is ansible/group_vars/all/vault_paths.yml.
 # For CLI usage these are addressed as homelab/<path>.
 # For HTTP API usage these are addressed as /v1/homelab/data/<path>.
-SECRET_MAP: dict[str, str] = {
-    "vault_public_domain": "bootstrap/public_domain",
-    "vault_cloudflare_api_token": "common/cloudflare_api_token",
-    "vault_samba_password": "apps/samba/password",
-    "vault_immich_db_password": "apps/immich/db_password",
-    "vault_immich_oidc_client_id": "apps/immich/oidc_client_id",
-    "vault_immich_oidc_client_secret": "apps/immich/oidc_client_secret",
-    "vault_gitea_db_password": "apps/gitea/db_password",
-    "vault_gitea_oidc_client_id": "apps/gitea/oidc_client_id",
-    "vault_gitea_oidc_client_secret": "apps/gitea/oidc_client_secret",
-    "vault_git_mirror_auth_secret": "apps/git-mirror",
-    "vault_vault_oidc_client_id": "apps/vault/oidc_client_id",
-    "vault_vault_oidc_client_secret": "apps/vault/oidc_client_secret",
-    "vault_sure_secret_key_base": "apps/sure/secret_key_base",
-    "vault_sure_postgres_password": "apps/sure/postgres_password",
-    "vault_sure_oidc_client_id": "apps/sure/oidc_client_id",
-    "vault_sure_oidc_client_secret": "apps/sure/oidc_client_secret",
-    "vault_proxmox_oidc_client_id": "apps/proxmox/oidc_client_id",
-    "vault_proxmox_oidc_client_secret": "apps/proxmox/oidc_client_secret",
-    "vault_opencloud_admin_password": "apps/opencloud/admin_password",
-    "vault_opencloud_oidc_client_id": "apps/opencloud/oidc_client_id",
-    "vault_opencloud_oidc_client_secret": "apps/opencloud/oidc_client_secret",
-    "vault_actual_budget_oidc_client_id": "apps/actual-budget/oidc_client_id",
-    "vault_actual_budget_oidc_client_secret": "apps/actual-budget/oidc_client_secret",
-    "vault_technitium_admin_password": "apps/technitium/admin_password",
-    "vault_pocket_id_encryption_key": "apps/pocket-id/encryption_key",
-    "vault_pocket_id_api_key": "apps/pocket-id/api_key",
-    "vault_homepage_proxmox_token": "apps/homepage/proxmox_token",
-    "vault_homepage_proxmox_secret": "apps/homepage/proxmox_secret",
-    "vault_oauth2_proxy_client_id": "apps/oauth2-proxy/client_id",
-    "vault_oauth2_proxy_client_secret": "apps/oauth2-proxy/client_secret",
-    "vault_oauth2_proxy_cookie_secret": "apps/oauth2-proxy/cookie_secret",
-    "vault_open_webui_db_password": "apps/open-webui/db_password",
-    "vault_openchamber_ui_password": "apps/openchamber/ui_password",
-    "vault_circles_local_api_keys": "apps/circles-proxy/local_api_keys",
-    "vault_circles_session_cookie": "apps/circles-proxy/session_cookie",
-    "vault_circles_refresh_cookie": "apps/circles-proxy/refresh_cookie",
-    "vault_tailscale_auth_key": "bootstrap/tailscale_auth_key",
-}
+SECRET_MAP: dict[str, str] = load_fallback_secret_map()
 
 
 def parse_args() -> argparse.Namespace:
@@ -138,7 +103,9 @@ def parse_args() -> argparse.Namespace:
 def load_ansible_vault(path: Path) -> dict[str, Any]:
     env = {
         **os.environ,
-        "ANSIBLE_LOCAL_TEMP": os.environ.get("ANSIBLE_LOCAL_TEMP", "/private/tmp/ansible-local"),
+        "ANSIBLE_LOCAL_TEMP": os.environ.get(
+            "ANSIBLE_LOCAL_TEMP", "/private/tmp/ansible-local"
+        ),
         "TMPDIR": os.environ.get("TMPDIR", "/private/tmp"),
     }
     result = subprocess.run(
@@ -167,7 +134,7 @@ def parse_tfvars(path: Path) -> dict[str, str]:
             continue
         key, _, rest = line.partition("=")
         value = rest.strip()
-        if value.startswith(("\"", "'")) and value.endswith(("\"", "'")):
+        if value.startswith(('"', "'")) and value.endswith(('"', "'")):
             value = value[1:-1]
         result[key.strip()] = value
     return result
@@ -202,7 +169,9 @@ def api_path(path: str) -> str:
     return f"data/{path}"
 
 
-def read_vault_direct(vault_addr: str, token: str, paths: list[str]) -> dict[str, dict[str, Any]]:
+def read_vault_direct(
+    vault_addr: str, token: str, paths: list[str]
+) -> dict[str, dict[str, Any]]:
     results: dict[str, dict[str, Any]] = {}
     for path in paths:
         req = request.Request(
@@ -240,7 +209,9 @@ def write_vault_direct(vault_addr: str, token: str, path: str, value: str) -> No
             response.read()
     except error.HTTPError as exc:
         body = exc.read().decode("utf-8")
-        raise RuntimeError(f"Vault write failed for homelab/{path}: HTTP {exc.code}: {body}") from exc
+        raise RuntimeError(
+            f"Vault write failed for homelab/{path}: HTTP {exc.code}: {body}"
+        ) from exc
 
 
 def remote_worker_script() -> str:
@@ -341,7 +312,11 @@ def run_remote(
         check=False,
     )
     if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or "remote Vault operation failed")
+        raise RuntimeError(
+            result.stderr.strip()
+            or result.stdout.strip()
+            or "remote Vault operation failed"
+        )
     return json.loads(result.stdout)
 
 
@@ -414,9 +389,13 @@ def main() -> int:
         token = str(vault_vars.get(args.vault_token_var, "")).strip()
         token_source = args.vault_token_var
     if not token or token == "ci-placeholder":
-        raise RuntimeError("VAULT_TOKEN is required, or a usable fallback token must exist")
+        raise RuntimeError(
+            "VAULT_TOKEN is required, or a usable fallback token must exist"
+        )
     if args.apply and token_source != "VAULT_TOKEN":
-        raise RuntimeError("Set VAULT_TOKEN explicitly for --apply so write authority is intentional")
+        raise RuntimeError(
+            "Set VAULT_TOKEN explicitly for --apply so write authority is intentional"
+        )
 
     migrated = 0
     skipped = 0
@@ -426,11 +405,21 @@ def main() -> int:
     if args.direct:
         vault_state = read_vault_direct(args.vault_addr, token, paths)
     else:
-        vault_state = read_vault_remote(args.vault_addr, token, paths, args.ssh_host, args.ssh_jump)
+        vault_state = read_vault_remote(
+            args.vault_addr, token, paths, args.ssh_host, args.ssh_jump
+        )
 
     plan: list[tuple[str, str, str]] = []
     for var_name, path in secret_map.items():
-        plan.append((var_name, path, plan_action(all_vars.get(var_name), vault_state.get(path, {}), args.force)))
+        plan.append(
+            (
+                var_name,
+                path,
+                plan_action(
+                    all_vars.get(var_name), vault_state.get(path, {}), args.force
+                ),
+            )
+        )
 
     print("\nPlan:")
     print_plan(plan)
@@ -448,7 +437,9 @@ def main() -> int:
     ]
 
     if not args.apply:
-        print("\nDry run only. Re-run with --apply to write create actions; add --force to overwrite drift.")
+        print(
+            "\nDry run only. Re-run with --apply to write create actions; add --force to overwrite drift."
+        )
         return 0
 
     if not write_items:
@@ -470,7 +461,9 @@ def main() -> int:
                 else:
                     raise
     else:
-        results = write_vault_remote(args.vault_addr, token, write_items, args.ssh_host, args.ssh_jump)
+        results = write_vault_remote(
+            args.vault_addr, token, write_items, args.ssh_host, args.ssh_jump
+        )
         failures = []
         for item in write_items:
             result = results.get(item["path"], {})
@@ -487,7 +480,11 @@ def main() -> int:
         if failures:
             raise RuntimeError("; ".join(failures))
 
-    skipped = summary.get("skip_source_missing", 0) + summary.get("unchanged", 0) + summary.get("drift", 0)
+    skipped = (
+        summary.get("skip_source_missing", 0)
+        + summary.get("unchanged", 0)
+        + summary.get("drift", 0)
+    )
     print(f"\nDone. Migrated: {migrated}, Skipped: {skipped}, Forbidden: {forbidden}")
     print("\nNext step: python3 scripts/check_vault_secrets.py")
     print("  1. Verify with: vault kv list homelab/data/apps")

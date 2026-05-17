@@ -47,6 +47,12 @@ in
     PasswordAuthentication = false;
     PermitRootLogin = "prohibit-password";
   };
+  # Persist host keys so SSH clients don't see changed fingerprints on rebuilds.
+  # If the VM is ever destroyed and recreated from template, back these up first.
+  services.openssh.hostKeys = [
+    { path = "/etc/ssh/ssh_host_ed25519_key"; type = "ed25519"; }
+    { path = "/etc/ssh/ssh_host_rsa_key"; type = "rsa"; bits = 4096; }
+  ];
 
   services.qemuGuest.enable = true;
   services.cloud-init.network.enable = true;

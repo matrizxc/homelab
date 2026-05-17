@@ -86,35 +86,6 @@
       }
     },
     {
-      "app": "git-mirror",
-      "compose_services": [
-        "git-mirror"
-      ],
-      "compose_template": "packages/apps/git-mirror/compose.yml.j2",
-      "host": "gitea",
-      "routes": [
-        {
-          "compose_service": "git-mirror",
-          "entrypoints": [
-            "websecure"
-          ],
-          "hostnames": [
-            "git-mirror.${PUBLIC_DOMAIN}",
-            "git-mirror.${INTERNAL_DOMAIN}"
-          ],
-          "published_port": 4321,
-          "router": "git-mirror",
-          "service": "git-mirror",
-          "service_port": 4321,
-          "tls": true
-        }
-      ],
-      "source": "homelab_template",
-      "sso": {
-        "mode": "none"
-      }
-    },
-    {
       "app": "gitea",
       "compose_services": [
         "db",
@@ -154,6 +125,35 @@
         },
         "mode": "native_oidc",
         "provider": "pocket-id"
+      }
+    },
+    {
+      "app": "gitea-mirror",
+      "compose_services": [
+        "gitea-mirror"
+      ],
+      "compose_template": "packages/apps/gitea-mirror/compose.yml.j2",
+      "host": "gitea",
+      "routes": [
+        {
+          "compose_service": "gitea-mirror",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "gitea-mirror.${PUBLIC_DOMAIN}",
+            "gitea-mirror.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 4321,
+          "router": "gitea-mirror",
+          "service": "gitea-mirror",
+          "service_port": 4321,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
       }
     },
     {

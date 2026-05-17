@@ -7,7 +7,6 @@ invalid specs with clear, actionable error messages.
 from __future__ import annotations
 
 import pytest
-
 from infrastructure_spec import (
     InfrastructureValidationError,
     validate_infrastructure_config,
@@ -136,9 +135,7 @@ class TestHostValidation:
 
     def test_accepts_valid_bridges(self, minimal_config):
         minimal_config["bridges"] = {"uplink": "vmbr0", "guest": "vmbr1"}
-        result = validate_infrastructure_config(
-            minimal_config, "spec.yml", SAMBA_ROLES
-        )
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
         assert result["bridges"] == {"uplink": "vmbr0", "guest": "vmbr1"}
 
     def test_rejects_unknown_bridges_key(self, minimal_config):
@@ -632,7 +629,10 @@ class TestPackageValidation:
             InfrastructureValidationError, match="references missing package 'missing'"
         ):
             validate_infrastructure_config(
-                minimal_config, "spec.yml", SAMBA_ROLES, packages_dir=tmp_path / "packages"
+                minimal_config,
+                "spec.yml",
+                SAMBA_ROLES,
+                packages_dir=tmp_path / "packages",
             )
 
     def test_rejects_duplicate_packages(self, minimal_config, tmp_path):
@@ -825,7 +825,9 @@ sso:
 
         assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
-    def test_rejects_package_networks_without_discovery_service(self, minimal_config, tmp_path):
+    def test_rejects_package_networks_without_discovery_service(
+        self, minimal_config, tmp_path
+    ):
         packages_dir = tmp_path / "packages"
         _write_package(
             packages_dir,
@@ -943,7 +945,9 @@ persistence:
         )
         assert result["hosts"]["testhost"]["packages"][0]["name"] == "app"
 
-    def test_rejects_package_hosts_without_homepage_host(self, minimal_config, tmp_path):
+    def test_rejects_package_hosts_without_homepage_host(
+        self, minimal_config, tmp_path
+    ):
         packages_dir = tmp_path / "packages"
         _write_package(packages_dir)
         minimal_config["hosts"]["testhost"]["packages"] = [{"name": "app"}]
@@ -1025,6 +1029,27 @@ class TestGuestTypeValidation:
         result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
         assert result["hosts"]["testhost"]["cpu_type"] == "host"
 
+    def test_accepts_vm_runtime_fields_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["started"] = True
+        host["floating_ram"] = 4096
+        host["bios"] = "ovmf"
+        host["machine"] = "q35"
+        host["disk_interface"] = "virtio0"
+        host["cloud_init_datastore"] = "tank-fast"
+        result = validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+        validated_host = result["hosts"]["testhost"]
+        assert validated_host["started"] is True
+        assert validated_host["floating_ram"] == 4096
+        assert validated_host["bios"] == "ovmf"
+        assert validated_host["machine"] == "q35"
+        assert validated_host["disk_interface"] == "virtio0"
+        assert validated_host["cloud_init_datastore"] == "tank-fast"
+
     def test_rejects_cloud_init_user_on_lxc(self, minimal_config):
         minimal_config["hosts"]["testhost"]["cloud_init_user"] = "coder"
         with pytest.raises(
@@ -1038,6 +1063,27 @@ class TestGuestTypeValidation:
         with pytest.raises(
             InfrastructureValidationError,
             match="cpu_type is only valid for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_started_on_lxc(self, minimal_config):
+        minimal_config["hosts"]["testhost"]["started"] = True
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="started is only valid for VM hosts",
+        ):
+            validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
+
+    def test_rejects_non_bool_started_on_vm(self, minimal_config):
+        host = minimal_config["hosts"]["testhost"]
+        host["guest_type"] = "vm"
+        host["template_vmid"] = 9000
+        host["ansible_common"] = False
+        host["ansible_roles"] = []
+        host["started"] = "yes"
+        with pytest.raises(
+            InfrastructureValidationError,
+            match="started.*true or false",
         ):
             validate_infrastructure_config(minimal_config, "spec.yml", SAMBA_ROLES)
 
@@ -1253,7 +1299,9 @@ class TestRoleValidation:
 
     def test_accepts_string_role_reference_and_normalizes_to_list(self, minimal_config):
         minimal_config["hosts"]["testhost"]["ansible_roles"] = " homepage "
-        result = validate_infrastructure_config(minimal_config, "spec.yml", {"homepage"})
+        result = validate_infrastructure_config(
+            minimal_config, "spec.yml", {"homepage"}
+        )
         assert result["hosts"]["testhost"]["ansible_roles"] == ["homepage"]
 
     def test_rejects_duplicate_roles(self, minimal_config):

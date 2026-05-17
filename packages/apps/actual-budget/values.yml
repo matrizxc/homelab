@@ -1,1 +1,2 @@
-actual_budget_version: "latest-alpine"
+# renovate: datasource=docker depName=actualbudget/actual-server
+actual_budget_version: "25.3.1-alpine"
