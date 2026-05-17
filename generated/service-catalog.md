@@ -4,13 +4,14 @@
 
 | Host | Service | Protocol | Port | Route | URLs |
 |---|---|---|---|---|---|
-| garage | admin | http | 3902 | direct | http://garage.internal:3902 |
+| garage | admin | http | 3902 | proxied | https://garage-admin.<public-domain-from-vault> |
 | garage | rpc | http | 3901 | direct | http://garage.internal:3901 |
-| garage | s3 | http | 3900 | direct | http://garage.internal:3900 |
-| garage | web | http | 3903 | direct | http://garage.internal:3903 |
+| garage | s3 | http | 3900 | proxied | https://garage-s3.<public-domain-from-vault> |
+| garage | web | http | 3903 | proxied | https://garage.<public-domain-from-vault> |
 | gitea | git-mirror | http | 4321 | proxied | https://git-mirror.<public-domain-from-vault> |
 | infra | dns | dns | 53 | direct | infra.internal:53/udp<br>infra.internal:53/tcp |
 | nixos | openchamber | http | 3000 | proxied | https://openchamber.<public-domain-from-vault> |
+| nixos | windsurf-api | http | 3003 | proxied | https://windsurf.<public-domain-from-vault> |
 | pve | proxmox-ui | https | 8006 | proxied | https://pve.<public-domain-from-vault> |
 | samba | smb | smb | 445 | direct | smb://samba.internal |
 | ai | bifrost | http | 8080 | package | https://ai.<public-domain-from-vault> |

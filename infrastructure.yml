@@ -112,6 +112,14 @@ hosts:
         proxy_hostname: openchamber
         tls: dns
         sso: true
+      windsurf-api:
+        port: 3003
+        proto: http
+        description: Windsurf API proxy dashboard
+        proxy: true
+        proxy_hostname: windsurf
+        tls: dns
+        sso: true
 
   samba:
     ip: 192.168.1.110
@@ -302,6 +310,10 @@ hosts:
         proto: http
         description: Garage S3 API
         icon: garage.png
+        proxy: true
+        proxy_hostname: garage-s3
+        tls: dns
+        sso: true
       rpc:
         port: 3901
         proto: http
@@ -310,10 +322,19 @@ hosts:
         port: 3903
         proto: http
         description: Garage S3 Website
+        icon: garage.png
+        proxy: true
+        proxy_hostname: garage
+        tls: dns
+        sso: true
       admin:
         port: 3902
         proto: http
         description: Garage Admin API
+        proxy: true
+        proxy_hostname: garage-admin
+        tls: dns
+        sso: true
 
   # Infrastructure control-plane host.
   # The dedicated roles (technitium, homepage, traefik) generate config files

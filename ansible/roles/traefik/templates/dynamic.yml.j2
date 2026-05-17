@@ -177,6 +177,26 @@ http:
 {% endif %}
 {% endif %}
 {% endfor %}
+    # Traefik dashboard — exposed via SSO-protected route
+    traefik-dashboard:
+      rule: "{{ host_rule(['traefik.' ~ public_domain]) }}"
+      entryPoints:
+        - websecure
+      service: api@internal
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+      tls:
+        certResolver: cloudflare
+    traefik-dashboard-internal:
+      rule: '{{ host_regexp_rule(['traefik.' ~ infrastructure_config.domain]) }}'
+      entryPoints:
+        - websecure
+      service: api@internal
+      middlewares:
+        - pocket-id-forward-auth-errors
+        - pocket-id-forward-auth
+      tls: {}
   services:
 {% for hostname, host in infrastructure_config.hosts.items() %}
 {% for service_name, service in (host.services | default({})).items() %}

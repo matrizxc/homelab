@@ -188,6 +188,12 @@
         "name": "openchamber",
         "port": 3000,
         "proto": "http"
+      },
+      {
+        "description": "Windsurf API proxy dashboard",
+        "name": "windsurf-api",
+        "port": 3003,
+        "proto": "http"
       }
     ],
     "vmid": 130

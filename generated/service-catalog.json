@@ -5,12 +5,12 @@
     "host": "garage",
     "port": 3902,
     "proto": "http",
-    "proxy": false,
-    "proxy_hostname": "garage",
+    "proxy": true,
+    "proxy_hostname": "garage-admin",
     "service": "admin",
-    "tls": null,
+    "tls": "dns",
     "urls": [
-      "http://garage.internal:3902"
+      "https://garage-admin.<public-domain-from-vault>"
     ]
   },
   {
@@ -33,12 +33,12 @@
     "host": "garage",
     "port": 3900,
     "proto": "http",
-    "proxy": false,
-    "proxy_hostname": "garage",
+    "proxy": true,
+    "proxy_hostname": "garage-s3",
     "service": "s3",
-    "tls": null,
+    "tls": "dns",
     "urls": [
-      "http://garage.internal:3900"
+      "https://garage-s3.<public-domain-from-vault>"
     ]
   },
   {
@@ -47,12 +47,12 @@
     "host": "garage",
     "port": 3903,
     "proto": "http",
-    "proxy": false,
+    "proxy": true,
     "proxy_hostname": "garage",
     "service": "web",
-    "tls": null,
+    "tls": "dns",
     "urls": [
-      "http://garage.internal:3903"
+      "https://garage.<public-domain-from-vault>"
     ]
   },
   {
@@ -96,6 +96,20 @@
     "tls": "dns",
     "urls": [
       "https://openchamber.<public-domain-from-vault>"
+    ]
+  },
+  {
+    "description": "Windsurf API proxy dashboard",
+    "group": "dev",
+    "host": "nixos",
+    "port": 3003,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "windsurf",
+    "service": "windsurf-api",
+    "tls": "dns",
+    "urls": [
+      "https://windsurf.<public-domain-from-vault>"
     ]
   },
   {

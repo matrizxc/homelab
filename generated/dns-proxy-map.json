@@ -10,8 +10,8 @@
     "kind": "host",
     "record": "garage.internal",
     "source_host": "garage",
-    "target_ip": "192.168.2.113",
-    "via_proxy": false
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
   },
   {
     "kind": "host",
@@ -86,6 +86,22 @@
   },
   {
     "kind": "alias",
+    "record": "garage-admin.internal",
+    "service": "admin",
+    "source_host": "garage",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "garage-s3.internal",
+    "service": "s3",
+    "source_host": "garage",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
     "record": "git-mirror.internal",
     "service": "git-mirror",
     "source_host": "gitea",
@@ -152,6 +168,14 @@
     "kind": "alias",
     "record": "openchamber.internal",
     "service": "openchamber",
+    "source_host": "nixos",
+    "target_ip": "192.168.1.120",
+    "via_proxy": true
+  },
+  {
+    "kind": "alias",
+    "record": "windsurf.internal",
+    "service": "windsurf-api",
     "source_host": "nixos",
     "target_ip": "192.168.1.120",
     "via_proxy": true
