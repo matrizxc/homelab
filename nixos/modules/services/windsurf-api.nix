@@ -10,6 +10,12 @@ in
 # without a full nixos-rebuild. Secrets are loaded from EnvironmentFile
 # and must never be added to this Nix expression (the Nix store is
 # world-readable).
+#
+# To populate /etc/windsurf-api.env from Vault, run on the NixOS host:
+#   ~/projs/homelab/scripts/setup_windsurf_api_env.sh
+# This requires a valid VAULT_TOKEN with read access to:
+#   homelab/data/apps/windsurf-api/dashboard_password
+#   homelab/data/apps/windsurf-api/api_key
 svc.mkCoderService {
   name = "windsurf-api";
   description = "WindsurfAPI local proxy";

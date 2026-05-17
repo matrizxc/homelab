@@ -2,7 +2,7 @@
 title: Vault Secrets Management
 type: feature
 status: active
-updated_at: "2026-05-16"
+updated_at: "2026-05-17"
 page_id: feature-vault-secrets-management
 source_paths:
   - packages/vault/package.yml
@@ -14,6 +14,7 @@ source_paths:
   - scripts/setup_vault_bootstrap.py
   - scripts/migrate_secrets_to_vault.py
   - scripts/check_vault_secrets.py
+  - scripts/setup_windsurf_api_env.sh
   - ansible/plugins/lookup/homelab_vault.py
   - ansible/group_vars/all/vars.yml
   - ansible/group_vars/all/vault_paths.yml
@@ -90,6 +91,108 @@ The migration script reports actions rather than raw values:
 - `drift` — source and Vault differ; no write unless `--force` is used
 - `overwrite` — `--force` is set and `--apply` will replace the Vault value
 - `skip_source_missing` — local source has no usable value, so migration cannot write it
+
+## Remote OIDC Login
+
+`vault login -method=oidc` defaults to a browser-launched flow with a `localhost:8250` callback. This fails when the Vault CLI runs on a remote host (e.g., the NixOS VM) and the browser is on your local workstation.
+
+### Fix: bind the callback listener to the host IP
+
+On the remote host:
+
+```bash
+vault login -method=oidc \
+  listenaddress=0.0.0.0 \
+  callbackhost=192.168.2.130 \
+  skip_browser=true
+```
+
+Then open the printed URL on your local browser. The Pocket ID redirect will hit `http://192.168.2.130:8250/oidc/callback`, which reaches the Vault CLI listener.
+
+### Prerequisites
+
+1. **Firewall**: port 8250 must be reachable from your workstation.
+2. **OIDC role whitelist**: the Vault OIDC role (`auth/oidc/role/homelab`) must list `http://192.168.2.130:8250/oidc/callback` in `allowed_redirect_uris`. If it does not, the Vault server rejects the authorization code exchange.
+
+   Update the role with the root token (from `/opt/vault/bootstrap/root-token.recovery` on `infra`):
+   ```bash
+   vault write auth/oidc/role/homelab \
+     bound_audiences="<client-id>" \
+     allowed_redirect_uris="https://vault.1110836.xyz/ui/vault/auth/oidc/oidc/callback" \
+     allowed_redirect_uris="http://localhost:8250/oidc/callback" \
+     allowed_redirect_uris="http://127.0.0.1:8250/oidc/callback" \
+     allowed_redirect_uris="http://192.168.2.130:8250/oidc/callback" \
+     user_claim=sub \
+     token_policies="default,homelab-operator" \
+     ttl=1h
+   ```
+
+### Alternative: Web UI copy-token
+
+If updating `allowed_redirect_uris` is inconvenient, log in via the Vault Web UI (`https://vault.1110836.xyz`), click your username → **Copy token**, and paste it into the remote CLI:
+
+```bash
+vault login
+# paste token
+```
+
+## KV v2 Path Syntax
+
+The Vault CLI `kv` command uses a **logical path** that omits the KV v2 `data/` prefix. The CLI translates it automatically.
+
+| What you type | API path used | Policy path checked |
+|---|---|---|
+| `vault kv get homelab/apps/foo` | `homelab/data/apps/foo` | `homelab/data/apps/foo` |
+| `vault kv put homelab/apps/foo` | `homelab/data/apps/foo` | `homelab/data/apps/foo` |
+
+**Common mistake:**
+```bash
+# WRONG — double /data/ prefix
+vault kv put homelab/data/apps/foo bar=baz
+# Actually writes to homelab/data/data/apps/foo (policy mismatch → 403)
+```
+
+```bash
+# CORRECT — logical path
+vault kv put homelab/apps/foo bar=baz
+# Writes to homelab/data/apps/foo
+```
+
+## Policy Boundaries
+
+The `homelab-operator` policy (granted to OIDC-authenticated humans) covers:
+
+- `read` / `list` on all `homelab/data/*` and `homelab/metadata/*`
+- `create` / `update` / `read` / `list` on `homelab/data/apps/*`
+
+It does **NOT** cover:
+- `auth/oidc/role/*` — Vault auth method configuration (requires root or a custom policy)
+- `sys/*` — mount tuning, seal status, policy management
+- `homelab/data/bootstrap/*` — write access is denied; read-only for safety
+
+If you need to modify the OIDC role, manage policies, or seal Vault, use the **root token** from `/opt/vault/bootstrap/root-token.recovery` on `infra`.
+
+## Windsurf API Secrets
+
+The NixOS `windsurf-api` service reads `DASHBOARD_PASSWORD` and `API_KEY` from `/etc/windsurf-api.env`. The env file is **never committed** and must be mode `600`.
+
+A helper script fetches from Vault and populates the file on the NixOS host:
+
+```bash
+# Run on the NixOS host
+~/projs/homelab/scripts/setup_windsurf_api_env.sh
+```
+
+Prerequisites:
+- `vault-bin` is installed and `VAULT_ADDR` is set.
+- The host has a valid Vault token (e.g., via `vault login`).
+- Vault paths `homelab/data/apps/windsurf-api/dashboard_password` and `homelab/data/apps/windsurf-api/api_key` exist.
+
+Path mappings are declared in `ansible/group_vars/all/vault_paths.yml`:
+```yaml
+windsurf_api_dashboard_password: "data/apps/windsurf-api/dashboard_password"
+windsurf_api_key: "data/apps/windsurf-api/api_key"
+```
 
 ## Source References
 

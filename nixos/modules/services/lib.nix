@@ -16,6 +16,11 @@ rec {
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
 
+        # Don't stop the service during nixos-rebuild switch; let it keep
+        # running and get a graceful restart afterward. Prevents the service
+        # from being left down if systemd treats the stop as a failure.
+        stopIfChanged = false;
+
         inherit path;
 
         serviceConfig = {
@@ -25,6 +30,9 @@ rec {
           Restart = "always";
           RestartSec = "5s";
           TimeoutStopSec = "40s";
+          # SIGTERM (exit code 143) is a clean graceful shutdown for these
+          # services; don't mark it as a failure in systemd.
+          SuccessExitStatus = "143";
         } // serviceConfig;
       };
     };

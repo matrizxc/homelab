@@ -65,6 +65,10 @@ vault_secret_paths:
   # Open WebUI
   open_webui_db_password: "data/apps/open-webui/db_password"
 
+  # Windsurf API
+  windsurf_api_dashboard_password: "data/apps/windsurf-api/dashboard_password"
+  windsurf_api_key: "data/apps/windsurf-api/api_key"
+
   # OpenChamber
   openchamber_ui_password: "data/apps/openchamber/ui_password"
 

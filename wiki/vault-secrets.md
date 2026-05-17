@@ -1,6 +1,6 @@
 # Vault Secrets Operations
 
-*Last updated: 2026-05-16*
+*Last updated: 2026-05-17*
 
 HashiCorp Vault is the primary runtime secret store for the homelab. It runs on `infra` at `http://192.168.1.120:8200` and stores application/bootstrap secrets in KV v2 under the `homelab/` mount.
 
@@ -137,6 +137,15 @@ The missing configured path was:
 
 OpenChamber is already edge-protected by Pocket ID forward-auth, but the service still reads `UI_PASSWORD` from Vault for direct/local access and defense in depth.
 
+### 2026-05-17 update
+
+Windsurf API secrets were rotated and written to Vault:
+
+- `homelab/data/apps/windsurf-api/dashboard_password`
+- `homelab/data/apps/windsurf-api/api_key`
+
+These were previously hardcoded in `nixos/modules/services/windsurf-api.nix` (removed in commit `91eec0e`) and are now managed via `scripts/setup_windsurf_api_env.sh`, which fetches from Vault and writes `/etc/windsurf-api.env` on the NixOS host. The `vault_paths.yml` mapping was added as `windsurf_api_dashboard_password` and `windsurf_api_key`.
+
 Write the missing app secret with an operator/root token:
 
 ```bash
@@ -147,6 +156,95 @@ VAULT_ADDR="http://192.168.1.120:8200" VAULT_TOKEN="<operator-or-root-token>" \
 Optional Circles Proxy `verify_url` and `refresh_url` overrides can still be stored in Vault if needed, but they are no longer treated as required deployment secrets by the package contract or audit scripts.
 
 Re-run `scripts/check_vault_secrets.py` after every write or rotation.
+
+## Remote OIDC Login
+
+`vault login -method=oidc` defaults to a browser-launched flow with a `localhost:8250` callback. This fails when the Vault CLI runs on a remote host (e.g., the NixOS VM) and the browser is on your local workstation.
+
+### Fix: bind the callback listener to the host IP
+
+On the remote host:
+
+```bash
+vault login -method=oidc \
+  listenaddress=0.0.0.0 \
+  callbackhost=192.168.2.130 \
+  skip_browser=true
+```
+
+Then open the printed URL on your local browser. The Pocket ID redirect will hit `http://192.168.2.130:8250/oidc/callback`, which reaches the Vault CLI listener.
+
+### Prerequisites
+
+1. **Firewall**: port 8250 must be reachable from your workstation.
+2. **OIDC role whitelist**: the Vault OIDC role (`auth/oidc/role/homelab`) must list `http://192.168.2.130:8250/oidc/callback` in `allowed_redirect_uris`. If it does not, the Vault server rejects the authorization code exchange and the CLI prints:
+   ```
+   Error authenticating: Unable to authorize role "" with redirect uri "http://192.168.2.130:8250/oidc/callback"
+   ```
+
+   Update the role with the root token (from `/opt/vault/bootstrap/root-token.recovery` on `infra`):
+   ```bash
+   vault write auth/oidc/role/homelab \
+     bound_audiences="<client-id>" \
+     allowed_redirect_uris="https://vault.1110836.xyz/ui/vault/auth/oidc/oidc/callback" \
+     allowed_redirect_uris="http://localhost:8250/oidc/callback" \
+     allowed_redirect_uris="http://127.0.0.1:8250/oidc/callback" \
+     allowed_redirect_uris="http://192.168.2.130:8250/oidc/callback" \
+     user_claim=sub \
+     token_policies="default,homelab-operator" \
+     ttl=1h
+   ```
+
+### Alternative: Web UI copy-token
+
+If updating `allowed_redirect_uris` is inconvenient, log in via the Vault Web UI (`https://vault.1110836.xyz`), click your username → **Copy token**, and paste it into the remote CLI:
+
+```bash
+vault login
+# paste token
+```
+
+## KV v2 Path Syntax
+
+The Vault CLI `kv` command uses a **logical path** that omits the KV v2 `data/` prefix. The CLI translates it automatically.
+
+| What you type | API path used | Policy path checked |
+|---|---|---|
+| `vault kv get homelab/apps/foo` | `homelab/data/apps/foo` | `homelab/data/apps/foo` |
+| `vault kv put homelab/apps/foo` | `homelab/data/apps/foo` | `homelab/data/apps/foo` |
+
+**Common mistake:**
+```bash
+# WRONG — double /data/ prefix
+vault kv put homelab/data/apps/foo bar=baz
+# Actually writes to homelab/data/data/apps/foo (policy mismatch → 403)
+```
+
+```bash
+# CORRECT — logical path
+vault kv put homelab/apps/foo bar=baz
+# Writes to homelab/data/apps/foo
+```
+
+The `ansible/group_vars/all/vault_paths.yml` entries list the **logical path** (without `data/`). For example:
+```yaml
+windsurf_api_dashboard_password: "data/apps/windsurf-api/dashboard_password"
+```
+This resolves to `homelab/data/apps/windsurf-api/dashboard_password` at the API level.
+
+## Policy Boundaries
+
+The `homelab-operator` policy (granted to OIDC-authenticated humans) covers:
+
+- `read` / `list` on all `homelab/data/*` and `homelab/metadata/*`
+- `create` / `update` / `read` / `list` on `homelab/data/apps/*`
+
+It does **NOT** cover:
+- `auth/oidc/role/*` — Vault auth method configuration (requires root or a custom policy)
+- `sys/*` — mount tuning, seal status, policy management
+- `homelab/data/bootstrap/*` — write access is denied; read-only for safety
+
+If you need to modify the OIDC role, manage policies, or seal Vault, use the **root token** from `/opt/vault/bootstrap/root-token.recovery` on `infra`.
 
 ## Local Secret Files
 

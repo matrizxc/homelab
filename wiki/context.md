@@ -1,6 +1,6 @@
 # Homelab Master Context
 
-*Last updated: 2026-05-16*
+*Last updated: 2026-05-17*
 
 ## Current State
 
@@ -113,6 +113,7 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - **Ansible Vault**: retained as encrypted bootstrap/DR storage for scoped Vault tokens and legacy fallback secrets.
 - **Vault password file**: `ansible/.vault_password` (gitignored, configured in `ansible.cfg`)
 - **Fully automated redeploy**: `tofu apply` → `ansible-playbook site.yml` — no manual SSH key cleanup, no manual package installs
+- **NixOS secrets**: `nixos/modules/services/windsurf-api.nix` loads `DASHBOARD_PASSWORD` and `API_KEY` from `/etc/windsurf-api.env` (mode `600`, never in the Nix store). A helper script `scripts/setup_windsurf_api_env.sh` fetches these from Vault and writes the env file on the NixOS host. The `coder` user retains `initialPassword = "nixos"` for console access; SSH uses key-only auth (`PasswordAuthentication = false`).
 - **infrastructure.yml**: Declarative spec for hosts/IPs/ports/services, Homepage bookmarks, and per-host Ansible role mapping. All downstream configuration (DNS records, dashboard tiles, dashboard bookmarks, proxy routes, ZFS datasets, snapshot targets, Docker ports, mount paths, Docker Compose deployments) is generated from it. Changing a port, hostname, or mount path in the spec propagates everywhere on the next `ansible-playbook` run — no manual updates in multiple files.
 
 ### Deployed (as of 2026-04-06)
@@ -132,6 +133,8 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - ✅ NixOS dnsmasq forwards `*.1110836.xyz` to Technitium for split-horizon DNS
 - ✅ Let's Encrypt wildcard cert for `*.1110836.xyz` via Cloudflare DNS-01
 - ✅ Android Private DNS remote access works via AdGuard DNS cloud wildcard rewrite -> `192.168.1.120` -> Tailscale subnet route -> Traefik ingress
+- ✅ NixOS `coder` user `initialPassword` restored after accidental removal
+- ✅ Windsurf API secrets rotated and managed via Vault + `/etc/windsurf-api.env`
 
 ### Pending
 
@@ -139,5 +142,6 @@ All services fully deployed via OpenTofu + Ansible (IaC). Debian 13 (Trixie) for
 - HDD evaluation: Toshiba MG08ACA14TE 14TB (~S$360) vs WD Ultrastar HC530 14TB (~S$480)
 - Immich external library: create library in Immich UI pointing at `/usr/src/app/external` after deploy
 - Syncthing setup for phone camera roll → `tank-nvme/media`
+- Vault OIDC: add `http://192.168.2.130:8250/oidc/callback` to `auth/oidc/role/homelab` `allowed_redirect_uris` so `vault login -method=oidc` works natively from the NixOS host (requires root token)
 
 See also: `android-private-dns-tailscale.md`, `hardware.md`, `storage.md`, `services.md`, `README.md`, `vault-secrets.md`
