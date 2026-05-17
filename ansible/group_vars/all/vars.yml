@@ -23,7 +23,7 @@ gitea_oidc_client_id: "{{ lookup('homelab_vault', vault_secret_paths.gitea_oidc_
 
 gitea_oidc_client_secret: "{{ lookup('homelab_vault', vault_secret_paths.gitea_oidc_client_secret, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_gitea_oidc_client_secret | default('')) }}"
 
-gitea_mirror_auth_secret: "{{ lookup('homelab_vault', vault_secret_paths.gitea_mirror_auth_secret, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_gitea_mirror_auth_secret | default('')) }}"
+git_mirror_auth_secret: "{{ lookup('homelab_vault', vault_secret_paths.git_mirror_auth_secret, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_git_mirror_auth_secret | default('')) }}"
 
 vault_oidc_client_id: "{{ lookup('homelab_vault', vault_secret_paths.vault_oidc_client_id, token=vault_ansible_token | default(''), url=vault_addr | default(''), fallback=vault_vault_oidc_client_id | default('')) }}"
 

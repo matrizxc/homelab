@@ -7,7 +7,7 @@ import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / "packages" / "pocket-id" / "files" / "setup-pocket-id-clients.py"
+SCRIPT_PATH = REPO_ROOT / "packages" / "platform" / "pocket-id" / "files" / "setup-pocket-id-clients.py"
 
 
 def load_setup_module():

@@ -255,7 +255,7 @@ def test_route_alias_records_only_generates_internal_aliases():
               "host": "infra",
               "app": "homepage",
               "source": "homelab_template",
-              "compose_template": "packages/homepage/compose.yml.j2",
+              "compose_template": "packages/platform/homepage/compose.yml.j2",
               "compose_services": ["homepage"],
               "routes": [
                 {

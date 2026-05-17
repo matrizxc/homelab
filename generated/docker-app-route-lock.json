@@ -5,7 +5,7 @@
       "compose_services": [
         "actual-budget"
       ],
-      "compose_template": "packages/actual-budget/compose.yml.j2",
+      "compose_template": "packages/apps/actual-budget/compose.yml.j2",
       "host": "actual-budget",
       "routes": [
         {
@@ -45,7 +45,7 @@
       "compose_services": [
         "bifrost"
       ],
-      "compose_template": "packages/bifrost/compose.yml.j2",
+      "compose_template": "packages/apps/bifrost/compose.yml.j2",
       "host": "ai",
       "routes": [
         {
@@ -90,7 +90,7 @@
         "open-webui",
         "postgres"
       ],
-      "compose_template": "packages/open-webui/compose.yml.j2",
+      "compose_template": "packages/apps/open-webui/compose.yml.j2",
       "host": "ai",
       "routes": [
         {
@@ -126,13 +126,42 @@
       }
     },
     {
+      "app": "git-mirror",
+      "compose_services": [
+        "git-mirror"
+      ],
+      "compose_template": "packages/apps/git-mirror/compose.yml.j2",
+      "host": "gitea",
+      "routes": [
+        {
+          "compose_service": "git-mirror",
+          "entrypoints": [
+            "websecure"
+          ],
+          "hostnames": [
+            "git-mirror.${PUBLIC_DOMAIN}",
+            "git-mirror.${INTERNAL_DOMAIN}"
+          ],
+          "published_port": 4321,
+          "router": "git-mirror",
+          "service": "git-mirror",
+          "service_port": 4321,
+          "tls": true
+        }
+      ],
+      "source": "homelab_template",
+      "sso": {
+        "mode": "none"
+      }
+    },
+    {
       "app": "gitea",
       "compose_services": [
         "db",
         "gitea",
         "gitea-init"
       ],
-      "compose_template": "packages/gitea/compose.yml.j2",
+      "compose_template": "packages/apps/gitea/compose.yml.j2",
       "host": "gitea",
       "routes": [
         {
@@ -168,35 +197,6 @@
       }
     },
     {
-      "app": "gitea-mirror",
-      "compose_services": [
-        "gitea-mirror"
-      ],
-      "compose_template": "packages/gitea-mirror/compose.yml.j2",
-      "host": "gitea",
-      "routes": [
-        {
-          "compose_service": "gitea-mirror",
-          "entrypoints": [
-            "websecure"
-          ],
-          "hostnames": [
-            "git-mirror.${PUBLIC_DOMAIN}",
-            "git-mirror.${INTERNAL_DOMAIN}"
-          ],
-          "published_port": 4321,
-          "router": "gitea-mirror",
-          "service": "gitea-mirror",
-          "service_port": 4321,
-          "tls": true
-        }
-      ],
-      "source": "homelab_template",
-      "sso": {
-        "mode": "none"
-      }
-    },
-    {
       "app": "immich",
       "compose_services": [
         "database",
@@ -204,7 +204,7 @@
         "immich-server",
         "redis"
       ],
-      "compose_template": "packages/immich/compose.yml.j2",
+      "compose_template": "packages/apps/immich/compose.yml.j2",
       "host": "immich",
       "routes": [
         {
@@ -244,7 +244,7 @@
       "compose_services": [
         "homepage"
       ],
-      "compose_template": "packages/homepage/compose.yml.j2",
+      "compose_template": "packages/platform/homepage/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -274,7 +274,7 @@
       "compose_services": [
         "oauth2-proxy"
       ],
-      "compose_template": "packages/oauth2-proxy/compose.yml.j2",
+      "compose_template": "packages/platform/oauth2-proxy/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -314,7 +314,7 @@
       "compose_services": [
         "pocket-id"
       ],
-      "compose_template": "packages/pocket-id/compose.yml.j2",
+      "compose_template": "packages/platform/pocket-id/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -343,7 +343,7 @@
       "compose_services": [
         "dns-server"
       ],
-      "compose_template": "packages/technitium/compose.yml.j2",
+      "compose_template": "packages/platform/technitium/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -373,7 +373,7 @@
       "compose_services": [
         "traefik"
       ],
-      "compose_template": "packages/traefik/compose.yml.j2",
+      "compose_template": "packages/platform/traefik/compose.yml.j2",
       "host": "infra",
       "routes": [],
       "source": "homelab_template",
@@ -386,7 +386,7 @@
       "compose_services": [
         "vault"
       ],
-      "compose_template": "packages/vault/compose.yml.j2",
+      "compose_template": "packages/platform/vault/compose.yml.j2",
       "host": "infra",
       "routes": [
         {
@@ -426,7 +426,7 @@
       "compose_services": [
         "opencloud"
       ],
-      "compose_template": "packages/opencloud/compose.yml.j2",
+      "compose_template": "packages/apps/opencloud/compose.yml.j2",
       "host": "opencloud",
       "routes": [
         {
@@ -469,7 +469,7 @@
         "web",
         "worker"
       ],
-      "compose_template": "packages/sure/compose.yml.j2",
+      "compose_template": "packages/apps/sure/compose.yml.j2",
       "host": "sure",
       "routes": [
         {

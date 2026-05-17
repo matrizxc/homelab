@@ -188,7 +188,7 @@ hosts:
     cores: 4
     disk: 16
     privileged: true
-    ansible_roles: [immich]
+    ansible_roles: []
     mounts:
       - host: /mnt/tank-nvme/immich
         lxc: /data/immich
@@ -216,17 +216,17 @@ hosts:
     mounts:
       - host: /mnt/tank-nvme/gitea
         lxc: /data/gitea
-      - host: /mnt/tank-nvme/gitea-mirror
-        lxc: /data/gitea-mirror
+      - host: /mnt/tank-nvme/git-mirror
+        lxc: /data/git-mirror
     tags: [apps, git, gitea]
     packages:
       - name: gitea
-      - name: gitea-mirror
+      - name: git-mirror
     services:
-      gitea-mirror:
+      git-mirror:
         port: 4321
         proto: http
-        description: Gitea Mirror — GitHub to Gitea sync
+        description: Git Mirror — GitHub to Gitea sync
         icon: gitea.png
         proxy: true
         proxy_hostname: git-mirror
@@ -349,6 +349,10 @@ hosts:
         proto: http
         description: Garage Admin API
 
+  # Infrastructure control-plane host.
+  # The dedicated roles (technitium, homepage, traefik) generate config files
+  # and certs BEFORE containers start. The packages provide the actual runtime
+  # containers. Both are required for a working deployment.
   infra:
     ip: 192.168.1.120
     vmid: 120

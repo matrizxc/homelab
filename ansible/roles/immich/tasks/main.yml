@@ -1,9 +1,0 @@
----
-# Immich — self-hosted Google Photos replacement
-# Docker Compose deployment is handled by the docker-app role (infrastructure.yml).
-# This role is kept as a no-op placeholder for tag-based targeting and future
-# service-specific configuration (e.g., external library setup, cron jobs).
-
-- name: Immich is deployed by docker-app role
-  debug:
-    msg: "Immich Docker Compose managed by docker-app — no additional config needed"

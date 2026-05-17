@@ -96,11 +96,27 @@ def select_target_version(package_metadata: dict[str, Any], selector: str) -> st
 
 
 def read_current_version(version_file: Path = VERSION_FILE) -> str:
-    return version_file.read_text(encoding="utf-8").strip()
+    text = version_file.read_text(encoding="utf-8")
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            return stripped
+    return text.strip()
 
 
 def write_version_file(version: str, version_file: Path = VERSION_FILE) -> None:
-    version_file.write_text(f"{version}\n", encoding="utf-8")
+    existing = version_file.read_text(encoding="utf-8") if version_file.exists() else ""
+    comment_lines = []
+    for line in existing.splitlines():
+        if line.strip().startswith("#"):
+            comment_lines.append(line)
+        else:
+            break
+    output = ""
+    if comment_lines:
+        output += "\n".join(comment_lines) + "\n"
+    output += f"{version}\n"
+    version_file.write_text(output, encoding="utf-8")
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:

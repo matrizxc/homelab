@@ -5,6 +5,7 @@ terraform/*.tfstate.backup
 terraform/*.tfstate.bak
 terraform/.terraform.lock.hcl
 terraform/terraform.tfvars
+terraform/tfplan
 
 # Ansible
 ansible/*.retry

@@ -56,14 +56,14 @@
     ]
   },
   {
-    "description": "Gitea Mirror \u2014 GitHub to Gitea sync",
+    "description": "Git Mirror \u2014 GitHub to Gitea sync",
     "group": "apps",
     "host": "gitea",
     "port": 4321,
     "proto": "http",
     "proxy": true,
     "proxy_hostname": "git-mirror",
-    "service": "gitea-mirror",
+    "service": "git-mirror",
     "tls": "dns",
     "urls": [
       "https://git-mirror.<public-domain-from-vault>"
@@ -181,6 +181,24 @@
     ]
   },
   {
+    "backend_port": 4321,
+    "compose_service": "git-mirror",
+    "description": "Package route for git-mirror",
+    "group": "apps",
+    "host": "gitea",
+    "port": 4321,
+    "proto": "http",
+    "proxy": true,
+    "proxy_hostname": "git-mirror.<public-domain-from-vault>",
+    "route_source": "package",
+    "router": "git-mirror",
+    "service": "git-mirror",
+    "tls": "dns",
+    "urls": [
+      "https://git-mirror.<public-domain-from-vault>"
+    ]
+  },
+  {
     "backend_port": 3000,
     "compose_service": "gitea",
     "description": "Package route for gitea",
@@ -196,24 +214,6 @@
     "tls": "dns",
     "urls": [
       "https://git.<public-domain-from-vault>"
-    ]
-  },
-  {
-    "backend_port": 4321,
-    "compose_service": "gitea-mirror",
-    "description": "Package route for gitea-mirror",
-    "group": "apps",
-    "host": "gitea",
-    "port": 4321,
-    "proto": "http",
-    "proxy": true,
-    "proxy_hostname": "git-mirror.<public-domain-from-vault>",
-    "route_source": "package",
-    "router": "gitea-mirror",
-    "service": "gitea-mirror",
-    "tls": "dns",
-    "urls": [
-      "https://git-mirror.<public-domain-from-vault>"
     ]
   },
   {

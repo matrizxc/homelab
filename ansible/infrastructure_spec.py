@@ -6,7 +6,7 @@ from typing import Any
 
 import yaml
 
-from package_apps import PackageAppError, normalize_package_ref
+from package_apps import PackageAppError, normalize_package_ref, package_dir
 
 
 class InfrastructureValidationError(ValueError):
@@ -828,7 +828,7 @@ def _validate_host_packages(
             )
         seen_names.add(package_name)
 
-        package_root = packages_dir / package_name
+        package_root = package_dir(packages_dir, package_name)
         metadata_path = package_root / "package.yml"
         values_path = package_root / "values.yml"
         if not metadata_path.is_file():
@@ -1088,7 +1088,7 @@ def _validate_required_package_persistence(
 
     for package_ref in package_refs:
         package_name = str(package_ref["name"])
-        metadata = _load_package_metadata(packages_dir / package_name / "package.yml")
+        metadata = _load_package_metadata(package_dir(packages_dir, package_name) / "package.yml")
         for index, persistence in enumerate(metadata.get("persistence", [])):
             if not isinstance(persistence, dict):
                 continue
@@ -1119,7 +1119,7 @@ def _validate_forward_auth_gateway(
             package_name = str(package_ref.get("name", ""))
             if package_name == "oauth2-proxy":
                 oauth2_proxy_hosts.append(str(hostname))
-            metadata = _load_package_metadata(packages_dir / package_name / "package.yml")
+            metadata = _load_package_metadata(package_dir(packages_dir, package_name) / "package.yml")
             sso = metadata.get("sso", {})
             if isinstance(sso, dict) and sso.get("mode") == "forward_auth":
                 forward_auth_refs.append(f"{hostname}/{package_name}")

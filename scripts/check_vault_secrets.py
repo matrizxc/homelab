@@ -35,7 +35,7 @@ SECRET_MAP: dict[str, str] = {
     "vault_gitea_db_password": "apps/gitea/db_password",
     "vault_gitea_oidc_client_id": "apps/gitea/oidc_client_id",
     "vault_gitea_oidc_client_secret": "apps/gitea/oidc_client_secret",
-    "vault_gitea_mirror_auth_secret": "apps/gitea-mirror",
+    "vault_git_mirror_auth_secret": "apps/git-mirror",
     "vault_vault_oidc_client_id": "apps/vault/oidc_client_id",
     "vault_vault_oidc_client_secret": "apps/vault/oidc_client_secret",
     "vault_sure_secret_key_base": "apps/sure/secret_key_base",

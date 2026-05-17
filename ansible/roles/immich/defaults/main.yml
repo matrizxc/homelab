@@ -1,6 +1,0 @@
----
-# immich_version and immich_db_password are provided by group_vars/all/vars.yml
-
-# Port and mount paths are derived from the current host's
-# infrastructure_config entry at runtime.
-# These are resolved in the compose template and should NOT be set here.

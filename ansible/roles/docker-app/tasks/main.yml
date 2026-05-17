@@ -4,7 +4,7 @@
 # Deploys one or more Docker Compose projects based on the packages list
 # in infrastructure.yml for the current host.
 #
-# Each package entry references packages/<name>/package.yml.
+# Each package entry references packages/platform/<name>/ or packages/apps/<name>/package.yml.
 
 - name: Validate packages block exists for {{ inventory_hostname }}
   assert:

@@ -39,7 +39,14 @@ def normalize_package_ref(raw_ref: Any, context: str) -> dict[str, Any]:
 
 
 def package_dir(packages_dir: str | Path, package_name: str) -> Path:
-    return Path(packages_dir).resolve() / package_name
+    root = Path(packages_dir).resolve()
+    # Search platform/ first, then apps/ — categories are mutually exclusive.
+    for subdir in ("platform", "apps"):
+        candidate = root / subdir / package_name
+        if candidate.is_dir():
+            return candidate
+    # Fallback: return the legacy flat path for a clear error message
+    return root / package_name
 
 
 def load_package_metadata(packages_dir: str | Path, package_name: str) -> dict[str, Any]:
@@ -90,7 +97,18 @@ def package_app_spec(
             raise PackageAppError(
                 f"{package_root / 'package.yml'}.compose_template must be a non-empty string"
             )
-        app_spec["compose_template"] = f"packages/{package_name}/{compose_template}"
+        # Derive the subdir (platform or apps) from the resolved package_root path.
+        # package_root looks like .../packages/apps/gitea, so parent.name is "apps".
+        subdir = (
+            package_root.parent.name
+            if package_root.parent.name in ("platform", "apps")
+            else ""
+        )
+        app_spec["compose_template"] = (
+            f"packages/{subdir}/{package_name}/{compose_template}"
+            if subdir
+            else f"packages/{package_name}/{compose_template}"
+        )
         app_spec["compose_template_src"] = str((package_root / compose_template).resolve())
 
     pre_deploy_tasks = package_root / "pre-deploy.yml"

@@ -1,6 +1,60 @@
 # Services & Guest Inventory
 
-*Last updated: 2026-05-16*
+*Last updated: 2026-05-17*
+
+## Service Categories
+
+| Category | Purpose | Guests | Blast Radius If Lost |
+|---|---|---|---|
+| **Control Plane** | DNS, ingress, auth, secrets, dashboard | `infra` | **Total**: Every service becomes unreachable by name; SSO breaks; secrets unreadable; dashboard gone. Recovery order: DNS → Traefik → Vault → Pocket ID → Homepage. |
+| **Network** | Tailscale subnet routing | `tailscale`, `proxmox-tailscale` | Remote access to `192.168.1.0/24` and `192.168.2.0/24` is cut off. Fallback: direct local network or Proxmox console. |
+| **Storage** | File shares, object storage, sync | `samba`, `garage`, `opencloud` | File access stops. `garage` loss = S3-dependent apps (Immich, AI) cannot read/write objects. `samba` loss = SMB mounts break. `opencloud` loss = sync clients stop. |
+| **Media** | Photo/video management | `immich` | Photo library UI/API unavailable. Mobile sync pauses. External library on `/data/media` remains accessible via Samba. |
+| **Finance** | Personal finance apps | `actual-budget`, `sure` | Budget tracking stops. Data persists on ZFS mounts; app loss is temporary. |
+| **Dev / Git** | Source control | `gitea` | Git push/pull stop. CI/web UI down. Mirror sync stops. Data persists on `/data/gitea`. |
+| **AI** | Inference + chat UI | `ai` | Chat UI and API proxy stop. Circles-proxy and Open WebUI become unreachable. Bifrost data persists. |
+| **VM** | NixOS utility workload | `nixos` | OpenChamber UI stops. Any NixOS-specific tools unavailable. |
+| **Hypervisor** | Proxmox management | `pve` | Guest creation/management stops. Existing guests keep running. |
+
+*Blast radius* = what breaks when this category or guest is down, assuming all others are up.
+
+### Per-Service Blast Radius & Dependencies
+
+| Guest | Category | If This Dies | Cascading Impact | Recovery Priority |
+|---|---|---|---|---|
+| `pve` | Hypervisor | Cannot create/destroy guests | Existing guests keep running | P4 |
+| `tailscale` | Network | Remote access to `192.168.1.0/24` lost | None locally | P2 |
+| `proxmox-tailscale` | Network | Redundant remote path lost | None if primary `tailscale` is up | P4 |
+| `infra` | Control Plane | **Everything** | All `.internal` names fail; SSO fails; secrets unreadable; dashboard dead; Traefik can't route; no DNS recursion | **P1** |
+| `samba` | Storage | SMB shares unavailable | Immich external library still accessible via local mount; OpenCloud can read `/data/media` directly | P2 |
+| `garage` | Storage | S3 API down | Immich can't read/write S3 objects; AI (Bifrost) can't persist data | P2 |
+| `opencloud` | Storage | File sync stops | Mobile/desktop clients pause. No cascade to other guests | P3 |
+| `immich` | Media | Photo UI/API down | Mobile sync pauses. External library unaffected (still on Samba) | P3 |
+| `actual-budget` | Finance | Budget app down | No cascade | P4 |
+| `sure` | Finance | Finance app down | No cascade | P4 |
+| `gitea` | Dev / Git | Git push/pull stop | CI stops. Mirror sync stops. Data safe on ZFS | P3 |
+| `ai` | AI | Chat UI + API proxy stop | No cascade to other guests | P3 |
+| `nixos` | VM | OpenChamber stops | No cascade to LXCs | P3 |
+
+### Recovery Order Cheat Sheet
+
+If `infra` dies:
+1. Ensure Proxmox host is up
+2. Start `infra` LXC
+3. Verify Technitium DNS is resolving
+4. Verify Traefik is listening on 80/443
+5. Verify Vault unsealed
+6. Verify Pocket ID responding
+7. Restart downstream guests if they failed health checks due to DNS/SSO unavailability
+
+If `tailscale` dies:
+1. Verify `proxmox-tailscale` is up (failover)
+2. If both are down, use local network or Proxmox console
+
+If `garage` dies:
+1. Immich and AI will accumulate errors but keep running
+2. Restart `garage` — no data loss expected (ZFS)
+3. Verify S3 connectivity from Immich/AI
 
 ## Active Guests
 
@@ -24,7 +78,7 @@
 - **OpenCloud** (v6.0.0): Config generated via `opencloud init`, lives at `/home/opencloud/.opencloud/config/opencloud.yaml`. Admin password printed during init. Do NOT template the config manually — it has dozens of interdependent secrets.
 - **Immich**: Runs Docker Compose inside a privileged LXC (required for Docker). External library (RW) on `/data/media` for shared media — scans periodically. Create the library in Immich UI: Admin → External Libraries → path `/usr/src/app/external`.
 - **Garage**: Layout must be assigned after first start (`garage -c /etc/garage/garage.toml layout assign ...`). Current: 256 partitions, 1TB capacity, zone dc1.
-- **Gitea** (LXC 115): The live imported guest is still on `vmbr0` at `192.168.1.115` with the original `/data/gitea` bind mount. `infrastructure.yml` already stages the deliberate cutover target (`192.168.2.115` on `vmbr1` plus `/data/gitea-mirror`), so a future targeted OpenTofu apply should be treated as a real migration window rather than routine drift convergence.
+- **Gitea** (LXC 115): The live imported guest is still on `vmbr0` at `192.168.1.115` with the original `/data/gitea` bind mount. `infrastructure.yml` already stages the deliberate cutover target (`192.168.2.115` on `vmbr1` plus `/data/git-mirror`), so a future targeted OpenTofu apply should be treated as a real migration window rather than routine drift convergence.
 - **Samba**: shadow_copy2 VFS module exposes ZFS snapshots as Windows Previous Versions.
 - **Technitium DNS** (LXC 120): Authoritative DNS for `.internal` zone. A records auto-managed via HTTP API from `infrastructure.yml`. Upstream forwarders: Cloudflare DoH + Google DoH. The current UI hostname is generated in `generated/service-catalog.md`.
 - **Homepage** (LXC 120): Dashboard with service tiles and management bookmarks auto-generated from `infrastructure.yml`. Management bookmarks are declared under `homepage.bookmarks`; the current dashboard URL is generated in `generated/service-catalog.md`.
@@ -46,7 +100,7 @@
 | Immich | `/mnt/tank-nvme/media` | `/data/media` → Docker `/usr/src/app/external` | External library (RW) — scans for photos |
 | Garage | `/mnt/tank-nvme/garage` | `/data/garage` | S3 API (S3 Drive, Cyberduck, rclone) |
 | Gitea | `/mnt/tank-nvme/gitea` | `/data/gitea` | Git web/SSH service data |
-| Gitea Mirror (planned) | `/mnt/tank-nvme/gitea-mirror` | `/data/gitea-mirror` | GitHub → Gitea sync state after the vmbr1 cutover |
+| Git Mirror (planned) | `/mnt/tank-nvme/git-mirror` | `/data/git-mirror` | GitHub → Gitea sync state after the vmbr1 cutover |
 | Actual Budget | `/mnt/tank-nvme/actual-budget` | `/data/actual-budget` | Budget app data |
 | Sure | `/mnt/tank-nvme/sure` | `/data/sure` | Rails storage, PostgreSQL, Redis |
 | Vault | `/mnt/tank-nvme/vault` | `/opt/vault/data` | Vault Raft storage |

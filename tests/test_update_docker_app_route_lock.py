@@ -164,7 +164,7 @@ def test_validate_lock_data_requires_discovery_service_for_multi_route_app():
                 "host": "infra",
                 "app": "gitea",
                 "source": "homelab_template",
-                "compose_template": "packages/gitea/compose.yml.j2",
+                "compose_template": "packages/apps/gitea/compose.yml.j2",
                 "compose_services": ["api", "frontend"],
                 "routes": [
                     {
@@ -213,7 +213,7 @@ def test_validate_lock_data_accepts_single_route_without_discovery_service():
                 "host": "infra",
                 "app": "gitea",
                 "source": "homelab_template",
-                "compose_template": "packages/gitea/compose.yml.j2",
+                "compose_template": "packages/apps/gitea/compose.yml.j2",
                 "compose_services": ["app", "db"],
                 "routes": [
                     {
@@ -251,7 +251,7 @@ def test_validate_lock_data_accepts_homepage_role_as_string():
                 "host": "infra",
                 "app": "gitea",
                 "source": "homelab_template",
-                "compose_template": "packages/gitea/compose.yml.j2",
+                "compose_template": "packages/apps/gitea/compose.yml.j2",
                 "compose_services": ["app", "db"],
                 "routes": [
                     {

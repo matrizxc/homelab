@@ -102,18 +102,18 @@
         "lxc": "/data/gitea"
       },
       {
-        "host": "/mnt/tank-nvme/gitea-mirror",
-        "lxc": "/data/gitea-mirror"
+        "host": "/mnt/tank-nvme/git-mirror",
+        "lxc": "/data/git-mirror"
       }
     ],
     "packages": [
       "gitea",
-      "gitea-mirror"
+      "git-mirror"
     ],
     "services": [
       {
-        "description": "Gitea Mirror \u2014 GitHub to Gitea sync",
-        "name": "gitea-mirror",
+        "description": "Git Mirror \u2014 GitHub to Gitea sync",
+        "name": "git-mirror",
         "port": 4321,
         "proto": "http"
       }
@@ -122,9 +122,7 @@
   },
   {
     "ansible_common": true,
-    "ansible_roles": [
-      "immich"
-    ],
+    "ansible_roles": [],
     "description": "Immich photo management (Google Photos replacement)",
     "group": "media",
     "hostname": "immich",

@@ -154,7 +154,7 @@ tofu apply
 
 The follow-up apply lets derived resources such as the Tailscale TUN passthrough converge after the container imports. Older states that still track the AI host as `bifrost` are preserved by a `moved` block in `terraform/lxc.tf`.
 
-Gitea (115) is intentionally not in that import-only reconciliation set: the imported live LXC is still on `192.168.1.115` / `vmbr0` with only the original `/data/gitea` bind mount, while `infrastructure.yml` now describes a deliberate cutover to `192.168.2.115` / `vmbr1` plus `/data/gitea-mirror`. Treat the resulting `gitea` replacement plan as an operator-driven migration window, not routine drift.
+Gitea (115) is intentionally not in that import-only reconciliation set: the imported live LXC is still on `192.168.1.115` / `vmbr0` with only the original `/data/gitea` bind mount, while `infrastructure.yml` now describes a deliberate cutover to `192.168.2.115` / `vmbr1` plus `/data/git-mirror`. Treat the resulting `gitea` replacement plan as an operator-driven migration window, not routine drift.
 
 **Proxmox endpoint priority** (set in `terraform.tfvars` or via `TF_VAR_*`):
 1. `proxmox_endpoint` — explicit override (e.g. `https://pve.1110836.xyz`)

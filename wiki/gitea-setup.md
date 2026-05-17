@@ -91,14 +91,14 @@ ssh root@<gitea-ip> "cd /data/gitea && docker compose up -d"
 
 ## Planned `vmbr1` Cutover (not yet applied)
 
-`infrastructure.yml` already stages the target `gitea` host shape: `192.168.2.115` on `vmbr1`, the existing `/data/gitea` mount, and a new `/data/gitea-mirror` mount for the `gitea-mirror` package. The imported live LXC is still the pre-cutover guest on `192.168.1.115` / `vmbr0`, so the next targeted OpenTofu apply for `gitea` will be a real replacement.
+`infrastructure.yml` already stages the target `gitea` host shape: `192.168.2.115` on `vmbr1`, the existing `/data/gitea` mount, and a new `/data/git-mirror` mount for the `git-mirror` package. The imported live LXC is still the pre-cutover guest on `192.168.1.115` / `vmbr0`, so the next targeted OpenTofu apply for `gitea` will be a real replacement.
 
 ### Preflight checklist
 
 1. Confirm you have a maintenance window for Git web and SSH traffic.
 2. Verify current ZFS snapshots or another backup of `/mnt/tank-nvme/gitea`.
-3. Create or verify the future mirror path at `/mnt/tank-nvme/gitea-mirror`.
-4. Confirm `gitea_mirror_auth_secret` exists in Vault or encrypted fallback storage.
+3. Create or verify the future mirror path at `/mnt/tank-nvme/git-mirror`.
+4. Confirm `git_mirror_auth_secret` exists in Vault or encrypted fallback storage.
 5. Review the targeted replacement only:
 
 ```bash
@@ -112,7 +112,7 @@ tofu plan -target='proxmox_virtual_environment_container.lxc["gitea"]' -no-color
 1. Freeze pushes and announce maintenance.
 2. Apply only the `gitea` LXC replacement from `terraform/`.
 3. Reconfigure the new guest from `ansible/` with `ansible-playbook -i inventory.yml site.yml --limit gitea`.
-4. Verify `docker compose ps` under `/opt/gitea` and `/opt/gitea-mirror` on the new host.
+4. Verify `docker compose ps` under `/opt/gitea` and `/opt/git-mirror` on the new host.
 5. Update any local SSH overrides from `192.168.1.115` to `192.168.2.115`.
 6. Rerun `tofu plan -no-color` and confirm `gitea` is no longer a replacement.
 

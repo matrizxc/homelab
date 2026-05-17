@@ -2,12 +2,13 @@
 title: Opencode Update Automation
 type: feature
 status: active
-updated_at: "2026-04-20"
+updated_at: "2026-05-17"
 page_id: feature-opencode-update-automation
 source_paths:
   - Makefile
   - scripts/update_opencode_release.sh
   - nixos/flake.nix
+  - nixos/flake.lock
 related:
   - page: flows/deploy-flow.md
     relation: extends
@@ -21,17 +22,18 @@ quality_score: "0.85"
 
 # Opencode Update Automation
 
-The repo now includes a one-command workflow for bumping the upstream Opencode CLI release used by NixOS. It updates both the target version and the tarball hash in `nixos/flake.nix` so rebuilds stay reproducible.
+The repo includes a one-command workflow for bumping the upstream Opencode CLI flake input used by NixOS. It updates `nixos/flake.nix` (when pinning to a release) and `nixos/flake.lock` so rebuilds stay reproducible.
 
 ## Key Details
 
-- `scripts/update_opencode_release.sh` resolves a target version (`latest`, `vX.Y.Z`, or `X.Y.Z`), computes the release tarball SRI hash via `nix store prefetch-file`, and rewrites `opencodeVersion` + `opencodeTarballHash` in `nixos/flake.nix`.
+- `scripts/update_opencode_release.sh` accepts either `latest` or a specific release tag (`vX.Y.Z` / `X.Y.Z`).
+  - `latest` resets `opencode.url` in `flake.nix` to `github:anomalyco/opencode` and runs `nix flake update opencode`.
+  - A specific version pins `opencode.url` to `github:anomalyco/opencode/vX.Y.Z` and runs `nix flake lock`.
 - `Makefile` exposes:
-  - `make opencode-update VERSION=1.14.19`
   - `make opencode-update VERSION=latest`
+  - `make opencode-update VERSION=1.14.19`
   - `make opencode-update-latest`
-- The updater intentionally changes only release metadata; it does not run `nixos-rebuild` automatically so operators can review the diff first.
-- This workflow is used because upstream source builds are currently unstable in Nix; the configuration installs the official upstream Linux release tarball while keeping the version pin explicit.
+- The updater intentionally changes only the flake input; it does not run `nixos-rebuild` automatically so operators can review the diff first.
 
 ## Operator Runbook
 
@@ -39,7 +41,7 @@ From repo root:
 
 ```bash
 make opencode-update VERSION=latest
-git diff -- nixos/flake.nix
+git diff -- nixos/flake.nix nixos/flake.lock
 cd nixos
 sudo nixos-rebuild switch --flake .#nixos
 opencode --version
@@ -54,8 +56,9 @@ make opencode-update VERSION=1.14.19
 ## Source References
 
 - [Makefile](../../Makefile) — `opencode-update` and `opencode-update-latest` targets
-- [update_opencode_release.sh](../../scripts/update_opencode_release.sh) — version/hash update automation
-- [nixos/flake.nix](../../nixos/flake.nix) — pinned Opencode release metadata
+- [update_opencode_release.sh](../../scripts/update_opencode_release.sh) — flake input update automation
+- [nixos/flake.nix](../../nixos/flake.nix) — opencode flake input declaration
+- [nixos/flake.lock](../../nixos/flake.lock) — locked opencode source revision
 
 ## See Also
 

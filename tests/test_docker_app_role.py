@@ -29,8 +29,10 @@ def test_git_source_compose_apps_are_rebuilt_after_source_update():
 def test_pipefail_shell_tasks_use_bash():
     task_files = [
         REPO_ROOT / "ansible" / "roles" / "docker-app" / "tasks" / "main.yml",
-        *sorted((REPO_ROOT / "packages").glob("*/pre-deploy.yml")),
-        *sorted((REPO_ROOT / "packages").glob("*/post-deploy.yml")),
+        *sorted((REPO_ROOT / "packages" / "platform").glob("*/pre-deploy.yml")),
+        *sorted((REPO_ROOT / "packages" / "apps").glob("*/pre-deploy.yml")),
+        *sorted((REPO_ROOT / "packages" / "platform").glob("*/post-deploy.yml")),
+        *sorted((REPO_ROOT / "packages" / "apps").glob("*/post-deploy.yml")),
     ]
 
     offenders = []
@@ -48,8 +50,8 @@ def test_pipefail_shell_tasks_use_bash():
 
 
 def test_immich_restart_runs_after_compose_up():
-    pre_deploy = _load_yaml(REPO_ROOT / "packages" / "immich" / "pre-deploy.yml")
-    post_deploy = _load_yaml(REPO_ROOT / "packages" / "immich" / "post-deploy.yml")
+    pre_deploy = _load_yaml(REPO_ROOT / "packages" / "apps" / "immich" / "pre-deploy.yml")
+    post_deploy = _load_yaml(REPO_ROOT / "packages" / "apps" / "immich" / "post-deploy.yml")
 
     assert all("docker restart immich_server" not in str(task) for task in pre_deploy)
     restart_task = next(task for task in post_deploy if task.get("command") == "docker restart immich_server")
@@ -57,7 +59,7 @@ def test_immich_restart_runs_after_compose_up():
 
 
 def test_circles_proxy_requires_resolved_secret_variables():
-    package = _load_yaml(REPO_ROOT / "packages" / "circles-proxy" / "package.yml")
+    package = _load_yaml(REPO_ROOT / "packages" / "apps" / "circles-proxy" / "package.yml")
 
     assert package["secrets"] == [
         "circles_local_api_keys",
